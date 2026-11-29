@@ -245,7 +245,7 @@
    */
   function termLink(p) {
     if (!p.terms || p.kind !== 'app' || S.boot.role !== 'teacher' || S.edit || S.shot || appWaiting(p)) return '';
-    return '<button class="lb-term" data-tier="small" data-act="term" data-id="' + esc(p.id) + '" aria-label="用語確認：' + esc(p.title) + '">用語確認</button>';
+    return '<button class="lb-term" data-tier="small" data-act="term" data-id="' + esc(p.id) + '" aria-label="用語確認：' + esc(p.title) + '">用語確認 ›</button>';
   }
   function badges(p) {
     if (!S.edit) return '';
