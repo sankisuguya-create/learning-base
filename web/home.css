@@ -294,6 +294,6 @@
 .lb-shead[data-subject=taiiku]{background:linear-gradient(90deg,#FFABA3 0%,#FFABA3 22%,#FF1500 68%,#C23300 100%)}
 .lb-shead[data-subject=zuko]{background:linear-gradient(90deg,#E5FFA3 0%,#E5FFA3 22%,#B8FF00 68%,#69C200 100%)}
 .lb-shead{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 2px 8px rgba(28,36,48,.10)}
-/* 「用語確認」への近道（先生だけ）。タイルの右下に、タイルの補助の字（.s）と同じ調子で小さく。枠は付けず、押せることは › と下線で示す */
-.lb-term{position:absolute;right:10px;bottom:6px;z-index:1;padding:4px 6px;border:0;background:none;color:var(--ink-sub-on-tint);font-size:11px;font-weight:600;letter-spacing:.04em;text-decoration:underline;text-underline-offset:2px;opacity:.85;cursor:pointer}
+/* 「用語確認」への近道（先生だけ）。タイルの中央下に、タイルの補助の字（.s）と同じ調子で小さく。枠は付けず、押せることは › と下線で示す */
+.lb-term{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;white-space:nowrap;z-index:1;padding:4px 6px;border:0;background:none;color:var(--ink-sub-on-tint);font-size:11px;font-weight:600;letter-spacing:.04em;text-decoration:underline;text-underline-offset:2px;opacity:.85;cursor:pointer}
 .lb-term:hover{opacity:1}
