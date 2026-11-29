@@ -239,6 +239,14 @@
   function members() { return S.shot ? SAMPLE.members : (S.boot.members || []); }
   function canActAs() { return !!(S.cat && S.cat.pages.some(function (p) { return p.actAs === true; })); }
   /** 先生モードでタイルに重ねる状態の印（押すものではない。タイルの大きさは変えない） */
+  /**
+   * 「ようご」への近道（先生だけ・先生モードでも撮影用でもない時）。毎時間の定例を、児童の画面を通らずに1回で開く。
+   * 目録で terms: true のアプリのページだけ（算数TA の教師画面の「ようご」タブ）
+   */
+  function termLink(p) {
+    if (!p.terms || p.kind !== 'app' || S.boot.role !== 'teacher' || S.edit || S.shot || appWaiting(p)) return '';
+    return '<button class="lb-term" data-tier="small" data-act="term" data-id="' + esc(p.id) + '" aria-label="ようご：' + esc(p.title) + '">ようご</button>';
+  }
   function badges(p) {
     if (!S.edit) return '';
     var b = [];
@@ -459,7 +467,7 @@
       return '<div class="lb-cell' + (sel ? ' is-sel' : '') + '" data-id="' + esc(p.id) + '"><button class="lb-htile' + (isOn(p) ? '' : ' is-off') + '" data-tier="main" data-act="open" data-id="' + esc(p.id) + '"' +
         (S.edit ? ' aria-pressed="' + sel + '"' : '') + (picked ? ' style="--pick:' + c[0] + '"' : '') + '>' +   // 地は教科の淡い色。先生が色を選んだページだけ左端に帯
         '<span class="t' + (sizeOf(p) !== 'm' ? ' sz-' + sizeOf(p) : '') + (tHtml.indexOf('<br>') >= 0 ? ' has-br' : '') + '">' + tHtml + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') +
-        '</button>' + (S.edit ? '<button class="lb-drag" data-tier="small" data-drag="' + esc(p.id) + '" aria-label="並べかえ：' + esc(title) + '（つかんで動かす・矢印キーでも動く）">' + GRIP + '</button>' : '') + badges(p) + '</div>';
+        '</button>' + termLink(p) + (S.edit ? '<button class="lb-drag" data-tier="small" data-drag="' + esc(p.id) + '" aria-label="並べかえ：' + esc(title) + '（つかんで動かす・矢印キーでも動く）">' + GRIP + '</button>' : '') + badges(p) + '</div>';
     }).join('') + '</div></div>';
     return html;
   }
@@ -665,6 +673,13 @@
       else if (cur.length >= 3) { toast('いまの学習は3件までです。どれかの ★ を外してください'); return; }
       else list = cur.concat([id]);
       save('homeSetNow', [S.boot.classKey, list.map(function (x) { return { page: x }; })], 'いまの学習を ' + list.length + '件 にしました');
+      return;
+    }
+    if (act === 'term') {                                          // 教師画面の「ようご」タブ（代わりに取り組む as= は付けない）
+      var tp = pageById(id), tq = ['app=' + encodeURIComponent(tp.app)];
+      for (var tk in (tp.params || {})) tq.push(encodeURIComponent(tk) + '=' + encodeURIComponent(tp.params[tk]));
+      tq.push('page=teacher', 'tab=term');
+      go(P.baseUrl + (P.baseUrl.indexOf('?') >= 0 ? '&' : '?') + tq.join('&'));
       return;
     }
     if (act === 'open') {

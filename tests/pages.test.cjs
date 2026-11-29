@@ -24,6 +24,8 @@ t('目録：誤りを具体的に返す', () => {
     { id: 'b', subject: 'kokugo', grades: [1], title: 't', kind: 'app', app: 'ok' }] }).join('\n');
   ['id は英小文字', 'src は repo・path・ver', 'id が重複: b'].forEach(w => assert.ok(e.includes(w), w + '\n' + e));
   assert.ok(LbPages.validate({ pages: [{ id: 'c', subject: 'nope', grades: [0], title: 't', kind: 'app', app: 'a' }] }).join().includes('教科が不明'));
+  assert.ok(LbPages.validate({ pages: [{ id: 'd', subject: 'kokugo', grades: [1], title: 't', kind: 'link', terms: true }] }).join().includes('terms'), 'terms は kind: app だけ');
+  assert.ok(!LbPages.validate({ pages: [{ id: 'e', subject: 'sansu', grades: [3], title: 't', kind: 'app', app: 'tamath', terms: true }] }).join().includes('terms'));
 });
 
 t('ホーム：その学年の・公開のページだけ。教科は中身のある教科だけ、単元ごとにまとまる', () => {
