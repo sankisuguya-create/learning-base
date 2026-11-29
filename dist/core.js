@@ -2534,6 +2534,7 @@ var LbPages = (function () {
         if (!/^[a-z0-9][a-z0-9-]*$/.test(String(p.linkId || ''))) e.push(w + ' の linkId（pages シートのキー）が不正');
       } else e.push(w + ' の kind は app・page・link');
       if (p.actAs != null && typeof p.actAs !== 'boolean') e.push(w + ' の actAs は true / false（代わりに取り組むに対応しているか）');
+      if (p.terms != null && (typeof p.terms !== 'boolean' || p.kind !== 'app')) e.push(w + ' の terms は true / false（アプリの教師画面に「ようご」があるか。kind: app だけ）');
     });
     return e;
   }

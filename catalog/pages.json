@@ -152,7 +152,8 @@
     "unit": "circle"
    },
    "order": 70,
-   "actAs": true
+   "actAs": true,
+   "terms": true
   },
   {
    "id": "tamath-kakehissan",
@@ -203,7 +204,8 @@
     "unit": "bunsu"
    },
    "order": 100,
-   "actAs": true
+   "actAs": true,
+   "terms": true
   },
   {
    "id": "tamath-volume",

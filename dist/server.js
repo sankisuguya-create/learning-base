@@ -2534,6 +2534,7 @@ var LbPages = (function () {
         if (!/^[a-z0-9][a-z0-9-]*$/.test(String(p.linkId || ''))) e.push(w + ' の linkId（pages シートのキー）が不正');
       } else e.push(w + ' の kind は app・page・link');
       if (p.actAs != null && typeof p.actAs !== 'boolean') e.push(w + ' の actAs は true / false（代わりに取り組むに対応しているか）');
+      if (p.terms != null && (typeof p.terms !== 'boolean' || p.kind !== 'app')) e.push(w + ' の terms は true / false（アプリの教師画面に「ようご」があるか。kind: app だけ）');
     });
     return e;
   }
@@ -3072,10 +3073,10 @@ var LbHome = (function () {
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
 
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@4cc2a10） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@8e10101） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "4cc2a1013dbacfa661377d436f43279dbd78288c";
+var LB_APP_COMMIT = "8e10101e594be4c47f14045b983ed71c077e0e12";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -4200,8 +4201,8 @@ function doGet(e) {
       return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">この画面を開く権限がありません。</p>');
     }
     var t = tplFromFile_('teacher');
-    // ハブの「協力プレイ↗」は ?page=teacher&tab=coop で来る。最初に開くタブ（知らない値は既定のタブ）
-    t.startTab = ['mode', 'coop', 'set', 'ana', 'past'].indexOf(e.parameter.tab) >= 0 ? e.parameter.tab : '';
+    // ハブの「協力プレイ↗」は ?page=teacher&tab=coop、学習BASE の「ようご」は &tab=term で来る。最初に開くタブ（知らない値は既定のタブ）
+    t.startTab = ['mode', 'coop', 'term', 'set', 'ana', 'past'].indexOf(e.parameter.tab) >= 0 ? e.parameter.tab : '';
     return t.evaluate()
       .setTitle(UNIT.teacherTitle)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
