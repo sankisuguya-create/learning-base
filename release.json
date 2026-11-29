@@ -1,11 +1,11 @@
 {
- "ver": "1252345e25aeec0ddde752c3752d3db036ecc58b",
- "sha": "5a3a78d4abd19378f51a77a0d0908f692b214fe7abd986f0677086cd80eee726",
- "manifest": "ba70568c753cf44ecf7a2179964f51232fef1e102cc664e6b12d5c802ecf7199",
+ "ver": "68fd0788a8e03084cd23468466406ed93ecdfa1a",
+ "sha": "ea1df114e66dd4c5bf1c962e96827d319c6e8333926283faaf0771740ebca653",
+ "manifest": "d5a75364a7a9ba3b9f9a6487f7d733028732cb2a816e38fbc54f8e5c893f9ae7",
  "apps": {
   "tamath": {
    "repo": "sankisuguya-create/arithmetic-timeattack",
-   "commit": "0eadc4d0bd79ad3e59722f5c43be12e06ec58ffa"
+   "commit": "37e5b4fc42c8ab5e1f094455806fb8e32a2e3516"
   },
   "kanzi": {
    "repo": "sankisuguya-create/kanzi",
@@ -16,6 +16,6 @@
    "commit": "27c694aa076035c81179a35bdee86dcf6bf37e31"
   }
  },
- "at": "2026-11-29T01:04:37.758Z",
+ "at": "2026-11-29T06:04:20.512Z",
  "note": "学習BASE の読み込み係が使う版。GitHub の自動処理が書く（直接直さない）"
 }
