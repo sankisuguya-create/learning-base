@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@0eadc4d） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@37e5b4f） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "0eadc4d0bd79ad3e59722f5c43be12e06ec58ffa";
+var LB_APP_COMMIT = "37e5b4fc42c8ab5e1f094455806fb8e32a2e3516";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -3949,6 +3949,19 @@ function getTermDeck() {
   return { deck: termDeck_(UNIT.terms || [], termSeen_(), UNIT.grade, rng_(seed)), declared: (UNIT.terms || []).length };
 }
 
+/**
+ * 教師画面：単元が持つ「映す図」（UNIT.showcase）。分数なら、任意の分数を長さ（テープ）とかさ（ます）で映す。
+ * 共通画面は中身を知らない：選ぶ軸（pick）と見せ方（views）と、組み合わせごとの図（items）を受け取って並べるだけ。
+ * 図は単元が描く。学年の色は Core が渡す。宣言が無い単元は null（画面に区画を出さない）
+ */
+function getShowcase() {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.showcase || typeof UNIT.showcase.items !== 'function') return null;
+  var sc = UNIT.showcase;
+  return { title: sc.title || '', lead: sc.lead || '', pick: sc.pick || [], views: sc.views || [],
+           items: sc.items(GRADE_ACCENT_[UNIT.grade] || GRADE_ACCENT_[3]) };
+}
+
 /** 教師画面：最後まで映し終えた用語を記録する（既習の用語の出す順に使う） */
 function termDone(ids) {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
@@ -5002,6 +5015,28 @@ UNIT_DEFS['bunsu'] = {
 
   units: { 'こ': '' },
 
+  /**
+   * 教師画面「ようご」の「分数の図」：任意の分数を、教科書の形で映す。
+   * 長さ＝1m のテープを分母の数に等分して分子の数だけ塗る（上に 1m、下に塗った長さの分数）。
+   * かさ＝1L ますに、分母の数の目もりを付け、分子の目もりまで水を入れる。分母は2〜12、分子は1〜分母
+   */
+  showcase: {
+    title: '分数の図（長さ・かさ）',
+    lead: '分母と分子を選んで映します。押すと読み方が出ます。',
+    pick: [{ key: 'd', label: '分母' }, { key: 'n', label: '分子' }],
+    views: [{ key: 'tape', label: '長さ（1mのテープ）' }, { key: 'mass', label: 'かさ（1Lます）' }],
+    items: function (hi) {
+      var out = [];
+      for (var d = 2; d <= 12; d++) for (var n = 1; n <= d; n++) {
+        var yomi = BU_YOMI[d] + 'ぶんの' + BU_YOMI[n];
+        out.push({ d: d, n: n, figs: {
+          tape: { svg: buShowTape_(d, n, hi), name: d + '分の' + n + 'm', yomi: yomi + 'めーとる' },
+          mass: { svg: buShowMass_(d, n, hi), name: d + '分の' + n + 'L', yomi: yomi + 'りっとる' } } });
+      }
+      return out;
+    }
+  },
+
   terms: ['bunsu', 'bunbo', 'bunshi', 'bunsuyomi', 'tougou', 'futougou'],   // 教師画面「ようご」で毎時間の定例に読む
 
   modes: [
@@ -5125,6 +5160,48 @@ UNIT_DEFS['bunsu'] = {
     throw new Error('分数: モードが不正です');
   }
 };
+
+var BU_YOMI = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう', 'じゅういち', 'じゅうに'];
+
+/** 長さ：1m のテープ。上に「1m」の幅、等分の仕切り、塗った部分の下に分数 */
+function buShowTape_(d, n, hi) {
+  var W = 960, x0 = 80, x1 = 880, y = 140, h = 90, w = x1 - x0, b = '';
+  var xn = x0 + w * n / d;
+  b += '<rect x="' + x0 + '" y="' + y + '" width="' + buR_(w * n / d) + '" height="' + h + '" fill="' + hi + '"/>';
+  for (var i = 1; i < d; i++) { var x = buR_(x0 + w * i / d);
+    b += '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y + h) + '" stroke="' + BU_INK + '" stroke-width="3"/>'; }
+  b += '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="' + BU_INK + '" stroke-width="5"/>';
+  // 上：1m の幅（両端の縦線と矢印の線）
+  b += '<line x1="' + x0 + '" y1="70" x2="' + x1 + '" y2="70" stroke="' + BU_SUB + '" stroke-width="3"/>' +
+       '<line x1="' + x0 + '" y1="52" x2="' + x0 + '" y2="88" stroke="' + BU_SUB + '" stroke-width="3"/>' +
+       '<line x1="' + x1 + '" y1="52" x2="' + x1 + '" y2="88" stroke="' + BU_SUB + '" stroke-width="3"/>' +
+       '<rect x="' + (W / 2 - 50) + '" y="48" width="100" height="44" fill="#101728"/>' + buText_(W / 2, 70, '1m', 40, BU_SUB);
+  // 下：塗った長さの幅と分数
+  var yb = y + h + 30;
+  b += '<line x1="' + x0 + '" y1="' + yb + '" x2="' + buR_(xn) + '" y2="' + yb + '" stroke="' + hi + '" stroke-width="3"/>' +
+       '<line x1="' + x0 + '" y1="' + (yb - 14) + '" x2="' + x0 + '" y2="' + (yb + 14) + '" stroke="' + hi + '" stroke-width="3"/>' +
+       '<line x1="' + buR_(xn) + '" y1="' + (yb - 14) + '" x2="' + buR_(xn) + '" y2="' + (yb + 14) + '" stroke="' + hi + '" stroke-width="3"/>';
+  var cx = Math.max(x0 + 40, Math.min(x1 - 60, (x0 + xn) / 2));
+  b += buFrac_(cx, yb + 74, n, d, 52, BU_INK) + buText_(cx + 50, yb + 74, 'm', 46, BU_INK, 'start');
+  return '<svg viewBox="0 0 ' + W + ' 420" xmlns="http://www.w3.org/2000/svg">' + b + '</svg>';
+}
+
+/** かさ：1L ます。左に分母の数の目もり、分子の目もりまで水。右に分数 */
+function buShowMass_(d, n, hi) {
+  var W = 960, x0 = 330, x1 = 590, top = 70, bot = 430, H = bot - top, b = '';
+  var yw = bot - H * n / d;
+  b += '<rect x="' + x0 + '" y="' + buR_(yw) + '" width="' + (x1 - x0) + '" height="' + buR_(bot - yw) + '" fill="' + hi + '" fill-opacity=".85"/>';
+  for (var i = 1; i < d; i++) { var y = buR_(bot - H * i / d);
+    b += '<line x1="' + x0 + '" y1="' + y + '" x2="' + (x0 + 40) + '" y2="' + y + '" stroke="' + BU_INK + '" stroke-width="3"/>'; }
+  // ます（上が開いた入れ物）
+  b += '<path d="M' + x0 + ' ' + (top - 10) + ' L' + x0 + ' ' + bot + ' L' + x1 + ' ' + bot + ' L' + x1 + ' ' + (top - 10) +
+       '" fill="none" stroke="' + BU_INK + '" stroke-width="6" stroke-linejoin="round"/>';
+  b += '<line x1="' + x0 + '" y1="' + top + '" x2="' + (x0 + 60) + '" y2="' + top + '" stroke="' + BU_INK + '" stroke-width="3"/>' +
+       buText_(x0 - 20, top, '1L', 40, BU_SUB, 'end');
+  b += buFrac_(x1 + 120, buR_(yw), n, d, 56, BU_INK) + buText_(x1 + 172, buR_(yw), 'L', 50, BU_INK, 'start') +
+       '<line x1="' + (x1 + 8) + '" y1="' + buR_(yw) + '" x2="' + (x1 + 70) + '" y2="' + buR_(yw) + '" stroke="' + hi + '" stroke-width="3" stroke-dasharray="8 6"/>';
+  return '<svg viewBox="0 0 ' + W + ' 470" xmlns="http://www.w3.org/2000/svg">' + b + '</svg>';
+}
 
 /* ---- 図 ---- */
 function buR_(v) { return Math.round(v * 10) / 10; }
