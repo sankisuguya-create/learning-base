@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@c74bc74） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@4cc2a10） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "c74bc74f98cb1f159115cfe65ee4edf76cf0f5d4";
+var LB_APP_COMMIT = "4cc2a1013dbacfa661377d436f43279dbd78288c";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -3840,8 +3840,62 @@ var TERMS_ = [
       return tmSvg_('<circle cx="200" cy="150" r="110" fill="' + hi + '" fill-opacity=".28" stroke="' + hi + '" stroke-width="7"/>' +
         '<ellipse cx="200" cy="150" rx="110" ry="' + ry + '" fill="none" stroke="' + TM_LINE_ + '" stroke-width="4" stroke-dasharray="10 8"/>' +
         '<ellipse cx="160" cy="105" rx="26" ry="16" fill="#FFFFFF" fill-opacity=".35"/>');
-    } }
+    } },
+  { id: 'bunsu', grade: 3, unit: 'bunsu', name: '分数', yomi: 'ぶんすう',
+    fig: function (rand, hi) { var d = 2 + Math.floor(rand() * 8), n = 1 + Math.floor(rand() * (d - 1));
+      return tmSvg_(tmFrac_(200, 150, n, d, 110, hi, hi)); } },
+  { id: 'bunbo', grade: 3, unit: 'bunsu', name: '分母', yomi: 'ぶんぼ',
+    fig: function (rand, hi) { var d = 2 + Math.floor(rand() * 8), n = 1 + Math.floor(rand() * (d - 1));
+      return tmSvg_(tmFrac_(200, 150, n, d, 110, TM_LINE_, hi)); } },
+  { id: 'bunshi', grade: 3, unit: 'bunsu', name: '分子', yomi: 'ぶんし',
+    fig: function (rand, hi) { var d = 2 + Math.floor(rand() * 8), n = 1 + Math.floor(rand() * (d - 1));
+      return tmSvg_(tmFrac_(200, 150, n, d, 110, hi, TM_LINE_)); } },
+  /* 分数の読み。図ごとに答えが変わるので、fig は { svg, name, yomi } を返す。i が偶数ならテープ、奇数なら数直線 */
+  { id: 'bunsuyomi', grade: 3, unit: 'bunsu', name: '分数の よみ', yomi: '○ぶんの○',
+    fig: function (rand, hi, i) {
+      var d = 2 + Math.floor(rand() * 8), k = 1 + Math.floor(rand() * (d - 1));
+      return { svg: tmSvg_(i % 2 ? tmNumLine_(d, k, hi) : tmTape_(d, k, hi)),
+               name: d + '分の' + k, yomi: TM_YOMI_[d] + 'ぶんの' + TM_YOMI_[k] };
+    } },
+  { id: 'tougou', grade: 3, unit: 'bunsu', name: '等号', yomi: 'とうごう',
+    fig: function (rand, hi) { var d = 2 + Math.floor(rand() * 8);
+      return tmSvg_(tmFrac_(110, 150, d, d, 80, TM_INK_, TM_INK_) + tmTxt_(200, 150, '=', 120, hi) + tmTxt_(290, 150, '1', 110, TM_INK_)); } },
+  { id: 'futougou', grade: 3, unit: 'bunsu', name: '不等号', yomi: 'ふとうごう',
+    fig: function (rand, hi) { var d = 3 + Math.floor(rand() * 7), a = 1 + Math.floor(rand() * (d - 1)), b;
+      do { b = 1 + Math.floor(rand() * (d - 1)); } while (b === a);
+      return tmSvg_(tmFrac_(100, 150, a, d, 80, TM_INK_, TM_INK_) + tmTxt_(200, 150, a > b ? '&gt;' : '&lt;', 120, hi) +
+                    tmFrac_(300, 150, b, d, 80, TM_INK_, TM_INK_)); } }
 ];
+
+var TM_YOMI_ = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+function tmTxt_(x, y, s, size, c) {
+  return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + c +
+         '" text-anchor="middle" dominant-baseline="central" font-weight="800">' + s + '</text>';
+}
+/** 分数の字。nc＝分子の色、dc＝分母の色（指す方だけ学年の色にする） */
+function tmFrac_(x, y, n, d, size, nc, dc) {
+  var w = Math.round(size * 0.8);
+  return tmTxt_(x, y - Math.round(size * 0.55), String(n), size, nc) +
+    '<line x1="' + (x - w / 2) + '" y1="' + y + '" x2="' + (x + w / 2) + '" y2="' + y + '" stroke="' + TM_INK_ + '" stroke-width="7"/>' +
+    tmTxt_(x, y + Math.round(size * 0.6), String(d), size, dc);
+}
+/** 横のテープを d 等分し、左から k こ塗る */
+function tmTape_(d, k, hi) {
+  var x0 = 30, w = 340, y = 110, h = 80, b = '';
+  b += '<rect x="' + x0 + '" y="' + y + '" width="' + Math.round(w * k / d) + '" height="' + h + '" fill="' + hi + '"/>';
+  for (var i = 1; i < d; i++) { var x = Math.round(x0 + w * i / d);
+    b += '<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y + h) + '" stroke="' + TM_INK_ + '" stroke-width="4"/>'; }
+  return b + '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="none" stroke="' + TM_INK_ + '" stroke-width="6"/>';
+}
+/** 0〜1 の数直線を d 等分し、0 から k 目もりまでを太く塗る。0 と 1 だけ書く */
+function tmNumLine_(d, k, hi) {
+  var x0 = 40, x1 = 360, y = 140, b = '';
+  b += '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="' + TM_INK_ + '" stroke-width="5"/>';
+  b += '<line x1="' + x0 + '" y1="' + y + '" x2="' + Math.round(x0 + (x1 - x0) * k / d) + '" y2="' + y + '" stroke="' + hi + '" stroke-width="16" stroke-linecap="round"/>';
+  for (var i = 0; i <= d; i++) { var x = Math.round(x0 + (x1 - x0) * i / d), big = (i === 0 || i === d);
+    b += '<line x1="' + x + '" y1="' + (y - (big ? 26 : 16)) + '" x2="' + x + '" y2="' + (y + (big ? 26 : 16)) + '" stroke="' + TM_INK_ + '" stroke-width="5"/>'; }
+  return b + tmTxt_(x0, y + 62, '0', 44, TM_INK_) + tmTxt_(x1, y + 62, '1', 44, TM_INK_);
+}
 
 function termById_(id) {
   for (var i = 0; i < TERMS_.length; i++) if (TERMS_[i].id === id) return TERMS_[i];
@@ -3867,10 +3921,17 @@ function termDeck_(cur, seen, grade, rand) {
     .sort(function (a, z) { return ((seen[a.id] || {}).at || 0) - ((seen[z.id] || {}).at || 0); })
     .slice(0, TERM_PAST_N_);
   function out(x, isCur) {
-    var figs = [];
-    for (var i = 0; i < TERM_FIGS_; i++) figs.push(x.fig(rand, hi));
+    // fig は SVG の文字列か、図ごとに答えが変わる用語なら { svg, name, yomi }（names に図と同じ順で入れる）
+    var figs = [], names = [], vary = false;
+    for (var i = 0; i < TERM_FIGS_; i++) {
+      var f = x.fig(rand, hi, i);
+      if (typeof f === 'string') { figs.push(f); names.push(null); }
+      else { figs.push(f.svg); names.push({ name: f.name, yomi: f.yomi }); vary = true; }
+    }
     var n = (seen[x.id] || {}).n || 0;
-    return { id: x.id, name: x.name, yomi: x.yomi, cur: isCur, n: n, figs: figs };
+    var o = { id: x.id, name: x.name, yomi: x.yomi, cur: isCur, n: n, figs: figs };
+    if (vary) o.names = names;
+    return o;
   }
   return cur.map(function (id) { return out(termById_(id), true); })
     .concat(past.map(function (x) { return out(x, false); }));
@@ -4940,6 +5001,8 @@ UNIT_DEFS['bunsu'] = {
   teacherTitle: '分数 設定・分析',
 
   units: { 'こ': '' },
+
+  terms: ['bunsu', 'bunbo', 'bunshi', 'bunsuyomi', 'tougou', 'futougou'],   // 教師画面「ようご」で毎時間の定例に読む
 
   modes: [
     { id: 1, name: 'いくつ分', desc: '1/5 が 3こで □/□ ／ 4/7 は 1/7 が □こ' },
