@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@8e10101） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@0eadc4d） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "8e10101e594be4c47f14045b983ed71c077e0e12";
+var LB_APP_COMMIT = "0eadc4d0bd79ad3e59722f5c43be12e06ec58ffa";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
