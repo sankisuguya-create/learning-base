@@ -240,12 +240,12 @@
   function canActAs() { return !!(S.cat && S.cat.pages.some(function (p) { return p.actAs === true; })); }
   /** 先生モードでタイルに重ねる状態の印（押すものではない。タイルの大きさは変えない） */
   /**
-   * 「ようご」への近道（先生だけ・先生モードでも撮影用でもない時）。毎時間の定例を、児童の画面を通らずに1回で開く。
+   * 「用語確認」への近道（先生だけ・先生モードでも撮影用でもない時）。毎時間の定例を、児童の画面を通らずに1回で開く。
    * 目録で terms: true のアプリのページだけ（算数TA の教師画面の「ようご」タブ）
    */
   function termLink(p) {
     if (!p.terms || p.kind !== 'app' || S.boot.role !== 'teacher' || S.edit || S.shot || appWaiting(p)) return '';
-    return '<button class="lb-term" data-tier="small" data-act="term" data-id="' + esc(p.id) + '" aria-label="ようご：' + esc(p.title) + '">ようご</button>';
+    return '<button class="lb-term" data-tier="small" data-act="term" data-id="' + esc(p.id) + '" aria-label="用語確認：' + esc(p.title) + '">用語確認</button>';
   }
   function badges(p) {
     if (!S.edit) return '';
