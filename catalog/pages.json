@@ -295,6 +295,280 @@
     "page": "board"
    },
    "order": 10
+  },
+  {
+   "id": "taiiku-vault-kaikyaku",
+   "subject": "taiiku",
+   "grades": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "跳び箱",
+   "title": "開脚跳び",
+   "ruby": "かいきゃくとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "vault",
+    "tech": "kaikyaku"
+   },
+   "order": 10
+  },
+  {
+   "id": "taiiku-vault-kakaekomi",
+   "subject": "taiiku",
+   "grades": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "跳び箱",
+   "title": "かかえ込み跳び",
+   "ruby": "かかえこみとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "vault",
+    "tech": "kakaekomi"
+   },
+   "order": 20
+  },
+  {
+   "id": "taiiku-vault-daijou",
+   "subject": "taiiku",
+   "grades": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "跳び箱",
+   "title": "台上前転",
+   "ruby": "だいじょうぜんてん",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "vault",
+    "tech": "daijou"
+   },
+   "order": 30
+  },
+  {
+   "id": "taiiku-roll-sit",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "マット",
+   "title": "体育座り",
+   "ruby": "たいいくずわり",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "roll",
+    "tech": "sit"
+   },
+   "order": 10
+  },
+  {
+   "id": "taiiku-roll-zenten",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "マット",
+   "title": "前転",
+   "ruby": "ぜんてん",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "roll",
+    "tech": "zenten"
+   },
+   "order": 20
+  },
+  {
+   "id": "taiiku-cartwheel",
+   "subject": "taiiku",
+   "grades": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "マット",
+   "title": "側方倒立回転",
+   "ruby": "そくほうとうりつかいてん",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "cartwheel"
+   },
+   "order": 30
+  },
+  {
+   "id": "taiiku-chestpass",
+   "subject": "taiiku",
+   "grades": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "ボール運動",
+   "title": "チェストパス",
+   "ruby": "チェストパス",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "chestpass"
+   },
+   "order": 10
+  },
+  {
+   "id": "taiiku-rope-mae",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "前回し",
+   "ruby": "まえまわし",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "mae"
+   },
+   "order": 10
+  },
+  {
+   "id": "taiiku-rope-kake",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "駆け足跳び",
+   "ruby": "かけあしとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "kake"
+   },
+   "order": 20
+  },
+  {
+   "id": "taiiku-rope-kick",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "キック跳び",
+   "ruby": "キックとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "kick"
+   },
+   "order": 30
+  },
+  {
+   "id": "taiiku-rope-kousa",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "交差跳び",
+   "ruby": "こうさとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "kousa"
+   },
+   "order": 40
+  },
+  {
+   "id": "taiiku-rope-aya",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "あや跳び",
+   "ruby": "あやとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "aya"
+   },
+   "order": 50
+  },
+  {
+   "id": "taiiku-rope-niju",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "二重跳び",
+   "ruby": "にじゅうとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "niju"
+   },
+   "order": 60
   }
  ]
 }

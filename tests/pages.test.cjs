@@ -35,7 +35,7 @@ t('ホーム：その学年の・公開のページだけ。教科は中身の�
   assert.strictEqual(sansu[0].unit, 'かけ算');
   assert.ok(sansu.every(u => u.pages.every(p => p.grades.includes(3))));
   assert.strictEqual(h.subjects.find(s => s.id === 'sansu').count, 11);   // 3年の算数＝目録の tamath の3年（分数で10）＋素因数分解（学年に属さない特殊枠＝全学年）
-  assert.strictEqual(J(LbPages.home(CAT, 5, {}, '2026-11-10').subjects.map(s => s.id)), J(['kokugo', 'sansu']));
+  assert.strictEqual(J(LbPages.home(CAT, 5, {}, '2026-11-10').subjects.map(s => s.id)), J(['kokugo', 'sansu', 'taiiku']));   // 5年は体育の動きの教材（跳び箱・マット・縄跳びなど）も出る
 });
 t('ページが1つだけの教科は only にそのページ（タイルから直接開く）。2つ以上なら only なし', () => {
   const h = LbPages.home(CAT, 3, { publish: {}, now: [] }, '2026-11-10');
