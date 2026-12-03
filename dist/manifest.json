@@ -1,18 +1,18 @@
 {
- "server": "ddd34ef4ab8165fd620462534ae1590c48af8016fd99cf6767b95b178ca8d67c",
- "html": "c50e43f0df2c60794279ed63c85bde65faf12660dbb9d4f1711bc2a2d9a0ea6a",
+ "server": "7d006a5ff36527afcfd01e56b2df5ba77aa7819b875ced336646908a97424372",
+ "html": "884ba2d6a91ee54269abe11fc6a1241f8d7f18024b9007c98adfc69f777865bc",
  "serverChars": 585939,
- "htmlChars": 987526,
+ "htmlChars": 1005626,
  "files": {
   "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "4896c5081a9775846e77bc72dab7d105185691d9840443b260908e0f026371d7",
+  "app-taiiku.js": "46afa09bc7d4c3ccaa539dacde8eb09238793f5548bb087fa266f3c5195efad9",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "106cfcb6c0266c2032baf21c47abf000189f547a33a11802ca404fdd41761cd5",
   "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
-  "html-taiiku.json": "90b5305d855e8d51bf4367558216c952a05479a8e6041721e229a4de76d6c4b6",
+  "html-taiiku.json": "ed228ab89a2318fe5e08f8d957ff6468ce1f72ea905fe9d30f47e3b1c1c4e9a8",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "c50e43f0df2c60794279ed63c85bde65faf12660dbb9d4f1711bc2a2d9a0ea6a",
-  "server.js": "ddd34ef4ab8165fd620462534ae1590c48af8016fd99cf6767b95b178ca8d67c"
+  "html.json": "884ba2d6a91ee54269abe11fc6a1241f8d7f18024b9007c98adfc69f777865bc",
+  "server.js": "7d006a5ff36527afcfd01e56b2df5ba77aa7819b875ced336646908a97424372"
  },
  "chars": {
   "app-kanzi.js": 91841,
@@ -20,9 +20,9 @@
   "app-tamath.js": 322501,
   "core.js": 168586,
   "html-kanzi.json": 68149,
-  "html-taiiku.json": 387618,
+  "html-taiiku.json": 405718,
   "html-tamath.json": 531761,
-  "html.json": 987526,
+  "html.json": 1005626,
   "server.js": 585939
  },
  "apps": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf"
+   "commit": "67c5eda2b0dac097dbd7493f309a155175efcbbb"
   }
  }
 }
