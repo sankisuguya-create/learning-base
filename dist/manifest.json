@@ -1,18 +1,18 @@
 {
- "server": "f01f58b636c35ae4072b6a9b2165d2ac8ceb7879c03760f6c1217d5bd3388c98",
- "html": "cee4c8f3dff6534ab0683d515fc5b4c0a5281b9b84eb20e59e1d6223a5b08c45",
+ "server": "41a252db6fcfe7fa16812e5d24a553e631c1fe27e7ad16c82a466d7bb0d536d5",
+ "html": "d799966e6c28f7a7cc05a93aa56f0b46f93264c5d58681430b7609e57f820820",
  "serverChars": 585939,
- "htmlChars": 1018252,
+ "htmlChars": 1024632,
  "files": {
   "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "65504627234fbf44e55227d8bbd9378aa2a59cee72facc6a9e0b99de3bea74cc",
+  "app-taiiku.js": "ddac08639c17dc72ff4ff115b5e500353e2ca5893a0a8935a36a3937b7647622",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "106cfcb6c0266c2032baf21c47abf000189f547a33a11802ca404fdd41761cd5",
   "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
-  "html-taiiku.json": "550bd485785556c1cf562545afa8337054e1ba0effff844e81164a520d651d9d",
+  "html-taiiku.json": "eb5ceec6fd86323fbabe11a8eed1583ff70d5c42ccd5c93a72ce0c2caffdd699",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "cee4c8f3dff6534ab0683d515fc5b4c0a5281b9b84eb20e59e1d6223a5b08c45",
-  "server.js": "f01f58b636c35ae4072b6a9b2165d2ac8ceb7879c03760f6c1217d5bd3388c98"
+  "html.json": "d799966e6c28f7a7cc05a93aa56f0b46f93264c5d58681430b7609e57f820820",
+  "server.js": "41a252db6fcfe7fa16812e5d24a553e631c1fe27e7ad16c82a466d7bb0d536d5"
  },
  "chars": {
   "app-kanzi.js": 91841,
@@ -20,9 +20,9 @@
   "app-tamath.js": 322501,
   "core.js": 168586,
   "html-kanzi.json": 68149,
-  "html-taiiku.json": 418344,
+  "html-taiiku.json": 424724,
   "html-tamath.json": 531761,
-  "html.json": 1018252,
+  "html.json": 1024632,
   "server.js": 585939
  },
  "apps": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "d03c472eace325fa4f944a3e1d295deb933c6c8b"
+   "commit": "88170c01108756231a7a2deb2b99710f66fdb02a"
   }
  }
 }
