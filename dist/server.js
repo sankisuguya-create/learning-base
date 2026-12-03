@@ -2485,6 +2485,7 @@ var LbPages = (function () {
   /** 単元ボタンの文字（学級ごと）：大きさ（m 自動＝枠に収まる大きさ／s 小／l 大／xl 特大。空＝一括の大きさに従う）と、改行する位置（題の何文字目の後ろか。3か所まで）。
    *  ページ '*' の行は学級の一括の大きさ（無ければ小） */
   var STYLE_SHEET = 'class_styles', STYLE_HEAD = ['学級', 'ページ', '大きさ', '改行', '更新', '教師'];
+  var ROW_SHEET = 'class_rows', ROW_HEAD = ['学級', 'ページ', '更新', '教師'];   // 教科のページで、このページの前で行を改める
   var TEXT_SIZES = ['s', 'm', 'l', 'xl'];
   /** 改行の位置を整える（1〜60 の整数・重ならない・小さい順・3か所まで） */
   function cleanBreaks(br) {
@@ -2507,6 +2508,9 @@ var LbPages = (function () {
     mustard: ['#AA9117', '#1A1A1A'], leaf: ['#97EB79', '#0E2007'], apricot: ['#FDB171', '#2B1401'], coral: ['#FB8087', '#2E1012'],
     turquoise: ['#16A7A3', '#1A1A1A'], cobalt: ['#1468A3', '#EDF6FF']
   };
+  /** 色の代わりに選べるもの：none＝いろなし（白い地・帯なし）。「教科の色」は何も選ばない（保存しない）こと */
+  var NO_COLOR = 'none';
+  function isColorKey(c) { return c === NO_COLOR || !!TILE_COLORS[c]; }
 
   /* ---------- 目録 ---------- */
 
@@ -2624,7 +2628,7 @@ var LbPages = (function () {
   }
 
   function readSettings(hubSs, classKey) {
-    var out = { publish: {}, now: [], order: {}, colors: {}, styles: {} };
+    var out = { publish: {}, now: [], order: {}, colors: {}, styles: {}, rows: {} };
     var ps = hubSs.getSheetByName(PUB_SHEET);
     if (ps && ps.getLastRow() > 1) ps.getRange(2, 1, ps.getLastRow() - 1, 3).getValues().forEach(function (r) {
       if (clsCell(r[0]) === classKey && r[1]) out.publish[String(r[1])] = r[2] === true || String(r[2]).toUpperCase() === 'TRUE';
@@ -2639,13 +2643,17 @@ var LbPages = (function () {
     });
     var cs = hubSs.getSheetByName(COLOR_SHEET);
     if (cs && cs.getLastRow() > 1) cs.getRange(2, 1, cs.getLastRow() - 1, 3).getValues().forEach(function (r) {
-      if (clsCell(r[0]) === classKey && r[1] && TILE_COLORS[String(r[2])]) out.colors[String(r[1])] = String(r[2]);
+      if (clsCell(r[0]) === classKey && r[1] && isColorKey(String(r[2]))) out.colors[String(r[1])] = String(r[2]);
     });
     var ss = hubSs.getSheetByName(STYLE_SHEET);
     if (ss && ss.getLastRow() > 1) ss.getRange(2, 1, ss.getLastRow() - 1, 4).getValues().forEach(function (r) {
       if (clsCell(r[0]) !== classKey || !r[1]) return;
       var size = TEXT_SIZES.indexOf(String(r[2])) >= 0 ? String(r[2]) : '', br = cleanBreaks(r[3]);
       if (size || br.length) out.styles[String(r[1])] = { size: size, br: br };
+    });
+    var rs = hubSs.getSheetByName(ROW_SHEET);
+    if (rs && rs.getLastRow() > 1) rs.getRange(2, 1, rs.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      if (clsCell(r[0]) === classKey && /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(r[1]))) out.rows[String(r[1])] = true;
     });
     return out;
   }
@@ -2681,7 +2689,7 @@ var LbPages = (function () {
   function setColor(hubSs, classKey, pageId, color, by) {
     if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(pageId))) throw new Error('ページの名前が不正です');
     color = String(color || '');
-    if (color && !TILE_COLORS[color]) throw new Error('知らない色です: ' + color);
+    if (color && !isColorKey(color)) throw new Error('知らない色です: ' + color);
     var sh = sheet(hubSs, COLOR_SHEET, COLOR_HEAD), v = sh.getDataRange().getValues(), keep = [v[0]];
     for (var i = 1; i < v.length; i++) {
       if (clsCell(v[i][0]) === classKey && String(v[i][1]) === pageId) continue;
@@ -2706,6 +2714,19 @@ var LbPages = (function () {
     if (size || br.length) keep.push([classKey, pageId, size, br.join(','), new Date(), by || '']);
     sh.clearContents();
     sh.getRange(1, 1, keep.length, STYLE_HEAD.length).setValues(keep);
+  }
+
+  /** 教科のページのボタンの並びで、このページの前で行を改める（学級ごと）。on=false で取り消す */
+  function setRowBreak(hubSs, classKey, pageId, on, by) {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(pageId))) throw new Error('ページの名前が不正です');
+    var sh = sheet(hubSs, ROW_SHEET, ROW_HEAD), v = sh.getDataRange().getValues(), keep = [v[0]];
+    for (var i = 1; i < v.length; i++) {
+      if (clsCell(v[i][0]) === classKey && String(v[i][1]) === pageId) continue;
+      var row = v[i].slice(0, ROW_HEAD.length); row[0] = clsCell(row[0]); while (row.length < ROW_HEAD.length) row.push(''); keep.push(row);
+    }
+    if (on) keep.push([classKey, pageId, new Date(), by || '']);
+    sh.clearContents();
+    sh.getRange(1, 1, keep.length, ROW_HEAD.length).setValues(keep);
   }
 
   /** その学級の公開を全部、目録の既定に戻す */
@@ -2742,7 +2763,7 @@ var LbPages = (function () {
     return LbSheets.sheet(ss, name, head, cols, { always: true });
   }
 
-  return { SUBJECTS: SUBJECTS, NOW_MAX: NOW_MAX, TILE_COLORS: TILE_COLORS, setColor: setColor, setStyle: setStyle, TEXT_SIZES: TEXT_SIZES, cleanBreaks: cleanBreaks, validate: validate, isOn: isOn, inPeriod: inPeriod, home: home, teacherView: teacherView, sortByOrder: sortByOrder, setOrder: setOrder,
+  return { SUBJECTS: SUBJECTS, NOW_MAX: NOW_MAX, TILE_COLORS: TILE_COLORS, NO_COLOR: NO_COLOR, isColorKey: isColorKey, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak, TEXT_SIZES: TEXT_SIZES, cleanBreaks: cleanBreaks, validate: validate, isOn: isOn, inPeriod: inPeriod, home: home, teacherView: teacherView, sortByOrder: sortByOrder, setOrder: setOrder,
     readSettings: readSettings, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow };
 })();
 
@@ -2977,6 +2998,12 @@ var LbHome = (function () {
     LbPages.setColor(Base.hub(), classKey, String(pageId), String(color || ''), m.email);
     return LbPages.readSettings(Base.hub(), classKey);
   }
+  /** 教科のページのボタンの並びの改行（学級ごと）：このページの前で行を改める／取り消す */
+  function setRowBreak(classKey, pageId, on) {
+    var m = requireClass(classKey);
+    LbPages.setRowBreak(Base.hub(), classKey, String(pageId), !!on, m.email);
+    return LbPages.readSettings(Base.hub(), classKey);
+  }
   /** 単元ボタンの文字（学級ごと）：大きさ（s／m／l／xl、空＝一括に従う）と改行の位置。pageId '*' は学級の一括の大きさ */
   function setStyle(classKey, pageId, size, br) {
     var m = requireClass(classKey);
@@ -3078,7 +3105,7 @@ var LbHome = (function () {
    * 画面は LB_PLATFORM.call('homeXxx', …) で呼ぶ（'home' を外して頭を小文字にした名前でこの表を引く）。
    * 中で必ず「誰が開いたか」と「その学級・その操作をしてよいか」を確かめる関数だけを置く
    */
-  var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle,
+  var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
     feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
     direct: direct, endDirective: endDirective, seeResult: seeResult };
 
