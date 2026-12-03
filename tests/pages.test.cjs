@@ -35,7 +35,7 @@ t('ホーム：その学年の・公開のページだけ。教科は中身の�
   assert.strictEqual(sansu[0].unit, 'かけ算');
   assert.ok(sansu.every(u => u.pages.every(p => p.grades.includes(3))));
   assert.strictEqual(h.subjects.find(s => s.id === 'sansu').count, 11);   // 3年の算数＝目録の tamath の3年（分数で10）＋素因数分解（学年に属さない特殊枠＝全学年）
-  assert.strictEqual(J(LbPages.home(CAT, 5, {}, '2026-11-10').subjects.map(s => s.id)), J(['kokugo', 'sansu']));
+  assert.strictEqual(J(LbPages.home(CAT, 5, {}, '2026-11-10').subjects.map(s => s.id)), J(['kokugo', 'sansu', 'taiiku']));   // 5年は体育の動きの教材（跳び箱・マット・縄跳びなど）も出る
 });
 t('ページが1つだけの教科は only にそのページ（タイルから直接開く）。2つ以上なら only なし', () => {
   const h = LbPages.home(CAT, 3, { publish: {}, now: [] }, '2026-11-10');
@@ -88,6 +88,21 @@ t('保存：公開を押すたびに保存・学級ごと・全部もどす。�
   assert.strictEqual(J(s1.now.map(x => x.page)), J(['b', 'a', 'c']));
   assert.strictEqual(s1.now[0].to, '2026-11-30');
   assert.strictEqual(J(LbPages.readSettings(hub, '3-2').now.map(x => x.page)), J(['x']));
+});
+
+t('いまの学習の場面：保存して読める・目録に無い場面は最初から・古い7列の行も読める・場面は scenes を持つアプリのページだけ', () => {
+  const hub = makeSS('hub');
+  LbPages.setNow(hub, '3-1', [{ page: 'taiiku-vault-daijou', scene: 'mawaru' }, { page: 'kanzi' }], 't@x');
+  const s1 = LbPages.readSettings(hub, '3-1');
+  assert.strictEqual(J(s1.now.map(x => [x.page, x.scene])), J([['taiiku-vault-daijou', 'mawaru'], ['kanzi', '']]));
+  hub.sheets.now_learning.v.push(['3-2', 'taiiku-vault-daijou', 1, '', '', '', 't@x']);   // 場面の列が無い古い行
+  assert.strictEqual(LbPages.readSettings(hub, '3-2').now[0].scene, '');
+  const h = LbPages.home(CAT, 3, { publish: {}, now: [{ page: 'taiiku-vault-daijou', scene: 'mawaru' }, { page: 'taiiku-rope-mae', scene: 'nai' }] }, '2026-11-10');
+  assert.strictEqual(h.now[0].scene, 'mawaru');
+  assert.strictEqual(h.now[1].scene, undefined, '目録に無い場面は付けない（最初から開く）');
+  assert.ok(!CAT.pages.find(p => p.id === 'taiiku-vault-daijou').hasOwnProperty('scene'), '目録のページそのものは書き換えない');
+  assert.ok(LbPages.validate({ pages: [{ id: 'x', subject: 'kokugo', grades: [1], title: 't', kind: 'link', linkId: 'x', scenes: [] }] }).join().includes('scenes'));
+  assert.ok(LbPages.validate({ pages: [{ id: 'y', subject: 'taiiku', grades: [1], title: 't', kind: 'app', app: 'taiiku', scenes: [{ id: 'A' }] }] }).join().includes('scenes[0]'));
 });
 
 /* ---------- 窓口（権限） ---------- */

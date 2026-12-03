@@ -242,7 +242,7 @@ var LbHome = (function () {
   function setNow(classKey, list) {
     var m = requireClass(classKey);
     var clean = (Array.isArray(list) ? list : []).map(function (n) {
-      return { page: String(n.page || ''), from: /^\d{4}-\d{2}-\d{2}$/.test(n.from || '') ? n.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(n.to || '') ? n.to : '' };
+      return { page: String(n.page || ''), from: /^\d{4}-\d{2}-\d{2}$/.test(n.from || '') ? n.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(n.to || '') ? n.to : '', scene: /^[a-z0-9][a-z0-9-]{0,31}$/.test(n.scene || '') ? n.scene : '' };
     }).filter(function (n) { return /^[a-z0-9][a-z0-9-]*$/.test(n.page); });
     LbPages.setNow(Base.hub(), classKey, clean, m.email);
     return LbPages.readSettings(Base.hub(), classKey);

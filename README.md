@@ -108,6 +108,7 @@ BASEシート（GAS が付いている）
 | `…/exec` | 学習BASE のホーム |
 | `…/exec?app=tamath&unit=kuku` | 算数タイムアタック（`?unit=kuku` だけでも開く） |
 | `…/exec?app=taiiku` | 体育：ラインポートボールの作戦ボード（taiiku の `linepb/board/index.html`。flow-line-guide から自動で取りこむ） |
+| `…/exec?app=taiiku&page=<vault・roll・cartwheel・chestpass・jumprope>&tech=<技>` | 体育：動きの教材（跳び箱・マット・ボール運動・縄跳び。taiiku の `app/pages/`。目録に1動き＝1ページ） |
 | `…/exec?doc=<id>` | 教材・授業ページ（準備中）。`page=` はアプリが使う（算数TA の教師画面 `page=teacher`） |
 
 ### アプリを載せる・更新する（Claude の作業）
