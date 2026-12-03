@@ -1,18 +1,18 @@
 {
- "server": "7d006a5ff36527afcfd01e56b2df5ba77aa7819b875ced336646908a97424372",
- "html": "884ba2d6a91ee54269abe11fc6a1241f8d7f18024b9007c98adfc69f777865bc",
+ "server": "f01f58b636c35ae4072b6a9b2165d2ac8ceb7879c03760f6c1217d5bd3388c98",
+ "html": "cee4c8f3dff6534ab0683d515fc5b4c0a5281b9b84eb20e59e1d6223a5b08c45",
  "serverChars": 585939,
- "htmlChars": 1005626,
+ "htmlChars": 1018252,
  "files": {
   "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "46afa09bc7d4c3ccaa539dacde8eb09238793f5548bb087fa266f3c5195efad9",
+  "app-taiiku.js": "65504627234fbf44e55227d8bbd9378aa2a59cee72facc6a9e0b99de3bea74cc",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "106cfcb6c0266c2032baf21c47abf000189f547a33a11802ca404fdd41761cd5",
   "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
-  "html-taiiku.json": "ed228ab89a2318fe5e08f8d957ff6468ce1f72ea905fe9d30f47e3b1c1c4e9a8",
+  "html-taiiku.json": "550bd485785556c1cf562545afa8337054e1ba0effff844e81164a520d651d9d",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "884ba2d6a91ee54269abe11fc6a1241f8d7f18024b9007c98adfc69f777865bc",
-  "server.js": "7d006a5ff36527afcfd01e56b2df5ba77aa7819b875ced336646908a97424372"
+  "html.json": "cee4c8f3dff6534ab0683d515fc5b4c0a5281b9b84eb20e59e1d6223a5b08c45",
+  "server.js": "f01f58b636c35ae4072b6a9b2165d2ac8ceb7879c03760f6c1217d5bd3388c98"
  },
  "chars": {
   "app-kanzi.js": 91841,
@@ -20,9 +20,9 @@
   "app-tamath.js": 322501,
   "core.js": 168586,
   "html-kanzi.json": 68149,
-  "html-taiiku.json": 405718,
+  "html-taiiku.json": 418344,
   "html-tamath.json": 531761,
-  "html.json": 1005626,
+  "html.json": 1018252,
   "server.js": 585939
  },
  "apps": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "67c5eda2b0dac097dbd7493f309a155175efcbbb"
+   "commit": "d03c472eace325fa4f944a3e1d295deb933c6c8b"
   }
  }
 }

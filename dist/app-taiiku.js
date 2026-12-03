@@ -1,8 +1,8 @@
 // dist/app-taiiku.js — 教科 taiiku のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ taiiku（sankisuguya-create/taiiku@67c5eda） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@d03c472） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "67c5eda2b0dac097dbd7493f309a155175efcbbb";
+var LB_APP_COMMIT = "d03c472eace325fa4f944a3e1d295deb933c6c8b";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、

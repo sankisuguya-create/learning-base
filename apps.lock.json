@@ -55,7 +55,7 @@
   },
   "taiiku": {
     "repo": "sankisuguya-create/taiiku",
-    "commit": "67c5eda2b0dac097dbd7493f309a155175efcbbb",
+    "commit": "d03c472eace325fa4f944a3e1d295deb933c6c8b",
     "server": [
       "gas/Taiiku.js"
     ],
