@@ -259,6 +259,17 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       if (!allXl) fails.push('teacher: 一括の大きさが全部の単元に効かない');
       await p.click('.lb-chip[data-act=tsize-all][data-size=s]'); await p.waitForTimeout(300);
       await p.click('.lb-htile[data-id=tamath-kuku]');
+      // 改行：3つめのタイルを選んで「この前で改行」→ そのタイルから次の行。取り消せる
+      { const ids = await p.$$eval('.lb-hgrid .lb-cell', es => es.map(e => e.getAttribute('data-id'))), third = ids[2];
+        await p.click('.lb-htile[data-id=' + third + ']'); await p.click('.lb-dock [data-act=sel-row]'); await p.waitForTimeout(400);
+        const y = await p.$$eval('.lb-hgrid .lb-cell', es => es.slice(0, 3).map(e => Math.round(e.getBoundingClientRect().top)));
+        if (!(y[2] > y[1] && y[0] === y[1])) fails.push('teacher: 改行したタイルが次の行にならない: ' + y.join(','));
+        if (!(await p.$('.lb-hgrid .lb-rowbr'))) fails.push('teacher: 改行の区切りが出ない');
+        if (process.env.SHOT2) await p.screenshot({ path: process.env.SHOT2 });
+        if (!(await p.evaluate(t => !!((JSON.parse(localStorage.getItem('lb-demo'))['3-1'].rows || {})[t]), third))) fails.push('teacher: 改行が保存されない');
+        await p.click('.lb-dock [data-act=sel-row]'); await p.waitForTimeout(400);
+        if (await p.$('.lb-hgrid .lb-rowbr')) fails.push('teacher: 改行を取り消せない');
+        await p.click('.lb-htile[data-id=tamath-kuku]'); }
       // 色：選んで「色をえらぶ」→ 色を押す → タイルの色が変わり、学級ごとに保存。もとの色に戻せる
       await p.click('[data-act=sel-color]'); await p.click('.lb-pal[data-color=wine]'); await p.waitForTimeout(400);
       const bgw = await p.$eval('.lb-htile[data-id=tamath-kuku]', e => e.style.getPropertyValue('--pick'));   // 先生が選んだ色は左端の帯

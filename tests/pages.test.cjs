@@ -375,6 +375,11 @@ t('色：学級・ページごとに保存し、空ならハブの links の色�
   LbPages.setColor(hub, '3-1', 'tamath-kuku', '', 't@x');
   assert.throws(() => LbPages.setColor(hub, '3-1', 'tamath-kuku', 'red;background:url(x)'), /知らない色/);
   assert.throws(() => LbPages.setColor(hub, '3-1', '<p>', 'red'), /ページの名前/);
+  LbPages.setRowBreak(hub, '3-1', 'tamath-kuku', true, 't@x'); LbPages.setRowBreak(hub, '3-2', 'tamath-hiku', true, 't@x');
+  assert.strictEqual(J(LbPages.readSettings(hub, '3-1').rows), J({ 'tamath-kuku': true }), '改行は学級ごと');
+  LbPages.setRowBreak(hub, '3-1', 'tamath-kuku', false, 't@x');
+  assert.strictEqual(J(LbPages.readSettings(hub, '3-1').rows), J({}), '改行を取り消せる');
+  assert.throws(() => LbPages.setRowBreak(hub, '3-1', '<p>', true), /ページの名前/);
   hub.sheets.class_colors.v.push(['3-1', 'x', 'nope']);
   assert.strictEqual(LbPages.readSettings(hub, '3-1').colors.x, undefined, 'シートに直接書いた知らない色は使わない');
   const kid = homeEnv('1@kyoiku.edu.nishi.or.jp', ROSTER);

@@ -198,7 +198,7 @@
           }).join('') + '</span>' + (ts.size || ts.br.length ? '<button class="lb-link" data-tier="small" data-act="treset">もとにもどす</button>' : '') + '</div>';
         }
         html += '<div class="lb-dock-row"><span class="lb-dock-tag">先生モード</span><span class="lb-dock-title"><span class="lb-chipcolor' + (pickOf(p) === 'none' ? ' is-none' : pickOf(p) ? '' : ' is-subject') + '" data-subject="' + esc(p.subject) + '"' + (pickOf(p) && pickOf(p) !== 'none' ? ' style="background:' + c[0] + '"' : '') + '></span>' + esc(p.title) + '</span>' +
-          sw('sel-pub', 'みせる', on) + sw('sel-now', 'いまの学習', star) +
+          sw('sel-pub', 'みせる', on) + sw('sel-now', 'いまの学習', star) + sw('sel-row', '前で改行', !!(settings().rows || {})[p.id]) +
           '<button class="lb-dock-btn" data-tier="std" data-act="sel-color" aria-expanded="' + !!S.palette + '">色をえらぶ</button>' +
           '<button class="lb-dock-btn" data-tier="std" data-act="sel-typo" aria-expanded="' + !!S.typo + '">文字</button>' +
           '<button class="lb-link" data-tier="small" data-act="sel-close">閉じる</button></div>';
@@ -475,11 +475,13 @@
     pages = LbPagesView.sortByOrder(pages, ord);                    // 先生が並べた順（学級ごと）。無ければ目録の順
     if (!pages.length) return html + '<div class="lb-msg">いまは ありません</div></div>';
     html += linkPanel(pages);
-    html += '<div class="lb-hgrid" data-subject="' + esc(S.subject) + '">' + pages.map(function (p) {
+    var rows = settings().rows || {};
+    html += '<div class="lb-hgrid" data-subject="' + esc(S.subject) + '">' + pages.map(function (p, i) {
       var c = tileColor(p), pk = pickOf(p), picked = !!pk && pk !== 'none', h = hubLink(p), sub = (h && h.subtitle) || '', title = S.grade <= 2 && p.ruby ? p.ruby : p.title;
       var st = textStyle(p), tHtml = brTitle(title, title === p.title ? st.br : []);   // 改行の位置は題（漢字）の文字数で決める。ふりがなで出す学年には使わない
       var sel = S.edit && S.sel === p.id;
-      return '<div class="lb-cell' + (sel ? ' is-sel' : '') + '" data-id="' + esc(p.id) + '"><button class="lb-htile' + (isOn(p) ? '' : ' is-off') + (pk === 'none' ? ' is-plain' : '') + '" data-tier="main" data-act="open" data-id="' + esc(p.id) + '"' +
+      return (i && rows[p.id] ? '<div class="lb-rowbr" aria-hidden="true">' + (S.edit ? '<span>改行</span>' : '') + '</div>' : '') +   // 先生が決めた改行：ここから次の行
+        '<div class="lb-cell' + (sel ? ' is-sel' : '') + '" data-id="' + esc(p.id) + '"><button class="lb-htile' + (isOn(p) ? '' : ' is-off') + (pk === 'none' ? ' is-plain' : '') + '" data-tier="main" data-act="open" data-id="' + esc(p.id) + '"' +
         (S.edit ? ' aria-pressed="' + sel + '"' : '') + (picked ? ' style="--pick:' + c[0] + '"' : '') + '>' +   // 地は教科の淡い色。先生が色を選んだページだけ左端に帯
         '<span class="t' + (sizeOf(p) !== 'm' ? ' sz-' + sizeOf(p) : '') + (tHtml.indexOf('<br>') >= 0 ? ' has-br' : '') + '">' + tHtml + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') +
         '</button>' + termLink(p) + (S.edit ? '<button class="lb-drag" data-tier="small" data-drag="' + esc(p.id) + '" aria-label="並べかえ：' + esc(title) + '（つかんで動かす・矢印キーでも動く）">' + GRIP + '</button>' : '') + badges(p) + '</div>';
@@ -588,6 +590,13 @@
     }
     if (act === 'sel-pub') { act = 'pub'; id = S.sel; }
     if (act === 'sel-now') { act = 'now'; id = S.sel; }
+    if (act === 'sel-row') {                                         // ボタンの並び：このページの前で行を改める
+      var stR = settings(), pidR = S.sel, onR = !(stR.rows || {})[pidR];
+      stR.rows = stR.rows || {}; if (onR) stR.rows[pidR] = true; else delete stR.rows[pidR];
+      render();
+      save('homeSetRowBreak', [S.boot.classKey, pidR, onR], onR ? 'この前で 改行しました' : '改行を やめました');
+      return;
+    }
     if (act === 'color' || act === 'color-reset') {
       var col = act === 'color' ? b.getAttribute('data-color') : '', st = settings(), pid = S.sel;
       st.colors = st.colors || {}; if (col) st.colors[pid] = col; else delete st.colors[pid];

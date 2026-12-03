@@ -228,6 +228,12 @@ var LbHome = (function () {
     LbPages.setColor(Base.hub(), classKey, String(pageId), String(color || ''), m.email);
     return LbPages.readSettings(Base.hub(), classKey);
   }
+  /** 教科のページのボタンの並びの改行（学級ごと）：このページの前で行を改める／取り消す */
+  function setRowBreak(classKey, pageId, on) {
+    var m = requireClass(classKey);
+    LbPages.setRowBreak(Base.hub(), classKey, String(pageId), !!on, m.email);
+    return LbPages.readSettings(Base.hub(), classKey);
+  }
   /** 単元ボタンの文字（学級ごと）：大きさ（s／m／l／xl、空＝一括に従う）と改行の位置。pageId '*' は学級の一括の大きさ */
   function setStyle(classKey, pageId, size, br) {
     var m = requireClass(classKey);
@@ -329,7 +335,7 @@ var LbHome = (function () {
    * 画面は LB_PLATFORM.call('homeXxx', …) で呼ぶ（'home' を外して頭を小文字にした名前でこの表を引く）。
    * 中で必ず「誰が開いたか」と「その学級・その操作をしてよいか」を確かめる関数だけを置く
    */
-  var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle,
+  var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
     feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
     direct: direct, endDirective: endDirective, seeResult: seeResult };
 

@@ -46,6 +46,7 @@ var LbPages = (function () {
   /** 単元ボタンの文字（学級ごと）：大きさ（m 自動＝枠に収まる大きさ／s 小／l 大／xl 特大。空＝一括の大きさに従う）と、改行する位置（題の何文字目の後ろか。3か所まで）。
    *  ページ '*' の行は学級の一括の大きさ（無ければ小） */
   var STYLE_SHEET = 'class_styles', STYLE_HEAD = ['学級', 'ページ', '大きさ', '改行', '更新', '教師'];
+  var ROW_SHEET = 'class_rows', ROW_HEAD = ['学級', 'ページ', '更新', '教師'];   // 教科のページで、このページの前で行を改める
   var TEXT_SIZES = ['s', 'm', 'l', 'xl'];
   /** 改行の位置を整える（1〜60 の整数・重ならない・小さい順・3か所まで） */
   function cleanBreaks(br) {
@@ -188,7 +189,7 @@ var LbPages = (function () {
   }
 
   function readSettings(hubSs, classKey) {
-    var out = { publish: {}, now: [], order: {}, colors: {}, styles: {} };
+    var out = { publish: {}, now: [], order: {}, colors: {}, styles: {}, rows: {} };
     var ps = hubSs.getSheetByName(PUB_SHEET);
     if (ps && ps.getLastRow() > 1) ps.getRange(2, 1, ps.getLastRow() - 1, 3).getValues().forEach(function (r) {
       if (clsCell(r[0]) === classKey && r[1]) out.publish[String(r[1])] = r[2] === true || String(r[2]).toUpperCase() === 'TRUE';
@@ -210,6 +211,10 @@ var LbPages = (function () {
       if (clsCell(r[0]) !== classKey || !r[1]) return;
       var size = TEXT_SIZES.indexOf(String(r[2])) >= 0 ? String(r[2]) : '', br = cleanBreaks(r[3]);
       if (size || br.length) out.styles[String(r[1])] = { size: size, br: br };
+    });
+    var rs = hubSs.getSheetByName(ROW_SHEET);
+    if (rs && rs.getLastRow() > 1) rs.getRange(2, 1, rs.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      if (clsCell(r[0]) === classKey && /^[a-z0-9][a-z0-9-]{0,63}$/.test(String(r[1]))) out.rows[String(r[1])] = true;
     });
     return out;
   }
@@ -272,6 +277,19 @@ var LbPages = (function () {
     sh.getRange(1, 1, keep.length, STYLE_HEAD.length).setValues(keep);
   }
 
+  /** 教科のページのボタンの並びで、このページの前で行を改める（学級ごと）。on=false で取り消す */
+  function setRowBreak(hubSs, classKey, pageId, on, by) {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(pageId))) throw new Error('ページの名前が不正です');
+    var sh = sheet(hubSs, ROW_SHEET, ROW_HEAD), v = sh.getDataRange().getValues(), keep = [v[0]];
+    for (var i = 1; i < v.length; i++) {
+      if (clsCell(v[i][0]) === classKey && String(v[i][1]) === pageId) continue;
+      var row = v[i].slice(0, ROW_HEAD.length); row[0] = clsCell(row[0]); while (row.length < ROW_HEAD.length) row.push(''); keep.push(row);
+    }
+    if (on) keep.push([classKey, pageId, new Date(), by || '']);
+    sh.clearContents();
+    sh.getRange(1, 1, keep.length, ROW_HEAD.length).setValues(keep);
+  }
+
   /** その学級の公開を全部、目録の既定に戻す */
   function resetPublish(hubSs, classKey) {
     if (!hubSs.getSheetByName(PUB_SHEET)) return 0;
@@ -306,6 +324,6 @@ var LbPages = (function () {
     return LbSheets.sheet(ss, name, head, cols, { always: true });
   }
 
-  return { SUBJECTS: SUBJECTS, NOW_MAX: NOW_MAX, TILE_COLORS: TILE_COLORS, NO_COLOR: NO_COLOR, isColorKey: isColorKey, setColor: setColor, setStyle: setStyle, TEXT_SIZES: TEXT_SIZES, cleanBreaks: cleanBreaks, validate: validate, isOn: isOn, inPeriod: inPeriod, home: home, teacherView: teacherView, sortByOrder: sortByOrder, setOrder: setOrder,
+  return { SUBJECTS: SUBJECTS, NOW_MAX: NOW_MAX, TILE_COLORS: TILE_COLORS, NO_COLOR: NO_COLOR, isColorKey: isColorKey, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak, TEXT_SIZES: TEXT_SIZES, cleanBreaks: cleanBreaks, validate: validate, isOn: isOn, inPeriod: inPeriod, home: home, teacherView: teacherView, sortByOrder: sortByOrder, setOrder: setOrder,
     readSettings: readSettings, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow };
 })();
