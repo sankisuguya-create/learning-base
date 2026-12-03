@@ -124,6 +124,8 @@
   function settings() { return S.boot.settings || { publish: {}, now: [] }; }
   function home() { return LbPagesView.home(S.cat, S.grade, settings(), S.boot.today); }
   function isOn(p) { return LbPagesView.isOn(p, settings()); }
+  function nowScene(id) { var n = (settings().now || []).filter(function (x) { return x.page === id && LbPagesView.inPeriod(x, S.boot.today); })[0]; return n && n.scene || ''; }
+  function nowList(fn) { return (settings().now || []).filter(function (n) { return LbPagesView.inPeriod(n, S.boot.today); }).map(function (n) { return { page: n.page, scene: n.scene || '' }; }); }
   function nowIds() { return (settings().now || []).filter(function (n) { return LbPagesView.inPeriod(n, S.boot.today); }).map(function (n) { return n.page; }); }
   // LbPagesView は下で window.LbPages を指す（関数の中でだけ使うので、宣言の位置は問題にならない）
 
@@ -195,6 +197,13 @@
           '<button class="lb-dock-btn" data-tier="std" data-act="sel-typo" aria-expanded="' + !!S.typo + '">文字</button>' +
           ((settings().colors || {})[p.id] ? '<button class="lb-link" data-tier="small" data-act="color-reset">もとの色</button>' : '') +
           '<button class="lb-link" data-tier="small" data-act="sel-close">閉じる</button></div>';
+        if (star && Array.isArray(p.scenes) && p.scenes.length) { // いまの学習の場面：どこから・どう開くか（目録の候補から選ぶ）
+          var cur = nowScene(p.id);
+          html += '<div class="lb-typo" role="radiogroup" aria-label="いまの学習の場面"><span class="lb-typo-h">場面</span>' +
+            [{ id: '', label: '最初から' }].concat(p.scenes).map(function (c) {
+              return '<button class="lb-chip" data-tier="std" role="radio" aria-checked="' + (cur === c.id) + '" data-act="scene" data-scene="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+            }).join('') + '</div>';
+        }
       } else {
         if (S.view === 'subject') {   // 単元ボタンの文字の大きさを一括で（この学級のすべての単元。単元ごとに決めたものが先）
           html += '<div class="lb-typo" role="group" aria-label="単元の文字の大きさ（一括）"><span class="lb-typo-h">単元の文字（一括）</span>' + ['s', 'm', 'l', 'xl'].map(function (k) {
@@ -424,8 +433,9 @@
       html += '<div class="lb-now">' + h.now.map(function (p) {
         var s = subjectInfo(p.subject);
         // カード全体が1つのボタン（どこを押しても開く）。地は白→その教科の淡い色
-        return '<button class="lb-nowcard" data-act="open" data-id="' + esc(p.id) + '" data-subject="' + esc(p.subject) + '"><span class="lb-badge">' + icon(p.subject) + '</span>' +
-          '<span><span class="lb-sub">' + subjectName(s) + '</span><br>' + pageTitle(p) + '</span></button>';
+        var sc = sceneOf(p, p.scene);
+        return '<button class="lb-nowcard" data-act="open" data-id="' + esc(p.id) + '" data-scene="' + esc(p.scene || '') + '" data-subject="' + esc(p.subject) + '"><span class="lb-badge">' + icon(p.subject) + '</span>' +
+          '<span><span class="lb-sub">' + subjectName(s) + '</span><br>' + pageTitle(p) + (sc ? '<br><span class="lb-sub">' + esc(sc.label) + '</span>' : '') + '</span></button>';
       }).join('') + '</div>';
     } else html += '<div class="lb-nownone">' + (S.boot.role === 'teacher' ? '先生モードで ★ を押すと、ここに出ます（3件まで）' : 'きょうは ありません') + '</div>';
     html += '<h2 class="lb-h">' + (S.grade <= 2 ? 'きょうか' : '教科') + '</h2>';
@@ -521,10 +531,12 @@
   /** アプリのページだが、学習BASE の中でまだ準備ができていない（その間は、目録の linkId の開く先を開く） */
   function appWaiting(p) { return p.kind === 'app' && ((S.boot && S.boot.apps) || {})[p.app] === false; }
   function pageById(id) { return S.cat.pages.filter(function (p) { return p.id === id; })[0]; }
-  function urlFor(p) {
+  function sceneOf(p, id) { return id && Array.isArray(p.scenes) ? p.scenes.filter(function (c) { return c.id === id; })[0] || null : null; }
+  function urlFor(p, sceneId) {
     if (p.kind === 'link' || appWaiting(p)) { var h = hubLink(p); return h && h.url ? h.url : ''; }
     var q = [];
-    if (p.kind === 'app') { q.push('app=' + encodeURIComponent(p.app)); for (var k in (p.params || {})) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(p.params[k])); }
+    if (p.kind === 'app') { q.push('app=' + encodeURIComponent(p.app)); var prm = {}, sc = sceneOf(p, sceneId), k; for (k in (p.params || {})) prm[k] = p.params[k]; if (sc) for (k in sc.params) prm[k] = sc.params[k]; // 場面（いまの学習で先生が選んだ開き方）はページの params に重ねる
+      for (k in prm) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(prm[k])); }
     else q.push('doc=' + encodeURIComponent(p.id));   // page= はアプリが使う（算数TA の教師画面）
     if (S.as) q.push('as=' + encodeURIComponent(S.as.lid));
     return P.baseUrl + (P.baseUrl.indexOf('?') >= 0 ? '&' : '?') + q.join('&');
@@ -672,7 +684,12 @@
       if (cur.indexOf(id) >= 0) list = cur.filter(function (x) { return x !== id; });
       else if (cur.length >= 3) { toast('いまの学習は3件までです。どれかの ★ を外してください'); return; }
       else list = cur.concat([id]);
-      save('homeSetNow', [S.boot.classKey, list.map(function (x) { return { page: x }; })], 'いまの学習を ' + list.length + '件 にしました');
+      save('homeSetNow', [S.boot.classKey, list.map(function (x) { return { page: x, scene: nowScene(x) }; })], 'いまの学習を ' + list.length + '件 にしました');
+      return;
+    }
+    if (act === 'scene') {
+      var scId = b.getAttribute('data-scene') || '', scList = nowList().map(function (n) { return n.page === S.sel ? { page: n.page, scene: scId } : n; });
+      save('homeSetNow', [S.boot.classKey, scList], scId ? 'いまの学習の場面を「' + ((sceneOf(pageById(S.sel), scId) || {}).label || '') + '」にしました' : 'いまの学習を 最初から にしました');
       return;
     }
     if (act === 'term') {                                          // 教師画面の「ようご」タブ（代わりに取り組む as= は付けない）
@@ -700,7 +717,7 @@
         S.started = true;
         store('lb-start', JSON.stringify({ path: b.classList.contains('lb-nowcard') ? 'now' : b.classList.contains('lb-htile') ? 'subject' : 'tile', ms: Date.now() - S.readyAt }));
       }
-      go(urlFor(pg));
+      go(urlFor(pg, b.getAttribute('data-scene') || ''));
     }
   });
   /* ---------- 並べかえ（先生モード・教科の中）：⠿ をつかんで動かす（タッチ・ペン・マウス）。矢印キーでも動く ---------- */

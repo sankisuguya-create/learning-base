@@ -90,6 +90,21 @@ t('保存：公開を押すたびに保存・学級ごと・全部もどす。�
   assert.strictEqual(J(LbPages.readSettings(hub, '3-2').now.map(x => x.page)), J(['x']));
 });
 
+t('いまの学習の場面：保存して読める・目録に無い場面は最初から・古い7列の行も読める・場面は scenes を持つアプリのページだけ', () => {
+  const hub = makeSS('hub');
+  LbPages.setNow(hub, '3-1', [{ page: 'taiiku-vault-daijou', scene: 'mawaru' }, { page: 'kanzi' }], 't@x');
+  const s1 = LbPages.readSettings(hub, '3-1');
+  assert.strictEqual(J(s1.now.map(x => [x.page, x.scene])), J([['taiiku-vault-daijou', 'mawaru'], ['kanzi', '']]));
+  hub.sheets.now_learning.v.push(['3-2', 'taiiku-vault-daijou', 1, '', '', '', 't@x']);   // 場面の列が無い古い行
+  assert.strictEqual(LbPages.readSettings(hub, '3-2').now[0].scene, '');
+  const h = LbPages.home(CAT, 3, { publish: {}, now: [{ page: 'taiiku-vault-daijou', scene: 'mawaru' }, { page: 'taiiku-rope-mae', scene: 'nai' }] }, '2026-11-10');
+  assert.strictEqual(h.now[0].scene, 'mawaru');
+  assert.strictEqual(h.now[1].scene, undefined, '目録に無い場面は付けない（最初から開く）');
+  assert.ok(!CAT.pages.find(p => p.id === 'taiiku-vault-daijou').hasOwnProperty('scene'), '目録のページそのものは書き換えない');
+  assert.ok(LbPages.validate({ pages: [{ id: 'x', subject: 'kokugo', grades: [1], title: 't', kind: 'link', linkId: 'x', scenes: [] }] }).join().includes('scenes'));
+  assert.ok(LbPages.validate({ pages: [{ id: 'y', subject: 'taiiku', grades: [1], title: 't', kind: 'app', app: 'taiiku', scenes: [{ id: 'A' }] }] }).join().includes('scenes[0]'));
+});
+
 /* ---------- 窓口（権限） ---------- */
 function homeEnv(user, rosterRows) {
   const hub = makeSS('hub');

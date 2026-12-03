@@ -1,29 +1,29 @@
 {
- "server": "24ad11e4a61e999f98f6d331fcf6c86bedf512606b46ab37752ad1d87553dc7e",
- "html": "87d970ac84f2aaea8237d1ae1bbd6a2a112083e3c6d43fa934126ec3c5412120",
- "serverChars": 584510,
- "htmlChars": 963406,
+ "server": "ddd34ef4ab8165fd620462534ae1590c48af8016fd99cf6767b95b178ca8d67c",
+ "html": "c50e43f0df2c60794279ed63c85bde65faf12660dbb9d4f1711bc2a2d9a0ea6a",
+ "serverChars": 585939,
+ "htmlChars": 987526,
  "files": {
   "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "1e4d473b60270fcb1cf668d48b53075ee07d612f87430fb4d3b5a8ffc6c11e46",
+  "app-taiiku.js": "4896c5081a9775846e77bc72dab7d105185691d9840443b260908e0f026371d7",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
-  "core.js": "de86bb157b37e3feb69c6175babea80cd943b279c12de6738e97962f37036ae2",
+  "core.js": "106cfcb6c0266c2032baf21c47abf000189f547a33a11802ca404fdd41761cd5",
   "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
-  "html-taiiku.json": "74ae86c2739c375ea06cad9feb8de25c70ea26e65137501f0517689bf9012bc2",
+  "html-taiiku.json": "90b5305d855e8d51bf4367558216c952a05479a8e6041721e229a4de76d6c4b6",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "87d970ac84f2aaea8237d1ae1bbd6a2a112083e3c6d43fa934126ec3c5412120",
-  "server.js": "24ad11e4a61e999f98f6d331fcf6c86bedf512606b46ab37752ad1d87553dc7e"
+  "html.json": "c50e43f0df2c60794279ed63c85bde65faf12660dbb9d4f1711bc2a2d9a0ea6a",
+  "server.js": "ddd34ef4ab8165fd620462534ae1590c48af8016fd99cf6767b95b178ca8d67c"
  },
  "chars": {
   "app-kanzi.js": 91841,
-  "app-taiiku.js": 2684,
+  "app-taiiku.js": 3214,
   "app-tamath.js": 322501,
-  "core.js": 167687,
+  "core.js": 168586,
   "html-kanzi.json": 68149,
-  "html-taiiku.json": 363498,
+  "html-taiiku.json": 387618,
   "html-tamath.json": 531761,
-  "html.json": 963406,
-  "server.js": 584510
+  "html.json": 987526,
+  "server.js": 585939
  },
  "apps": {
   "tamath": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "7c309e12b4d1add9c2360045b9beffa428ecf98b"
+   "commit": "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf"
   }
  }
 }

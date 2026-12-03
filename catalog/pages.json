@@ -314,7 +314,42 @@
     "page": "vault",
     "tech": "kaikyaku"
    },
-   "order": 10
+   "order": 10,
+   "scenes": [
+    {
+     "id": "fumikiri",
+     "label": "踏み切り（横から・ゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "tsukihanashi",
+     "label": "着手と突き放し（横から・とてもゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "vslow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：着手をくり返す",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-vault-kakaekomi",
@@ -334,7 +369,42 @@
     "page": "vault",
     "tech": "kakaekomi"
    },
-   "order": 20
+   "order": 20,
+   "scenes": [
+    {
+     "id": "fumikiri",
+     "label": "踏み切り（横から・ゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kakaekomi",
+     "label": "突き放し・かかえ込み（横から・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：かかえ込みをくり返す",
+     "params": {
+      "phase": 3,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-vault-daijou",
@@ -354,7 +424,42 @@
     "page": "vault",
     "tech": "daijou"
    },
-   "order": 30
+   "order": 30,
+   "scenes": [
+    {
+     "id": "chakushu",
+     "label": "着手（横から・ゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "mawaru",
+     "label": "前に回る（横から・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：前に回るをくり返す",
+     "params": {
+      "phase": 3,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-roll-sit",
@@ -376,7 +481,20 @@
     "page": "roll",
     "tech": "sit"
    },
-   "order": 10
+   "order": 10,
+   "scenes": [
+    {
+     "id": "suwaru",
+     "label": "座る（横から・ゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-roll-zenten",
@@ -398,7 +516,42 @@
     "page": "roll",
     "tech": "zenten"
    },
-   "order": 20
+   "order": 20,
+   "scenes": [
+    {
+     "id": "ago",
+     "label": "あごを引く（横から・ゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "mawaru",
+     "label": "回る（横から・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：回るをくり返す",
+     "params": {
+      "phase": 3,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-cartwheel",
@@ -417,7 +570,42 @@
    "params": {
     "page": "cartwheel"
    },
-   "order": 30
+   "order": 30,
+   "scenes": [
+    {
+     "id": "te",
+     "label": "手をつく（とてもゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "vslow",
+      "view": "手本と同じ向き",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "sakasama",
+     "label": "逆さま（うしろから・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "うしろ",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：手をつく〜逆さまをくり返す",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "手本と同じ向き",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-chestpass",
@@ -436,7 +624,42 @@
    "params": {
     "page": "chestpass"
    },
-   "order": 10
+   "order": 10,
+   "scenes": [
+    {
+     "id": "oshidashi",
+     "label": "押し出す（横から・ゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "hanasu",
+     "label": "放す（横から・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：押し出すをくり返す",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-rope-mae",
@@ -458,7 +681,42 @@
     "page": "jumprope",
     "tech": "mae"
    },
-   "order": 10
+   "order": 10,
+   "scenes": [
+    {
+     "id": "ashi",
+     "label": "縄が足の下（横から・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "tekubi",
+     "label": "手首（手首を大きく・ゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "slow",
+      "view": "手首を大きく",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：前回しをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "ななめ前",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-rope-kake",
@@ -480,7 +738,31 @@
     "page": "jumprope",
     "tech": "kake"
    },
-   "order": 20
+   "order": 20,
+   "scenes": [
+    {
+     "id": "ashi",
+     "label": "縄が足の下・1歩目（横から・ゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：駆け足跳びをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "ななめ前",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-rope-kick",
@@ -502,7 +784,42 @@
     "page": "jumprope",
     "tech": "kick"
    },
-   "order": 30
+   "order": 30,
+   "scenes": [
+    {
+     "id": "back",
+     "label": "足を後ろへ（横から・ゆっくり）",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kick",
+     "label": "足を前へ出す（横から・ゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：キック跳びをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "ななめ前",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-rope-kousa",
@@ -524,7 +841,31 @@
     "page": "jumprope",
     "tech": "kousa"
    },
-   "order": 40
+   "order": 40,
+   "scenes": [
+    {
+     "id": "mae",
+     "label": "交差した腕（正面・ゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "slow",
+      "view": "正面",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：交差跳びをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "正面",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-rope-aya",
@@ -546,7 +887,42 @@
     "page": "jumprope",
     "tech": "aya"
    },
-   "order": 50
+   "order": 50,
+   "scenes": [
+    {
+     "id": "cross",
+     "label": "腕を交差する（正面・とてもゆっくり）",
+     "params": {
+      "phase": 1,
+      "speed": "vslow",
+      "view": "正面",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "open",
+     "label": "腕を開く（正面・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "正面",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：あや跳びをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "正面",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   },
   {
    "id": "taiiku-rope-niju",
@@ -568,7 +944,42 @@
     "page": "jumprope",
     "tech": "niju"
    },
-   "order": 60
+   "order": 60,
+   "scenes": [
+    {
+     "id": "ashi",
+     "label": "1回目が足の下（横から・とてもゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "vslow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "tekubi",
+     "label": "空中で回す（手首を大きく・ゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "slow",
+      "view": "手首を大きく",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：二重跳びをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
   }
  ]
 }

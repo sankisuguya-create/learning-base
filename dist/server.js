@@ -2479,7 +2479,7 @@ var LbPages = (function () {
   var SUBJECT_IDS = SUBJECTS.map(function (s) { return s.id; });
   var NOW_MAX = 3;                       // いまの学習は3件まで（多いと「いま」が分からなくなる）
   var PUB_SHEET = 'class_pages', PUB_HEAD = ['学級', 'ページ', '公開', '更新', '教師'];
-  var NOW_SHEET = 'now_learning', NOW_HEAD = ['学級', 'ページ', '順', 'から', 'まで', '更新', '教師'];
+  var NOW_SHEET = 'now_learning', NOW_HEAD = ['学級', 'ページ', '順', 'から', 'まで', '更新', '教師', '場面'];   // 場面：目録の scenes の id（空＝最初から）。古い表（7列）もそのまま読める
   var ORDER_SHEET = 'class_order', ORDER_HEAD = ['学級', '教科', '並び', '更新', '教師'];   // 先生モードでドラッグした教科の中の並び
   var COLOR_SHEET = 'class_colors', COLOR_HEAD = ['学級', 'ページ', '色', '更新', '教師'];   // 先生モードで選んだタイルの色
   /** 単元ボタンの文字（学級ごと）：大きさ（m 自動＝枠に収まる大きさ／s 小／l 大／xl 特大。空＝一括の大きさに従う）と、改行する位置（題の何文字目の後ろか。3か所まで）。
@@ -2535,6 +2535,12 @@ var LbPages = (function () {
       } else e.push(w + ' の kind は app・page・link');
       if (p.actAs != null && typeof p.actAs !== 'boolean') e.push(w + ' の actAs は true / false（代わりに取り組むに対応しているか）');
       if (p.terms != null && (typeof p.terms !== 'boolean' || p.kind !== 'app')) e.push(w + ' の terms は true / false（アプリの教師画面に「ようご」があるか。kind: app だけ）');
+      if (p.scenes != null) { // 場面：いまの学習で先生が選べる、開き方の候補（kind: app だけ）。{ id, label, params }
+        if (!Array.isArray(p.scenes) || p.kind !== 'app') e.push(w + ' の scenes は配列（kind: app だけ）');
+        else p.scenes.forEach(function (c, k) {
+          if (!c || !/^[a-z0-9][a-z0-9-]*$/.test(String(c.id || '')) || !c.label || typeof c.params !== 'object') e.push(w + ' の scenes[' + k + '] は id・label・params');
+        });
+      }
     });
     return e;
   }
@@ -2568,7 +2574,7 @@ var LbPages = (function () {
     var byId = {}; vis.forEach(function (p) { byId[p.id] = p; });
     var now = ((settings && settings.now) || []).filter(function (n) { return byId[n.page] && inPeriod(n, today); })
       .sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
-      .slice(0, NOW_MAX).map(function (n) { return byId[n.page]; });
+      .slice(0, NOW_MAX).map(function (n) { return withScene(byId[n.page], n.scene); });
     var bySubject = {};
     vis.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.title < b.title ? -1 : 1); }).forEach(function (p) {
       var units = bySubject[p.subject] || (bySubject[p.subject] = []);
@@ -2584,6 +2590,12 @@ var LbPages = (function () {
       return o;
     });
     return { now: now, subjects: subjects, bySubject: bySubject };
+  }
+
+  /** いまの学習の場面：目録の scenes にある id だけ、ページの写しに scene を付ける（無い id は最初から） */
+  function withScene(p, id) {
+    if (!id || !Array.isArray(p.scenes) || !p.scenes.some(function (c) { return c.id === id; })) return p;
+    var o = {}; for (var k in p) o[k] = p[k]; o.scene = id; return o;
   }
 
   /** 教師画面：その学年の全ページ（公開していないものも）と、いまの状態 */
@@ -2618,8 +2630,8 @@ var LbPages = (function () {
       if (clsCell(r[0]) === classKey && r[1]) out.publish[String(r[1])] = r[2] === true || String(r[2]).toUpperCase() === 'TRUE';
     });
     var ns = hubSs.getSheetByName(NOW_SHEET);
-    if (ns && ns.getLastRow() > 1) ns.getRange(2, 1, ns.getLastRow() - 1, 5).getValues().forEach(function (r) {
-      if (clsCell(r[0]) === classKey && r[1]) out.now.push({ page: String(r[1]), order: Number(r[2]) || 0, from: ymd(r[3]), to: ymd(r[4]) });
+    if (ns && ns.getLastRow() > 1) ns.getRange(2, 1, ns.getLastRow() - 1, 8).getValues().forEach(function (r) {
+      if (clsCell(r[0]) === classKey && r[1]) out.now.push({ page: String(r[1]), order: Number(r[2]) || 0, from: ymd(r[3]), to: ymd(r[4]), scene: String(r[7] || '') });
     });
     var os = hubSs.getSheetByName(ORDER_SHEET);
     if (os && os.getLastRow() > 1) os.getRange(2, 1, os.getLastRow() - 1, 3).getValues().forEach(function (r) {
@@ -2718,7 +2730,7 @@ var LbPages = (function () {
       if (clsCell(v[i][0]) === classKey) continue;
       var row = v[i].slice(); row[0] = clsCell(row[0]); row[3] = ymd(row[3]); row[4] = ymd(row[4]); keep.push(row);
     }
-    (list || []).slice(0, NOW_MAX).forEach(function (n, k) { keep.push([classKey, n.page, k + 1, n.from || '', n.to || '', new Date(), by || '']); });
+    (list || []).slice(0, NOW_MAX).forEach(function (n, k) { keep.push([classKey, n.page, k + 1, n.from || '', n.to || '', new Date(), by || '', n.scene || '']); });
     sh.clearContents();
     sh.getRange(1, 1, keep.length, NOW_HEAD.length).setValues(keep.map(function (r) { var o = r.slice(0, NOW_HEAD.length); while (o.length < NOW_HEAD.length) o.push(''); return o; }));
   }
@@ -2979,7 +2991,7 @@ var LbHome = (function () {
   function setNow(classKey, list) {
     var m = requireClass(classKey);
     var clean = (Array.isArray(list) ? list : []).map(function (n) {
-      return { page: String(n.page || ''), from: /^\d{4}-\d{2}-\d{2}$/.test(n.from || '') ? n.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(n.to || '') ? n.to : '' };
+      return { page: String(n.page || ''), from: /^\d{4}-\d{2}-\d{2}$/.test(n.from || '') ? n.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(n.to || '') ? n.to : '', scene: /^[a-z0-9][a-z0-9-]{0,31}$/.test(n.scene || '') ? n.scene : '' };
     }).filter(function (n) { return /^[a-z0-9][a-z0-9-]*$/.test(n.page); });
     LbPages.setNow(Base.hub(), classKey, clean, m.email);
     return LbPages.readSettings(Base.hub(), classKey);
@@ -12776,10 +12788,10 @@ return {
 };
 })(); } catch (e) { console.error("アプリ kanzi を読み込めません: " + (e && e.message || e)); return { broken: String(e && e.message || e) }; } })();
 
-// ===== アプリ taiiku（sankisuguya-create/taiiku@7c309e1） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@f85e8c4） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "7c309e12b4d1add9c2360045b9beffa428ecf98b";
+var LB_APP_COMMIT = "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
@@ -12787,6 +12799,7 @@ var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval(
 //   …/exec?app=taiiku                         ラインポートボールの作戦ボード
 //   …/exec?app=taiiku&page=board              同じ
 //   …/exec?app=taiiku&page=vault&tech=daijou  動きの教材（跳び箱の台上前転）。tech は技（省くとページの最初の技）
+//   さらに phase・speed・view・loop・ui で場面と表示の段階を指定できる（lib/scene.js。学習BASE の「いまの学習」の場面が使う）
 // 単元・動きごとの表示／非表示は、学習BASE の目録（catalog/pages.json）の1ページ＝1つの動きとし、先生の画面の「公開」で切り替える。
 // 名簿・記録は使わない（作戦の保存は、その端末のブラウザの中だけ）。
 var TAIIKU_PAGES = {
@@ -12805,16 +12818,24 @@ function doGet(e) {
   var html = (typeof LB_FILES !== 'undefined' && LB_FILES[pg.file]) || '';
   if (!html) return HtmlService.createHtmlOutput('<p>いまは ひらけません。</p>').setTitle(pg.title);
   html = String(html);
-  var tech = String(p.tech || '');
-  if (pg.techs && pg.techs.indexOf(tech) >= 0) html += taiikuPickTech_(tech); // 目録の1ページ＝1つの技：その技で開き、技の切り替えボタンは隠す
+  var sc = taiikuScene_(pg, p); // 場面と表示の段階（lib/scene.js がページの中で使う）
+  if (sc) html = '<script>window.__SCENE=' + JSON.stringify(sc).replace(/</g, '\\u003c') + ';<\/script>' + html;
   return HtmlService.createHtmlOutput(html)
     .setTitle(pg.title)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function taiikuPickTech_(tech) {
-  return '<style>#techs{display:none}</style><script>(function(){var n=0,iv=setInterval(function(){var b=document.getElementById("tech-' + tech +
-    '");if(b){b.click();clearInterval(iv);}else if(++n>100){clearInterval(iv);}},100);})();<\/script>';
+// URL の指定のうち、決まった形のものだけを通す（それ以外は捨てる）
+//   tech 技・phase 局面（0〜9）・speed vslow/slow/normal・view 見る向きのボタンの名前・loop 1・ui kid/kiosk
+function taiikuScene_(pg, p) {
+  var o = {}, n = 0;
+  if (pg.techs && pg.techs.indexOf(String(p.tech || '')) >= 0) { o.tech = String(p.tech); n++; }
+  if (/^[0-9]$/.test(String(p.phase || ''))) { o.phase = Number(p.phase); n++; }
+  if (/^(vslow|slow|normal)$/.test(String(p.speed || ''))) { o.speed = String(p.speed); n++; }
+  if (/^[^<>&"']{1,12}$/.test(String(p.view || ''))) { o.view = String(p.view); n++; }
+  if (String(p.loop || '') === '1') { o.loop = 1; n++; }
+  if (/^(kid|kiosk)$/.test(String(p.ui || ''))) { o.ui = String(p.ui); n++; }
+  return n ? o : null;
 }
 
 return {

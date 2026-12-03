@@ -39,7 +39,7 @@ var LbPages = (function () {
   var SUBJECT_IDS = SUBJECTS.map(function (s) { return s.id; });
   var NOW_MAX = 3;                       // いまの学習は3件まで（多いと「いま」が分からなくなる）
   var PUB_SHEET = 'class_pages', PUB_HEAD = ['学級', 'ページ', '公開', '更新', '教師'];
-  var NOW_SHEET = 'now_learning', NOW_HEAD = ['学級', 'ページ', '順', 'から', 'まで', '更新', '教師'];
+  var NOW_SHEET = 'now_learning', NOW_HEAD = ['学級', 'ページ', '順', 'から', 'まで', '更新', '教師', '場面'];   // 場面：目録の scenes の id（空＝最初から）。古い表（7列）もそのまま読める
   var ORDER_SHEET = 'class_order', ORDER_HEAD = ['学級', '教科', '並び', '更新', '教師'];   // 先生モードでドラッグした教科の中の並び
   var COLOR_SHEET = 'class_colors', COLOR_HEAD = ['学級', 'ページ', '色', '更新', '教師'];   // 先生モードで選んだタイルの色
   /** 単元ボタンの文字（学級ごと）：大きさ（m 自動＝枠に収まる大きさ／s 小／l 大／xl 特大。空＝一括の大きさに従う）と、改行する位置（題の何文字目の後ろか。3か所まで）。
@@ -95,6 +95,12 @@ var LbPages = (function () {
       } else e.push(w + ' の kind は app・page・link');
       if (p.actAs != null && typeof p.actAs !== 'boolean') e.push(w + ' の actAs は true / false（代わりに取り組むに対応しているか）');
       if (p.terms != null && (typeof p.terms !== 'boolean' || p.kind !== 'app')) e.push(w + ' の terms は true / false（アプリの教師画面に「ようご」があるか。kind: app だけ）');
+      if (p.scenes != null) { // 場面：いまの学習で先生が選べる、開き方の候補（kind: app だけ）。{ id, label, params }
+        if (!Array.isArray(p.scenes) || p.kind !== 'app') e.push(w + ' の scenes は配列（kind: app だけ）');
+        else p.scenes.forEach(function (c, k) {
+          if (!c || !/^[a-z0-9][a-z0-9-]*$/.test(String(c.id || '')) || !c.label || typeof c.params !== 'object') e.push(w + ' の scenes[' + k + '] は id・label・params');
+        });
+      }
     });
     return e;
   }
@@ -128,7 +134,7 @@ var LbPages = (function () {
     var byId = {}; vis.forEach(function (p) { byId[p.id] = p; });
     var now = ((settings && settings.now) || []).filter(function (n) { return byId[n.page] && inPeriod(n, today); })
       .sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
-      .slice(0, NOW_MAX).map(function (n) { return byId[n.page]; });
+      .slice(0, NOW_MAX).map(function (n) { return withScene(byId[n.page], n.scene); });
     var bySubject = {};
     vis.slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.title < b.title ? -1 : 1); }).forEach(function (p) {
       var units = bySubject[p.subject] || (bySubject[p.subject] = []);
@@ -144,6 +150,12 @@ var LbPages = (function () {
       return o;
     });
     return { now: now, subjects: subjects, bySubject: bySubject };
+  }
+
+  /** いまの学習の場面：目録の scenes にある id だけ、ページの写しに scene を付ける（無い id は最初から） */
+  function withScene(p, id) {
+    if (!id || !Array.isArray(p.scenes) || !p.scenes.some(function (c) { return c.id === id; })) return p;
+    var o = {}; for (var k in p) o[k] = p[k]; o.scene = id; return o;
   }
 
   /** 教師画面：その学年の全ページ（公開していないものも）と、いまの状態 */
@@ -178,8 +190,8 @@ var LbPages = (function () {
       if (clsCell(r[0]) === classKey && r[1]) out.publish[String(r[1])] = r[2] === true || String(r[2]).toUpperCase() === 'TRUE';
     });
     var ns = hubSs.getSheetByName(NOW_SHEET);
-    if (ns && ns.getLastRow() > 1) ns.getRange(2, 1, ns.getLastRow() - 1, 5).getValues().forEach(function (r) {
-      if (clsCell(r[0]) === classKey && r[1]) out.now.push({ page: String(r[1]), order: Number(r[2]) || 0, from: ymd(r[3]), to: ymd(r[4]) });
+    if (ns && ns.getLastRow() > 1) ns.getRange(2, 1, ns.getLastRow() - 1, 8).getValues().forEach(function (r) {
+      if (clsCell(r[0]) === classKey && r[1]) out.now.push({ page: String(r[1]), order: Number(r[2]) || 0, from: ymd(r[3]), to: ymd(r[4]), scene: String(r[7] || '') });
     });
     var os = hubSs.getSheetByName(ORDER_SHEET);
     if (os && os.getLastRow() > 1) os.getRange(2, 1, os.getLastRow() - 1, 3).getValues().forEach(function (r) {
@@ -278,7 +290,7 @@ var LbPages = (function () {
       if (clsCell(v[i][0]) === classKey) continue;
       var row = v[i].slice(); row[0] = clsCell(row[0]); row[3] = ymd(row[3]); row[4] = ymd(row[4]); keep.push(row);
     }
-    (list || []).slice(0, NOW_MAX).forEach(function (n, k) { keep.push([classKey, n.page, k + 1, n.from || '', n.to || '', new Date(), by || '']); });
+    (list || []).slice(0, NOW_MAX).forEach(function (n, k) { keep.push([classKey, n.page, k + 1, n.from || '', n.to || '', new Date(), by || '', n.scene || '']); });
     sh.clearContents();
     sh.getRange(1, 1, keep.length, NOW_HEAD.length).setValues(keep.map(function (r) { var o = r.slice(0, NOW_HEAD.length); while (o.length < NOW_HEAD.length) o.push(''); return o; }));
   }

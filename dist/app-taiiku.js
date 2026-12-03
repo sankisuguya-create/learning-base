@@ -1,8 +1,8 @@
 // dist/app-taiiku.js — 教科 taiiku のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ taiiku（sankisuguya-create/taiiku@7c309e1） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@f85e8c4） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "7c309e12b4d1add9c2360045b9beffa428ecf98b";
+var LB_APP_COMMIT = "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
@@ -10,6 +10,7 @@ var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval(
 //   …/exec?app=taiiku                         ラインポートボールの作戦ボード
 //   …/exec?app=taiiku&page=board              同じ
 //   …/exec?app=taiiku&page=vault&tech=daijou  動きの教材（跳び箱の台上前転）。tech は技（省くとページの最初の技）
+//   さらに phase・speed・view・loop・ui で場面と表示の段階を指定できる（lib/scene.js。学習BASE の「いまの学習」の場面が使う）
 // 単元・動きごとの表示／非表示は、学習BASE の目録（catalog/pages.json）の1ページ＝1つの動きとし、先生の画面の「公開」で切り替える。
 // 名簿・記録は使わない（作戦の保存は、その端末のブラウザの中だけ）。
 var TAIIKU_PAGES = {
@@ -28,16 +29,24 @@ function doGet(e) {
   var html = (typeof LB_FILES !== 'undefined' && LB_FILES[pg.file]) || '';
   if (!html) return HtmlService.createHtmlOutput('<p>いまは ひらけません。</p>').setTitle(pg.title);
   html = String(html);
-  var tech = String(p.tech || '');
-  if (pg.techs && pg.techs.indexOf(tech) >= 0) html += taiikuPickTech_(tech); // 目録の1ページ＝1つの技：その技で開き、技の切り替えボタンは隠す
+  var sc = taiikuScene_(pg, p); // 場面と表示の段階（lib/scene.js がページの中で使う）
+  if (sc) html = '<script>window.__SCENE=' + JSON.stringify(sc).replace(/</g, '\\u003c') + ';<\/script>' + html;
   return HtmlService.createHtmlOutput(html)
     .setTitle(pg.title)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function taiikuPickTech_(tech) {
-  return '<style>#techs{display:none}</style><script>(function(){var n=0,iv=setInterval(function(){var b=document.getElementById("tech-' + tech +
-    '");if(b){b.click();clearInterval(iv);}else if(++n>100){clearInterval(iv);}},100);})();<\/script>';
+// URL の指定のうち、決まった形のものだけを通す（それ以外は捨てる）
+//   tech 技・phase 局面（0〜9）・speed vslow/slow/normal・view 見る向きのボタンの名前・loop 1・ui kid/kiosk
+function taiikuScene_(pg, p) {
+  var o = {}, n = 0;
+  if (pg.techs && pg.techs.indexOf(String(p.tech || '')) >= 0) { o.tech = String(p.tech); n++; }
+  if (/^[0-9]$/.test(String(p.phase || ''))) { o.phase = Number(p.phase); n++; }
+  if (/^(vslow|slow|normal)$/.test(String(p.speed || ''))) { o.speed = String(p.speed); n++; }
+  if (/^[^<>&"']{1,12}$/.test(String(p.view || ''))) { o.view = String(p.view); n++; }
+  if (String(p.loop || '') === '1') { o.loop = 1; n++; }
+  if (/^(kid|kiosk)$/.test(String(p.ui || ''))) { o.ui = String(p.ui); n++; }
+  return n ? o : null;
 }
 
 return {
