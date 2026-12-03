@@ -223,6 +223,11 @@
 .lb-palette{display:grid;grid-template-columns:repeat(15,48px);gap:8px;justify-content:center;max-width:1100px;margin:0 auto}
 .lb-pal{width:48px;height:48px;padding:0;border:0;border-radius:12px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
 .lb-pal[aria-checked="true"]{outline:4px solid var(--ink);outline-offset:2px}
+/* 色の代わり：教科の色（飾りなし。地は教科の淡い色）／いろなし（白い地） */
+.lb-pal-word{grid-column:span 2;width:auto;min-width:0;padding:0 6px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--tint,#E4E7EA)}
+.lb-pal-word.is-none{background:#fff;box-shadow:inset 0 0 0 2px #CBD2D9}
+.lb-chipcolor.is-subject{background:var(--tint,#E4E7EA)}
+.lb-chipcolor.is-none{background:#fff;box-shadow:inset 0 0 0 2px #CBD2D9}
 @media (max-width:900px){.lb-palette{grid-template-columns:repeat(10,48px)}}
 @media (max-width:600px){.lb-palette{grid-template-columns:repeat(6,48px)}}
 .lb-edit .lb-htile .s{visibility:hidden}   /* 先生モードではつまみの場所。visibility なので場所は残り、タイルの中も動かない */
@@ -263,6 +268,7 @@
 .lb-htile{height:110px;padding:12px 16px;justify-content:center;text-align:center;flex-direction:column;gap:2px;
   background:var(--tint,var(--fill-a));border:2px solid rgba(26,26,26,.12);border-radius:var(--radius);
   background-image:linear-gradient(90deg,var(--pick,transparent) 0 8px,transparent 8px)}
+.lb .lb-htile.is-plain{background-color:#fff;box-shadow:inset 0 0 0 2px #CBD2D9}   /* いろなし */
 .lb .lb-htile{color:var(--ink)}
 .lb-htile .t{flex:0 0 auto;font-weight:700;font-size:22px;letter-spacing:.02em;line-height:1.3;max-height:none}
 .lb-htile .s{margin:0;font-size:13px;color:var(--ink-sub-on-tint);opacity:1}

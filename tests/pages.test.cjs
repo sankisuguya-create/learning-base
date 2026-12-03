@@ -370,6 +370,9 @@ t('色：学級・ページごとに保存し、空ならハブの links の色�
   LbPages.setColor(hub, '3-1', 'tamath-kuku', '', 't@x');
   assert.strictEqual(LbPages.readSettings(hub, '3-1').colors['tamath-kuku'], undefined, '空なら links の色に戻る');
   assert.strictEqual(LbPages.readSettings(hub, '3-2').colors['tamath-kuku'], 'teal', 'ほかの学級は変えない');
+  LbPages.setColor(hub, '3-1', 'tamath-kuku', 'none', 't@x');
+  assert.strictEqual(LbPages.readSettings(hub, '3-1').colors['tamath-kuku'], 'none', 'いろなし（none）も保存できる');
+  LbPages.setColor(hub, '3-1', 'tamath-kuku', '', 't@x');
   assert.throws(() => LbPages.setColor(hub, '3-1', 'tamath-kuku', 'red;background:url(x)'), /知らない色/);
   assert.throws(() => LbPages.setColor(hub, '3-1', '<p>', 'red'), /ページの名前/);
   hub.sheets.class_colors.v.push(['3-1', 'x', 'nope']);

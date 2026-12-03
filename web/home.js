@@ -86,6 +86,8 @@
   /** タイルの色：先生が学級で選んだ色 → ハブの links の色 → 目録の色 → ミント */
   function colorKey(p) { var h = hubLink(p), c = (settings().colors || {})[p.id]; return (c && TILE[c]) ? c : (h && TILE[h.color]) ? h.color : (TILE[p.color] ? p.color : 'mint'); }
   function tileColor(p) { return TILE[colorKey(p)]; }
+  /** 先生が学級で選んだもの：''＝教科の色のまま（飾りなし）／'none'＝いろなし（白い地）／色の名前＝左端に帯 */
+  function pickOf(p) { var c = (settings().colors || {})[p.id]; return c === 'none' || TILE[c] ? c : ''; }
   /** 単元ボタンの文字（先生が学級で決めたもの）：{ size: ''|'s'|'l'|'xl', br: [何文字目の後ろで改行] } */
   function textStyle(p) { var s = (settings().styles || {})[p.id]; return s ? { size: s.size || '', br: s.br || [] } : { size: '', br: [] }; }
   /** 学級の一括の大きさ（先生モードで決める。決めていなければ小） */
@@ -177,8 +179,12 @@
       if (p && S.view === 'subject') {
         var on = isOn(p), star = nowIds().indexOf(p.id) >= 0, c = tileColor(p);
         if (S.palette) {
-          html += '<div class="lb-palette" role="radiogroup" aria-label="タイルの色">' + Object.keys(TILE).map(function (k) {
-            return '<button class="lb-pal" role="radio" aria-checked="' + (colorKey(p) === k) + '" aria-label="' + esc(COLOR_JA[k] || k) + '" title="' + esc(COLOR_JA[k] || k) + '" data-act="color" data-color="' + k + '" style="background:' + TILE[k][0] + '"></button>';
+          var pk = pickOf(p);
+          html += '<div class="lb-palette" role="radiogroup" aria-label="タイルの色">' +
+            '<button class="lb-pal lb-pal-word" role="radio" aria-checked="' + (pk === '') + '" data-act="color-reset" data-subject="' + esc(p.subject) + '">教科の色</button>' +
+            '<button class="lb-pal lb-pal-word is-none" role="radio" aria-checked="' + (pk === 'none') + '" data-act="color" data-color="none">いろなし</button>' +
+            Object.keys(TILE).map(function (k) {
+            return '<button class="lb-pal" role="radio" aria-checked="' + (pk === k) + '" aria-label="' + esc(COLOR_JA[k] || k) + '" title="' + esc(COLOR_JA[k] || k) + '" data-act="color" data-color="' + k + '" style="background:' + TILE[k][0] + '"></button>';
           }).join('') + '</div>';
         }
         if (S.typo) {
@@ -191,11 +197,10 @@
             return '<span class="lb-brch">' + esc(c) + '</span><button class="lb-brgap' + (on ? ' on' : '') + '" data-tier="small" aria-pressed="' + on + '" aria-label="' + esc(c) + ' の後ろで改行" data-act="tbr" data-at="' + (i + 1) + '">' + (on ? '↵' : '') + '</button>';
           }).join('') + '</span>' + (ts.size || ts.br.length ? '<button class="lb-link" data-tier="small" data-act="treset">もとにもどす</button>' : '') + '</div>';
         }
-        html += '<div class="lb-dock-row"><span class="lb-dock-tag">先生モード</span><span class="lb-dock-title"><span class="lb-chipcolor" style="background:' + c[0] + '"></span>' + esc(p.title) + '</span>' +
+        html += '<div class="lb-dock-row"><span class="lb-dock-tag">先生モード</span><span class="lb-dock-title"><span class="lb-chipcolor' + (pickOf(p) === 'none' ? ' is-none' : pickOf(p) ? '' : ' is-subject') + '" data-subject="' + esc(p.subject) + '"' + (pickOf(p) && pickOf(p) !== 'none' ? ' style="background:' + c[0] + '"' : '') + '></span>' + esc(p.title) + '</span>' +
           sw('sel-pub', 'みせる', on) + sw('sel-now', 'いまの学習', star) +
           '<button class="lb-dock-btn" data-tier="std" data-act="sel-color" aria-expanded="' + !!S.palette + '">色をえらぶ</button>' +
           '<button class="lb-dock-btn" data-tier="std" data-act="sel-typo" aria-expanded="' + !!S.typo + '">文字</button>' +
-          ((settings().colors || {})[p.id] ? '<button class="lb-link" data-tier="small" data-act="color-reset">もとの色</button>' : '') +
           '<button class="lb-link" data-tier="small" data-act="sel-close">閉じる</button></div>';
         if (star && Array.isArray(p.scenes) && p.scenes.length) { // いまの学習の場面：どこから・どう開くか（目録の候補から選ぶ）
           var cur = nowScene(p.id);
@@ -471,10 +476,10 @@
     if (!pages.length) return html + '<div class="lb-msg">いまは ありません</div></div>';
     html += linkPanel(pages);
     html += '<div class="lb-hgrid" data-subject="' + esc(S.subject) + '">' + pages.map(function (p) {
-      var c = tileColor(p), picked = !!(settings().colors || {})[p.id], h = hubLink(p), sub = (h && h.subtitle) || '', title = S.grade <= 2 && p.ruby ? p.ruby : p.title;
+      var c = tileColor(p), pk = pickOf(p), picked = !!pk && pk !== 'none', h = hubLink(p), sub = (h && h.subtitle) || '', title = S.grade <= 2 && p.ruby ? p.ruby : p.title;
       var st = textStyle(p), tHtml = brTitle(title, title === p.title ? st.br : []);   // 改行の位置は題（漢字）の文字数で決める。ふりがなで出す学年には使わない
       var sel = S.edit && S.sel === p.id;
-      return '<div class="lb-cell' + (sel ? ' is-sel' : '') + '" data-id="' + esc(p.id) + '"><button class="lb-htile' + (isOn(p) ? '' : ' is-off') + '" data-tier="main" data-act="open" data-id="' + esc(p.id) + '"' +
+      return '<div class="lb-cell' + (sel ? ' is-sel' : '') + '" data-id="' + esc(p.id) + '"><button class="lb-htile' + (isOn(p) ? '' : ' is-off') + (pk === 'none' ? ' is-plain' : '') + '" data-tier="main" data-act="open" data-id="' + esc(p.id) + '"' +
         (S.edit ? ' aria-pressed="' + sel + '"' : '') + (picked ? ' style="--pick:' + c[0] + '"' : '') + '>' +   // 地は教科の淡い色。先生が色を選んだページだけ左端に帯
         '<span class="t' + (sizeOf(p) !== 'm' ? ' sz-' + sizeOf(p) : '') + (tHtml.indexOf('<br>') >= 0 ? ' has-br' : '') + '">' + tHtml + '</span>' + (sub ? '<span class="s">' + esc(sub) + '</span>' : '') +
         '</button>' + termLink(p) + (S.edit ? '<button class="lb-drag" data-tier="small" data-drag="' + esc(p.id) + '" aria-label="並べかえ：' + esc(title) + '（つかんで動かす・矢印キーでも動く）">' + GRIP + '</button>' : '') + badges(p) + '</div>';
@@ -587,7 +592,7 @@
       var col = act === 'color' ? b.getAttribute('data-color') : '', st = settings(), pid = S.sel;
       st.colors = st.colors || {}; if (col) st.colors[pid] = col; else delete st.colors[pid];
       render();                                                     // すぐ画面に返す
-      save('homeSetColor', [S.boot.classKey, pid, col], col ? '色を「' + (COLOR_JA[col] || col) + '」にしました' : 'もとの色に もどしました');
+      save('homeSetColor', [S.boot.classKey, pid, col], col === 'none' ? 'いろなし に しました' : col ? '色を「' + (COLOR_JA[col] || col) + '」にしました' : '教科の色に もどしました');
       return;
     }
     if (act === 'order-reset') { saveOrder([]); return; }

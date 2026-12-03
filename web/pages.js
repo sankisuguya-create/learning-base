@@ -68,6 +68,9 @@ var LbPages = (function () {
     mustard: ['#AA9117', '#1A1A1A'], leaf: ['#97EB79', '#0E2007'], apricot: ['#FDB171', '#2B1401'], coral: ['#FB8087', '#2E1012'],
     turquoise: ['#16A7A3', '#1A1A1A'], cobalt: ['#1468A3', '#EDF6FF']
   };
+  /** 色の代わりに選べるもの：none＝いろなし（白い地・帯なし）。「教科の色」は何も選ばない（保存しない）こと */
+  var NO_COLOR = 'none';
+  function isColorKey(c) { return c === NO_COLOR || !!TILE_COLORS[c]; }
 
   /* ---------- 目録 ---------- */
 
@@ -200,7 +203,7 @@ var LbPages = (function () {
     });
     var cs = hubSs.getSheetByName(COLOR_SHEET);
     if (cs && cs.getLastRow() > 1) cs.getRange(2, 1, cs.getLastRow() - 1, 3).getValues().forEach(function (r) {
-      if (clsCell(r[0]) === classKey && r[1] && TILE_COLORS[String(r[2])]) out.colors[String(r[1])] = String(r[2]);
+      if (clsCell(r[0]) === classKey && r[1] && isColorKey(String(r[2]))) out.colors[String(r[1])] = String(r[2]);
     });
     var ss = hubSs.getSheetByName(STYLE_SHEET);
     if (ss && ss.getLastRow() > 1) ss.getRange(2, 1, ss.getLastRow() - 1, 4).getValues().forEach(function (r) {
@@ -242,7 +245,7 @@ var LbPages = (function () {
   function setColor(hubSs, classKey, pageId, color, by) {
     if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(pageId))) throw new Error('ページの名前が不正です');
     color = String(color || '');
-    if (color && !TILE_COLORS[color]) throw new Error('知らない色です: ' + color);
+    if (color && !isColorKey(color)) throw new Error('知らない色です: ' + color);
     var sh = sheet(hubSs, COLOR_SHEET, COLOR_HEAD), v = sh.getDataRange().getValues(), keep = [v[0]];
     for (var i = 1; i < v.length; i++) {
       if (clsCell(v[i][0]) === classKey && String(v[i][1]) === pageId) continue;
@@ -303,6 +306,6 @@ var LbPages = (function () {
     return LbSheets.sheet(ss, name, head, cols, { always: true });
   }
 
-  return { SUBJECTS: SUBJECTS, NOW_MAX: NOW_MAX, TILE_COLORS: TILE_COLORS, setColor: setColor, setStyle: setStyle, TEXT_SIZES: TEXT_SIZES, cleanBreaks: cleanBreaks, validate: validate, isOn: isOn, inPeriod: inPeriod, home: home, teacherView: teacherView, sortByOrder: sortByOrder, setOrder: setOrder,
+  return { SUBJECTS: SUBJECTS, NOW_MAX: NOW_MAX, TILE_COLORS: TILE_COLORS, NO_COLOR: NO_COLOR, isColorKey: isColorKey, setColor: setColor, setStyle: setStyle, TEXT_SIZES: TEXT_SIZES, cleanBreaks: cleanBreaks, validate: validate, isOn: isOn, inPeriod: inPeriod, home: home, teacherView: teacherView, sortByOrder: sortByOrder, setOrder: setOrder,
     readSettings: readSettings, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow };
 })();

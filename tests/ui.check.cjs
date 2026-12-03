@@ -265,6 +265,17 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       if (!/#900D2A/i.test(bgw)) fails.push('teacher: 選んだ色が左端の帯にならない: ' + bgw);
       const colSaved = await p.evaluate(() => (JSON.parse(localStorage.getItem('lb-demo'))['3-1'].colors || {})['tamath-kuku']);
       if (colSaved !== 'wine') fails.push('teacher: 色が保存されない: ' + colSaved);
+      // いろなし（白い地・帯なし）→ 教科の色（飾りなし・保存しない）
+      await p.click('.lb-pal[data-color=none]'); await p.waitForTimeout(400);
+      const plain = await p.$eval('.lb-htile[data-id=tamath-kuku]', e => [e.classList.contains('is-plain'), getComputedStyle(e).backgroundColor, e.style.getPropertyValue('--pick')]);
+      if (!plain[0] || plain[1] !== 'rgb(255, 255, 255)' || plain[2]) fails.push('teacher: いろなし が白い地にならない: ' + plain.join('|'));
+      if (await p.evaluate(() => (JSON.parse(localStorage.getItem('lb-demo'))['3-1'].colors || {})['tamath-kuku']) !== 'none') fails.push('teacher: いろなし が保存されない');
+      if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+      await p.click('.lb-palette [data-act=color-reset]'); await p.waitForTimeout(400);
+      const subj = await p.$eval('.lb-htile[data-id=tamath-kuku]', e => [e.classList.contains('is-plain'), e.style.getPropertyValue('--pick')]);
+      if (subj[0] || subj[1]) fails.push('teacher: 教科の色 で飾りが消えない: ' + subj.join('|'));
+      if ((await p.evaluate(() => (JSON.parse(localStorage.getItem('lb-demo'))['3-1'].colors || {})['tamath-kuku'])) !== undefined) fails.push('teacher: 教科の色 で保存が消えない');
+      await p.click('.lb-pal[data-color=wine]'); await p.waitForTimeout(300);   // 以下の検査は wine の前提
       const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('lb-demo'))['3-1'].publish['tamath-kuku']);
       if (saved !== false) fails.push('teacher: 公開の切り替えが保存されない');
       const nowColor = await p.goto(`http://localhost:${port}/web/demo.html?role=child3`).then(() => p.waitForTimeout(600)).then(() => p.$eval('.lb-nowcard .lb-title', e => getComputedStyle(e).color));
