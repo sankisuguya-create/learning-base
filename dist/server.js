@@ -12788,10 +12788,10 @@ return {
 };
 })(); } catch (e) { console.error("アプリ kanzi を読み込めません: " + (e && e.message || e)); return { broken: String(e && e.message || e) }; } })();
 
-// ===== アプリ taiiku（sankisuguya-create/taiiku@85b7576） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@295dfc3） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "85b757633de19046c2e178f446a56dbfedded889";
+var LB_APP_COMMIT = "295dfc32ddde021d021aecfc87528c184b3f49b2";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、

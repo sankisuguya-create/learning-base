@@ -1,18 +1,18 @@
 {
- "server": "45a6564382ad03774ef69c728b6fa79035882923e0d09fac87fb9fd39e9531cb",
- "html": "1c7a1875eaa437ea1d856804d232b0e94fd914f546eb7081fde47899265431b2",
+ "server": "02535c650a0bd5ea0848afdd980032f4b2e909365312c2b36346fea1f34647a3",
+ "html": "3d3bbbf740d87642e111e45c05432692d135ed3038e99e7af046eb710c71d420",
  "serverChars": 585939,
- "htmlChars": 1031512,
+ "htmlChars": 1031684,
  "files": {
   "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "29824854fc08588862531ed9ff277e6d6ce964c0109cd692506d11ace294a0c0",
+  "app-taiiku.js": "83456d82055a758b794e1111d72f960a8e8c825cf4fc29c54bf47c5aa7515458",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "106cfcb6c0266c2032baf21c47abf000189f547a33a11802ca404fdd41761cd5",
   "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
-  "html-taiiku.json": "efb3fb8ad5123a6cfbaf081d5f63182255abd94306acdd877182295c92737f2d",
+  "html-taiiku.json": "7fa22d41208ba89800aeea08f3613d4605db1d014aa369fcc22ec2785e8192c8",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "1c7a1875eaa437ea1d856804d232b0e94fd914f546eb7081fde47899265431b2",
-  "server.js": "45a6564382ad03774ef69c728b6fa79035882923e0d09fac87fb9fd39e9531cb"
+  "html.json": "3d3bbbf740d87642e111e45c05432692d135ed3038e99e7af046eb710c71d420",
+  "server.js": "02535c650a0bd5ea0848afdd980032f4b2e909365312c2b36346fea1f34647a3"
  },
  "chars": {
   "app-kanzi.js": 91841,
@@ -20,9 +20,9 @@
   "app-tamath.js": 322501,
   "core.js": 168586,
   "html-kanzi.json": 68149,
-  "html-taiiku.json": 431604,
+  "html-taiiku.json": 431776,
   "html-tamath.json": 531761,
-  "html.json": 1031512,
+  "html.json": 1031684,
   "server.js": 585939
  },
  "apps": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "85b757633de19046c2e178f446a56dbfedded889"
+   "commit": "295dfc32ddde021d021aecfc87528c184b3f49b2"
   }
  }
 }
