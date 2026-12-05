@@ -32,7 +32,7 @@
   },
   "kanzi": {
     "repo": "sankisuguya-create/kanzi",
-    "commit": "2efbfdb6f7b7cca72cbdf1b345d8b8d68ea8c726",
+    "commit": "8de0aee0f86112f64d4d34e1dac45f0e1a6d9c27",
     "server": [
       "gas/Scheduler.js",
       "gas/Genko.js",
@@ -55,7 +55,7 @@
   },
   "taiiku": {
     "repo": "sankisuguya-create/taiiku",
-    "commit": "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf",
+    "commit": "e652b1a65ed20f7b65f53b12fa59c625e419f0c9",
     "server": [
       "gas/Taiiku.js"
     ],

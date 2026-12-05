@@ -1,28 +1,28 @@
 {
- "server": "28dd9737f475bf0357ad665162064f3e80e5d42baf860e8877ee96d42b8d2699",
- "html": "c50e43f0df2c60794279ed63c85bde65faf12660dbb9d4f1711bc2a2d9a0ea6a",
+ "server": "b4e080abb29e820d32170c6fc546d00f6660dabe315747a4ebf349bc7a510b7f",
+ "html": "2da57b598d3bf41825e1ff0151a745167a519352497fc581f839b6fdb8cf16ab",
  "serverChars": 587594,
- "htmlChars": 987526,
+ "htmlChars": 987938,
  "files": {
-  "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "4896c5081a9775846e77bc72dab7d105185691d9840443b260908e0f026371d7",
+  "app-kanzi.js": "67bfd2c503762eeda7456b877a040dce93a9f864bf85b3385f7e476fbc0b3db9",
+  "app-taiiku.js": "7184ee6d5f70160ef5d35dffcbc1c8ed62674c2de0dd16ca15f16999e880820f",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "e9cd229b27067db42af7f2186d3db2816426e79948becd6196c82fd32e7e5d0b",
-  "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
+  "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
   "html-taiiku.json": "90b5305d855e8d51bf4367558216c952a05479a8e6041721e229a4de76d6c4b6",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "c50e43f0df2c60794279ed63c85bde65faf12660dbb9d4f1711bc2a2d9a0ea6a",
-  "server.js": "28dd9737f475bf0357ad665162064f3e80e5d42baf860e8877ee96d42b8d2699"
+  "html.json": "2da57b598d3bf41825e1ff0151a745167a519352497fc581f839b6fdb8cf16ab",
+  "server.js": "b4e080abb29e820d32170c6fc546d00f6660dabe315747a4ebf349bc7a510b7f"
  },
  "chars": {
   "app-kanzi.js": 91841,
   "app-taiiku.js": 3214,
   "app-tamath.js": 322501,
   "core.js": 170241,
-  "html-kanzi.json": 68149,
+  "html-kanzi.json": 68561,
   "html-taiiku.json": 387618,
   "html-tamath.json": 531761,
-  "html.json": 987526,
+  "html.json": 987938,
   "server.js": 587594
  },
  "apps": {
@@ -32,11 +32,11 @@
   },
   "kanzi": {
    "repo": "sankisuguya-create/kanzi",
-   "commit": "2efbfdb6f7b7cca72cbdf1b345d8b8d68ea8c726"
+   "commit": "8de0aee0f86112f64d4d34e1dac45f0e1a6d9c27"
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf"
+   "commit": "e652b1a65ed20f7b65f53b12fa59c625e419f0c9"
   }
  }
 }
