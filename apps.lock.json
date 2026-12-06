@@ -55,7 +55,7 @@
   },
   "taiiku": {
     "repo": "sankisuguya-create/taiiku",
-    "commit": "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf",
+    "commit": "6db23ffec39eecc4ac0dc8b805666f01db6d5f39",
     "server": [
       "gas/Taiiku.js"
     ],
@@ -65,7 +65,8 @@
       "roll": "app/pages/roll.html",
       "cartwheel": "app/pages/cartwheel.html",
       "chestpass": "app/pages/chestpass.html",
-      "jumprope": "app/pages/jumprope.html"
+      "jumprope": "app/pages/jumprope.html",
+      "longrope": "app/pages/longrope.html"
     },
     "exports": {
       "doGet": "doGet"
