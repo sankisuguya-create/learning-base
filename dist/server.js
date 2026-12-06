@@ -12815,10 +12815,10 @@ return {
 };
 })(); } catch (e) { console.error("アプリ kanzi を読み込めません: " + (e && e.message || e)); return { broken: String(e && e.message || e) }; } })();
 
-// ===== アプリ taiiku（sankisuguya-create/taiiku@f85e8c4） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@6db23ff） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "f85e8c4f37e693e9d86766c93c1bf24a9418b6bf";
+var LB_APP_COMMIT = "6db23ffec39eecc4ac0dc8b805666f01db6d5f39";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
@@ -12826,6 +12826,7 @@ var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval(
 //   …/exec?app=taiiku                         ラインポートボールの作戦ボード
 //   …/exec?app=taiiku&page=board              同じ
 //   …/exec?app=taiiku&page=vault&tech=daijou  動きの教材（跳び箱の台上前転）。tech は技（省くとページの最初の技）
+//   …/exec?app=taiiku&page=longrope           大なわ 八の字とび（場面・速さはページの中で選ぶ。phase などの指定は使わない）
 //   さらに phase・speed・view・loop・ui で場面と表示の段階を指定できる（lib/scene.js。学習BASE の「いまの学習」の場面が使う）
 // 単元・動きごとの表示／非表示は、学習BASE の目録（catalog/pages.json）の1ページ＝1つの動きとし、先生の画面の「公開」で切り替える。
 // 名簿・記録は使わない（作戦の保存は、その端末のブラウザの中だけ）。
@@ -12835,7 +12836,8 @@ var TAIIKU_PAGES = {
   roll:      { file: 'taiiku/roll',      title: 'マットの動き',   techs: ['sit', 'tuck', 'zenten'] },
   cartwheel: { file: 'taiiku/cartwheel', title: '側方倒立回転の動き' },
   chestpass: { file: 'taiiku/chestpass', title: 'チェストパスの動き' },
-  jumprope:  { file: 'taiiku/jumprope',  title: '縄跳びの動き',   techs: ['mae', 'kake', 'kick', 'kousa', 'aya', 'niju'] }
+  jumprope:  { file: 'taiiku/jumprope',  title: '縄跳びの動き',   techs: ['mae', 'kake', 'kick', 'kousa', 'aya', 'niju'] },
+  longrope:  { file: 'taiiku/longrope',  title: '大なわ 八の字とび' }
 };
 
 function doGet(e) {

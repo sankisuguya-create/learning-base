@@ -980,6 +980,27 @@
      }
     }
    ]
+  },
+  {
+   "id": "taiiku-longrope",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "大なわ",
+   "title": "八の字とび",
+   "ruby": "はちのじとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "longrope"
+   },
+   "order": 10
   }
  ]
 }
