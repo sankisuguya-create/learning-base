@@ -1,18 +1,18 @@
 {
- "server": "58e5561ed05b34fefb117cd15186eee71863cb0042101c3435940c89264a931f",
- "html": "b938a5b03c35bcd8935d22535d220d11aae527f0cc94dcda61f3181a758bc8a9",
+ "server": "ec6e9c2318185aebe6a19d2ecdd4e8d881e2ba8974cda218cc976d83d0a40303",
+ "html": "effcaa93e375d2bd0398afabe920dc26ca6e5c5dc3487b2bf64647854c94be22",
  "serverChars": 590019,
- "htmlChars": 1058194,
+ "htmlChars": 1059047,
  "files": {
   "app-kanzi.js": "cdadb7a3905d1baddae841c90ef1bdc8b909bdac7cef5d1520b3e66c5844071d",
-  "app-taiiku.js": "ed951cb26ec3c41f20e3b45db2e1b3bd55cae9d438affaf36dab661a8503756d",
+  "app-taiiku.js": "2de1ddd85958628f257c3cb7aaf445c9f210f5b3e98dde3579e24dd2cdf7f312",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "85dca4882877119ae4c5bd310df9254a4692f4ca7fdd91fff539379361f78146",
   "html-kanzi.json": "92092a8147dd858c52f1998e8ac96b6cd0e24ca7632fad4844fff77df03cfb4a",
-  "html-taiiku.json": "3824544a0cf42b1be89760aa8ca37fbb4617bdeb090740ef15c6a28dfe16b5bb",
+  "html-taiiku.json": "cb5b22f1ddd896ab03464c274d4c2260e148595137e49ab2dd07a906793efb00",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "b938a5b03c35bcd8935d22535d220d11aae527f0cc94dcda61f3181a758bc8a9",
-  "server.js": "58e5561ed05b34fefb117cd15186eee71863cb0042101c3435940c89264a931f"
+  "html.json": "effcaa93e375d2bd0398afabe920dc26ca6e5c5dc3487b2bf64647854c94be22",
+  "server.js": "ec6e9c2318185aebe6a19d2ecdd4e8d881e2ba8974cda218cc976d83d0a40303"
  },
  "chars": {
   "app-kanzi.js": 91841,
@@ -20,9 +20,9 @@
   "app-tamath.js": 322501,
   "core.js": 172513,
   "html-kanzi.json": 68149,
-  "html-taiiku.json": 458286,
+  "html-taiiku.json": 459139,
   "html-tamath.json": 531761,
-  "html.json": 1058194,
+  "html.json": 1059047,
   "server.js": 590019
  },
  "apps": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "6db23ffec39eecc4ac0dc8b805666f01db6d5f39"
+   "commit": "2e639466e3f308d1a8171d740fa8936d3fbddf32"
   }
  }
 }
