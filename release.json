@@ -1,7 +1,7 @@
 {
- "ver": "6453ca707ed8df941266002b81c56fcfa36825a1",
- "sha": "ec6e9c2318185aebe6a19d2ecdd4e8d881e2ba8974cda218cc976d83d0a40303",
- "manifest": "9ae4b5df1952de07db1d837ad57cc2abcb138a61f1d1ee3dc05c61392d7ba969",
+ "ver": "696d3080cfca58978f3db9eb084d19dde47fc6c8",
+ "sha": "c26152a69fc545c0e05edf27a560a11d36a20502cfaecca9c6e279464445b6bb",
+ "manifest": "8f51926ee69daa5a0494022d0e1b3bb1d4be8dfaff0f6592f3daa8d120d8dc28",
  "apps": {
   "tamath": {
    "repo": "sankisuguya-create/arithmetic-timeattack",
@@ -9,13 +9,13 @@
   },
   "kanzi": {
    "repo": "sankisuguya-create/kanzi",
-   "commit": "2efbfdb6f7b7cca72cbdf1b345d8b8d68ea8c726"
+   "commit": "d2fd0a2e27c49f52936f5bb4f09f0da4eed3dc5f"
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
    "commit": "2e639466e3f308d1a8171d740fa8936d3fbddf32"
   }
  },
- "at": "2026-12-07T21:08:37.779Z",
+ "at": "2026-12-07T21:57:58.457Z",
  "note": "学習BASE の読み込み係が使う版。GitHub の自動処理が書く（直接直さない）"
 }
