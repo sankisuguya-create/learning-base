@@ -11,7 +11,6 @@
 | `adopted/base-app.svg` | 学習BASE の画面の中（右下に固定するテレビ） | `base.svg` の帯を、教科のアイコンと同じく少しぼかして光らせたもの（上下の極細ラインは引かない）。タブには `base.svg` を使う |
 | `adopted/tamath.svg` | 算数タイムアタック | ストップウォッチ。濃紺の地に、円周の点（素因数分解TA の色：シアン→青→藍） |
 | `adopted/kanzi.svg` | 漢字の森 | 木（黄緑→緑→深緑のグラデーション） |
-| `favicon/longrope.png` | 体育の大なわ（八の字とび）のページだけ | 🕺（Noto Color Emoji の字形をそのまま128pxの画像にしたもの） |
 
 - 3つは外形（四角いテレビ・丸・木）で見分ける。色を取り去っても区別できる（color-coding スキルの「色は二重符号化」）。
 - 3色（赤・水色・紫）は「学習BASE に入っている教科・アプリ」の印として、学習BASE のアイコンで共通に使う。
@@ -44,5 +43,4 @@
 - `drafts/y-fluent-emoji-flat-*`：Fluent Emoji（Microsoft、MIT）の「開いたフォルダ」を改変
 - `drafts/y-twemoji-*`：Twemoji（Twitter、CC BY 4.0。https://creativecommons.org/licenses/by/4.0/ ）の「開いたフォルダ」を改変
 - `base-b/`・`subjects/` の文字：BIZ UDPゴシック Bold（SIL Open Font License 1.1）の字形を図形にしたもの
-- `favicon/longrope.png`：Noto Color Emoji（Google、Apache-2.0／SIL OFL 1.1）の 🕺 をそのまま画像にしたもの
 - それ以外は、このリポジトリで描いたもの

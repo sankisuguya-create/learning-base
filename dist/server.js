@@ -12897,9 +12897,8 @@ var LbPlatform = (function () {
    * タブアイコン（web/icons/favicon/*.png。学習BASE と同じ版の jsDelivr）。GAS の setFaviconUrl は URL の末尾が .png などでないと受け付けない。
    * 付けられなくてもページは返す（アイコンが出ないだけ）
    */
-  var FAVICON = { tamath: 'tamath', kanzi: 'kanzi', 'taiiku/longrope': 'longrope' };   // 'アプリ/page' はそのページだけのアイコン（大なわ＝🕺）
-  function withIcon(out, app, page) {
-    if (page && FAVICON.hasOwnProperty(app + '/' + page)) app = app + '/' + page;
+  var FAVICON = { tamath: 'tamath', kanzi: 'kanzi' };
+  function withIcon(out, app) {
     try {
       if (out && typeof out.setFaviconUrl === 'function' && typeof LB_LOADER !== 'undefined')
         out.setFaviconUrl('https://cdn.jsdelivr.net/gh/' + LB_LOADER.repo + '@' + LB_LOADER.ver() + '/web/icons/favicon/' + (FAVICON[app] || 'base') + '.png');
@@ -12934,7 +12933,7 @@ var LbPlatform = (function () {
       if (m.broken) { LbTelemetry.count(roleNow(), LbTelemetry.err(app + '.load', m.broken)); return message('いまは ひらけません。すこし まってから、ひらきなおしてね'); }
       if (typeof m.filesLazy !== 'function') LB_LOADER.files(app);   // そのアプリの画面のファイルを読む（LB_FILES）。要る時だけ読むアプリ（filesLazy）は先に読まない
       try {
-        var out = withIcon(m.doGet(e), app, String(p.page || '')), t2 = Date.now();
+        var out = withIcon(m.doGet(e), app), t2 = Date.now();
         // 速さ（どこに時間がかかるか）：アプリのコードを読む・ページを作る（GAS の中だけ。起動と通信は入らない）。usage に区分ごとの回数で。役割は調べない（名簿を読む往復を増やさない）
         try { LbTelemetry.count('-', ['page:' + app + ':読込:' + LbTelemetry.bucketOf('page', t1 - t0), 'page:' + app + ':作成:' + LbTelemetry.bucketOf('page', t2 - t1)]); } catch (eT) {}
         return out;
