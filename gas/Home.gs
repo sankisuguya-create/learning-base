@@ -285,7 +285,7 @@ var LbHome = (function () {
    * 画面の失敗を数える。loadfail：画面のファイルが読めない／bootfail：ホームの情報が取れない／catfail：目録が取れない／
    * jserror：画面の JavaScript の失敗（detail にエラー文。メール・ID・長い数は伏せて記録）
    */
-  var REPORT = { loadfail: 1, bootfail: 1, catfail: 1, jserror: 1 };
+  var REPORT = { loadfail: 1, bootfail: 1, catfail: 1, docfail: 1, jserror: 1 };
   function report(kind, detail) {
     if (!REPORT[kind]) return false;
     var role = '-';
