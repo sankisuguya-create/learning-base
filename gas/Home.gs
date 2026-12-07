@@ -310,7 +310,7 @@ var LbHome = (function () {
   }
 
   /* 閾値を見直す（所有者だけ・学校の中だけ。児童の学習状態を扱うので書き出しには入れない） */
-  function tuningInput() { var hub = Base.hub(), fy = Base.fy(); return { hub: hub, today: today(), roster: Base.roster(), acc: LbFacts.read(hub, fy), cats: LbCatalog.readAll(hub) }; }
+  function tuningInput() { var hub = Base.hub(), fy = Base.fy(); return { hub: hub, today: today(), roster: Base.roster(), acc: LbFacts.readDays(hub, fy, today()), cats: LbCatalog.readAll(hub) }; }
   function tuning() {
     requireOwner();
     return LbTuning.tuning(tuningInput());

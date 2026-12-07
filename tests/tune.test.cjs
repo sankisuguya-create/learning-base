@@ -21,7 +21,7 @@ function env(opts = {}) {
   // T：3つの部品（Telemetry・Tuning・Export）をまとめて呼ぶ（名前は重ならない）
   return { ctx, props, clock, T: Object.assign({}, ctx.LbTelemetry, ctx.LbTuning, ctx.LbExport), A: ctx.LbAlerts, F: ctx.LbFacts };
 }
-const W = (F, k) => F.addWeeks('2026-11-16', -k);
+const W = (F, k) => F.addDays('2026-11-18', -7 * k);   // k 週前（今日 2026-11-18 から7日ずつ遡った日。日ごとの集計の行）
 const CAT = { tamath: { app: 'tamath', title: '算数TA', version: 1, skills: [{ key: 's', label: 'S' }, { key: 'm', label: 'M' }], mastery: { minN: 20, acc: 0.9 } } };
 function f(acc, week, lid, skill, nn, ok, ms) {
   const l = Math.log(ms || 1000);
@@ -78,7 +78,7 @@ t('ホームを開いた時に送られる前回分：往復は端末のメモ�
 });
 t('今週の3件の働き：出た項目は1回だけ残し、週×種類で 出た・判断が変わった・見た・押されていない を数える', () => {
   const { T, A, F } = env();
-  const hub = makeSS('hub'), w0 = W(F, 0);
+  const hub = makeSS('hub'), w0 = A.weekOfDay('2026-11-18');   // 項目の週は計算した日の週の月曜
   const by = { '3-1': [{ key: 'drop|a|' + w0, kind: 'drop', week: w0 }, { key: 'stall|b|' + w0, kind: 'stall', week: w0 }, { key: 'stall|c|' + w0, kind: 'stall', week: w0 }] };
   assert.strictEqual(T.logAlerts(hub, by, '2026-11-17'), 3);
   assert.strictEqual(T.logAlerts(hub, by, '2026-11-18'), 0, '同じキーは2回残さない');
@@ -144,7 +144,7 @@ t('閾値：毎晩の計算し直し（refresh）は保存した値で。シー�
   const { A, F } = env();
   const hub = makeSS('hub'), acc = {};
   for (let k = 0; k < 8; k++) ROSTER.slice(0, 5).forEach(r => f(acc, W(F, k), r.lid, 'm', 6, 4, 2500));   // 止まった×5
-  const fs = hub.insertSheet('facts_2026'); fs.v.push(F.HEAD); F.toRows(acc).forEach(r => fs.v.push(r));
+  const fs = hub.insertSheet('facts_days_2026'); fs.v.push(F.HEAD); F.toRows(acc).forEach(r => fs.v.push(r));
   assert.strictEqual(A.refresh(hub, 2026, ROSTER, CAT, '2026-11-18')['3-1'].length, 3, '初期値は3件');
   A.saveValues(hub, { max: 1 });
   assert.strictEqual(A.refresh(hub, 2026, ROSTER, CAT, '2026-11-18')['3-1'].length, 1, '保存した「学級ごとに出す数」で');
@@ -193,7 +193,7 @@ t('最後の確かめ：名前・メール・学習者ID が残っていれば�
 function exportEnv() {
   const e = env();
   const hub = makeSS('hub');
-  const w0 = W(e.F, 0), items = [];
+  const w0 = e.A.weekOfDay('2026-11-18'), items = [];
   for (let i = 0; i < 12; i++) items.push({ key: 'drop|' + i + '|' + w0, kind: 'drop', week: w0 });
   e.T.logAlerts(hub, { '3-1': items }, '2026-11-18');
   e.T.saveFeedback(hub, 'yamada@edu.nishi.or.jp', '3-1', 'home', '佐藤大和さんの画面でボタンが押しにくい。はなこも迷っていた。空が泣いた。山田より');

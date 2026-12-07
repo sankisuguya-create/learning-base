@@ -171,4 +171,20 @@ t('取り込み：時間切れなら途中でやめ、続きは次の実行で�
   assert.strictEqual(Object.values(all)[0].n, 6);
 });
 
+t('日ごとの集計：週の集計と同じ取り込みで作る。直近70日だけ持つ。後から足した時は、それまでの行も読み直して作る', () => {
+  const hub = makeSS('hub'), app = makeSS('app'), now = Date.now(), D = 86400000;
+  [1, 2, 100].forEach(d => LbSession.write(app, Object.assign({}, S1, { ts: new Date(now - d * D) }), { catalog: CAT }));
+  const fy = fakeBase.fyOf(new Date(now - D)), src = [{ app: 'tamath', ss: app }];
+  LbFacts.ingest(hub, src, { fy });
+  const days = () => Object.values(LbFacts.readDays(hub, fy)).filter(f => f.skill === 'math/mul/kuku/7');
+  const want = [1, 2].map(d => LbFacts.dayOf(new Date(now - d * D))).sort();
+  assert.strictEqual(J([...new Set(days().map(f => f.week))].sort()), J(want.filter(d => fakeBase.fyOf(new Date(d + 'T12:00:00+09:00')) === fy)), '70日より前の行は持たない');
+  // 日ごとの位置が無い（この改修の前から集計していた）時：週の集計は足さず、日ごとの集計だけ作り直す
+  const weekly = J(LbFacts.toRows(LbFacts.read(hub, fy)));
+  hub.sheets['facts_days_' + fy].clearContents();
+  const cur = hub.sheets.facts_cursor; const keep = cur.v.filter(r => !String(r[0]).startsWith('days:')); cur.v.length = 0; keep.forEach(r => cur.v.push(r));
+  LbFacts.ingest(hub, src, { fy });
+  assert.strictEqual(J(LbFacts.toRows(LbFacts.read(hub, fy))), weekly, '週の集計は二重に足さない');
+  assert.ok(days().length > 0, '日ごとの集計は作り直した');
+});
 console.log(`learning ${n} 件 ok`);

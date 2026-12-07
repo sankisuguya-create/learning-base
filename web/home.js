@@ -243,9 +243,9 @@
   var SAMPLE = {
     members: [{ lid: 'sample1', no: 1, name: '見本 あおい' }, { lid: 'sample2', no: 2, name: '見本 かいと' }, { lid: 'sample3', no: 3, name: '見本 さくら' }],
     now3: [
-      { key: 's1', kind: 'drop', canDirect: true, app: '算数', skill: '見本の技能A', names: ['見本 あおい'], text: '正答率 90% → 60%・時間 1.5秒 → 2.0秒（今週 12問・前の4週と比べて）' },
-      { key: 's2', kind: 'klass', app: '算数', skill: '見本の技能B', names: ['見本 かいと', '見本 さくら', '見本 ゆうま'], text: '取り組んだ 10人のうち 6人が正答率70%未満（直近2週）' },
-      { key: 's3', kind: 'stall', canDirect: true, app: '算数', skill: '見本の技能C', names: ['見本 さくら'], text: '正答率 65% → 66%・時間 3.0秒 → 3.0秒（前の4週 30問 → 直近4週 28問）' }]
+      { key: 's1', kind: 'drop', canDirect: true, app: '算数', skill: '見本の技能A', names: ['見本 あおい'], text: '正答率 90% → 60%・時間 1.5秒 → 2.0秒（直近7日 12問・その前の28日と比べて）' },
+      { key: 's2', kind: 'klass', app: '算数', skill: '見本の技能B', names: ['見本 かいと', '見本 さくら', '見本 ゆうま'], text: '取り組んだ 10人のうち 6人が正答率70%未満（直近14日）' },
+      { key: 's3', kind: 'stall', canDirect: true, app: '算数', skill: '見本の技能C', names: ['見本 さくら'], text: '正答率 65% → 66%・時間 3.0秒 → 3.0秒（その前の28日 30問 → 直近28日 28問）' }]
   };
   SAMPLE.results = [{ id: 'sr', app: '算数', skill: '見本の技能D', from: '2026-11-02', to: '2026-11-15', names: ['見本 りく'],
     text: '正答率 62% → 80%・時間 2.8秒 → 2.2秒（同じ学年のほかの児童 20人は正答率 +4ポイント）。本番の記録で、前の4週と期間中を比べた目安です' }];

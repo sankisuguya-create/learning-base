@@ -58,7 +58,7 @@ var LbTuning = (function () {
   }
   /** 規則で候補を数える（3件に切る前・判断済みも含む）。{ drop, klass, stall, classes } */
   function counter(acc, roster, cats, today) {
-    var ix = LbAlerts.index(acc), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
+    var ix = LbAlerts.index(acc, today), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
     return function (rules) {
       var c = { drop: 0, klass: 0, stall: 0 }, cls = {};
       LbAlerts.candidates(ix, clsOf, cats, w0, rules).forEach(function (x) { c[x.kind]++; cls[x.cls] = true; });
@@ -106,7 +106,7 @@ var LbTuning = (function () {
    * 児童の数は区間ごとに数え（同じ児童が別の技能で別の区間に入ることはある）、5人未満は伏せる。合計は書かない（引き算で伏せた欄が分かるため）
    */
   function distributions(acc, roster, cats, today, rules) {
-    var R = rules || LbAlerts.RULES, ix = LbAlerts.index(acc), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
+    var R = rules || LbAlerts.RULES, ix = LbAlerts.index(acc, today), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
     var sets = {}; Object.keys(BINS).forEach(function (k) { sets[k] = {}; BINS[k].forEach(function (b) { sets[k][b[1]] = {}; }); });
     var grade = {}, groups = {};
     roster.forEach(function (r) { if (r.lid && r.grade) grade[r.grade] = grade[r.grade] || { week: {}, month: {}, n: 0 }; });
@@ -114,22 +114,22 @@ var LbTuning = (function () {
       var p = key.split('|'), lid = p[0], app = p[1], skill = p.slice(2).join('|'), byWeek = ix[key], cls = clsOf[lid];
       if (!cls) return;
       var g = grade[Number(cls.split('-')[0])];
-      var now = LbAlerts.sum(byWeek, [w0]), month = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 0, 3));
+      var now = LbAlerts.sum(byWeek, [0]), month = LbAlerts.sum(byWeek, LbAlerts.weeksBack(0, 3));
       if (g && now.n) { g.week[lid] = true; g.n += now.n; }
       if (g && month.n) g.month[lid] = true;
-      var base = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 1, R.drop.baseWeeks));
+      var base = LbAlerts.sum(byWeek, LbAlerts.weeksBack(1, R.drop.baseWeeks));
       if (now.n >= R.drop.weekMinN && base.n >= R.drop.baseMinN) {
         var sn = LbFacts.stats(now), sb = LbFacts.stats(base);
         sets.dropAcc[bin((sb.acc - sn.acc) * 100, BINS.dropAcc)][lid] = true;
         if (sn.gmMs && sb.gmMs) sets.dropTime[bin(sn.gmMs / sb.gmMs, BINS.dropTime)][lid] = true;
       }
-      var st = R.stall, rec = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 0, st.weeks - 1)), prev = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, st.weeks, 2 * st.weeks - 1));
+      var st = R.stall, rec = LbAlerts.sum(byWeek, LbAlerts.weeksBack(0, st.weeks - 1)), prev = LbAlerts.sum(byWeek, LbAlerts.weeksBack(st.weeks, 2 * st.weeks - 1));
       if (rec.n >= st.minN && prev.n >= st.minN && LbFacts.state(rec, LbCatalog.mastery(cats[app], skill)) !== '到達') {
         var sr = LbFacts.stats(rec), sp = LbFacts.stats(prev);
         sets.stallAcc[bin((sr.acc - sp.acc) * 100, BINS.stallAcc)][lid] = true;
         if (sr.gmMs && sp.gmMs) sets.stallTime[bin(sr.gmMs / sp.gmMs, BINS.stallTime)][lid] = true;
       }
-      var two = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 0, R.klass.weeks - 1));
+      var two = LbAlerts.sum(byWeek, LbAlerts.weeksBack(0, R.klass.weeks - 1));
       if (two.n >= R.klass.kidMinN) { var gk = cls + '|' + app + '|' + skill, o = groups[gk] || (groups[gk] = { kids: 0, low: 0 }); o.kids++; if (LbFacts.stats(two).acc < R.klass.accBelow) o.low++; }
     });
     var hist = {};

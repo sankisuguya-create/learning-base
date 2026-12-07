@@ -38,7 +38,7 @@ window.LB_DEMO = {
   {
    "path": "drop.weekMinN",
    "kind": "drop",
-   "label": "今週の問題数（これ以上の時だけ）",
+   "label": "直近7日の問題数（これ以上の時だけ）",
    "unit": "問",
    "scale": 1,
    "int": true,
@@ -49,7 +49,7 @@ window.LB_DEMO = {
   {
    "path": "drop.baseMinN",
    "kind": "drop",
-   "label": "前の4週の問題数（これ以上の時だけ）",
+   "label": "その前の28日の問題数（これ以上の時だけ）",
    "unit": "問",
    "scale": 1,
    "int": true,
@@ -104,7 +104,7 @@ window.LB_DEMO = {
   {
    "path": "stall.minN",
    "kind": "stall",
-   "label": "前後4週それぞれの問題数（これ以上の時だけ）",
+   "label": "直近28日とその前の28日それぞれの問題数（これ以上の時だけ）",
    "unit": "問",
    "scale": 1,
    "int": true,

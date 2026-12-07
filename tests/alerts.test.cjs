@@ -6,8 +6,8 @@ const ctx = loadPure(['Catalog.gs', 'LbSession.gs', 'Facts.gs', 'Alerts.gs'], { 
 const { LbFacts, LbAlerts } = ctx;
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
-const TODAY = '2026-11-18';                                 // 水曜。今週は 2026-11-16 から
-const W = k => LbFacts.addWeeks('2026-11-16', -k);          // k 週前の月曜
+const TODAY = '2026-11-18';                                 // 水曜。直近7日は 11-12〜11-18
+const W = k => LbFacts.addDays(TODAY, -7 * k);              // k 週前の区切りに入る日（日ごとの集計の行）
 const CAT = { tamath: { app: 'tamath', title: '算数TA', version: 1, skills: [{ key: 's', label: 'S' }, { key: 'm', label: 'M' }], mastery: { minN: 20, acc: 0.9 } } };
 const ROSTER = [];
 for (let i = 1; i <= 8; i++) ROSTER.push({ lid: 'L' + i, grade: 3, cls: '1', name: '児' + i });
@@ -84,5 +84,14 @@ t('判断済み・見た項目は出さない（同じ週のキー）。保存�
   assert.strictEqual(LbAlerts.read(hub, '3-1').length, 0, '判断した項目は消える');
   assert.strictEqual(hub.sheets.decisions.v[1][5], '判断が変わった');
   assert.strictEqual(LbAlerts.compute(acc, ROSTER, CAT, TODAY, LbAlerts.decidedKeys(hub))['3-1'], undefined, '次の夜の計算でも出さない');
+});
+t('直近7日：週の前半（火曜）でも、先週の木〜日曜の記録を合わせて判定する（月曜始まりの週では出なかった形）', () => {
+  const tue = '2026-11-24', acc = {}, day = k => LbFacts.addDays(tue, -k);
+  for (let k = 7; k < 35; k += 3) f(acc, day(k), 'L1', 's', 4, 4, 1500);    // その前の28日：100%
+  [2, 3, 4, 5].forEach(k => f(acc, day(k), 'L1', 's', 3, 1, 1500));          // 先週の木〜日：33%（今週の月曜始まりなら0問）
+  const out = LbAlerts.compute(acc, ROSTER, CAT, tue);
+  assert.strictEqual(out['3-1'][0].kind, 'drop');
+  assert.strictEqual(out['3-1'][0].week, '2026-11-23', 'キーの週は計算した日の週の月曜');
+  assert.match(LbAlerts.describe(out['3-1'][0]), /直近7日 12問/);
 });
 console.log(`alerts ${n} 件 ok`);

@@ -1330,12 +1330,16 @@ var LbSession = (function () {
  * 集計の行（ハブの facts_<年度>）：
  *   週（月曜の日付）| 学習者ID | 学年 | 組 | 番号 | アプリ | 技能 | 件数 | 正答 | 時間のある件数 | 対数時間の和 | 二乗和 | 誤答の型 | セッション数
  * 状態（未着手・練習中・到達）は、目録の基準で、直近の数週をまとめて判定する（state）。
+ *
+ * 日ごとの集計（ハブの facts_days_<年度>）：同じ形で、1列目が週の月曜ではなくその日の日付。直近 KEEP_DAYS 日だけ持つ。
+ *   今週の3件が「直近7日」と「その前の28日」などを曜日に関係なく比べるため（Alerts.gs）。週の集計はそのまま残す。
  */
 var LbFacts = (function () {
   var HEAD = ['week', 'lid', 'grade', 'cls', 'no', 'app', 'skill', 'n', 'ok', 'tn', 'sl', 'sl2', 'mis', 'sess'];
   var CURSOR_SHEET = 'facts_cursor', CURSOR_HEAD = ['app', 'sheet', 'row', 'updated'];
   var BATCH = 5000, BUDGET_MS = 240 * 1000;
   var DAY = 86400000;
+  var DAYS_PREFIX = 'facts_days_', KEEP_DAYS = 70;   // 伸びが止まった（4週＋4週＝56日）に足りる幅
 
   /* ---------- 純粋な計算 ---------- */
 
@@ -1347,6 +1351,18 @@ var LbFacts = (function () {
     var back = (d.getUTCDay() + 6) % 7;              // 月曜まで戻る日数
     var m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY);
     return m.getUTCFullYear() + '-' + pad(m.getUTCMonth() + 1) + '-' + pad(m.getUTCDate());
+  }
+  /** その時刻の日付（日本時間）。'YYYY-MM-DD' */
+  function dayOf(ts) {
+    var ms = ts instanceof Date ? ts.getTime() : new Date(ts).getTime();
+    if (!isFinite(ms)) return '';
+    var d = new Date(ms + 9 * 3600000);
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  /** 日付 a から b までの日数（b − a） */
+  function daysBetween(a, b) {
+    var p = a.split('-'), q = b.split('-');
+    return Math.round((Date.UTC(+q[0], +q[1] - 1, +q[2]) - Date.UTC(+p[0], +p[1] - 1, +p[2])) / DAY);
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function addWeeks(week, k) {
@@ -1366,9 +1382,9 @@ var LbFacts = (function () {
   }
   function round(x) { return Math.round(x * 1e6) / 1e6; }
 
-  /** セッション（LbSession.fromRow の形）を集計に足す。acc は { キー: 行 } */
-  function addSession(acc, s) {
-    var week = weekOf(s.ts);
+  /** セッション（LbSession.fromRow の形）を集計に足す。acc は { キー: 行 }。byDay なら日ごと（1列目が日付） */
+  function addSession(acc, s, byDay) {
+    var week = byDay ? dayOf(s.ts) : weekOf(s.ts);
     if (!week || !s.lid) return acc;            // 学習者IDの無い行（おためしを書いた行）は集計しない
     for (var skill in (s.skills || {})) {
       var k = key(week, s.lid, s.app, skill);
@@ -1399,7 +1415,7 @@ var LbFacts = (function () {
     var acc = {};
     rows.forEach(function (r) {
       if (!r[0] || !r[1]) return;
-      var week = r[0] instanceof Date ? weekOf(r[0]) : String(r[0]);
+      var week = r[0] instanceof Date ? dayOf(r[0]) : String(r[0]);   // 文字の書式なので日付に化けない。化けていた時もその日のまま
       var mis = {}; try { mis = JSON.parse(String(r[12] || '{}')); } catch (e) {}
       acc[key(week, r[1], r[5], r[6])] = { week: week, lid: String(r[1]), grade: Number(r[2]) || 0, cls: String(r[3]), no: Number(r[4]) || 0,
         app: String(r[5]), skill: String(r[6]), n: +r[7] || 0, ok: +r[8] || 0, tn: +r[9] || 0, sl: +r[10] || 0, sl2: +r[11] || 0, mis: mis, sess: +r[13] || 0 };
@@ -1457,13 +1473,15 @@ var LbFacts = (function () {
   function ingest(hubSs, sources, opts) {
     opts = opts || {};
     var fy = opts.fy || Base.fyOf(new Date()), start = Date.now(), budget = opts.budgetMs || BUDGET_MS;
-    var cur = readCursor(hubSs), add = {}, read = 0, more = false, touched = {};
+    var cur = readCursor(hubSs), add = {}, addDay = {}, read = 0, more = false, touched = {};
+    var since = dayOf(new Date(start - KEEP_DAYS * DAY));
     var skipCtx = opts.excludeContexts || ['practice'];
     sources.forEach(function (src) {
       LbSession.sheetNames(src.ss, fy).forEach(function (name) {
         if (more) return;
-        var sh = src.ss.getSheetByName(name), last = sh.getLastRow(), ck = (src.key || src.app) + '|' + name;
-        var from = Math.max(2, (cur[ck] || 1) + 1);
+        var sh = src.ss.getSheetByName(name), last = sh.getLastRow(), ck = (src.key || src.app) + '|' + name, dk = 'days:' + ck;
+        // 日ごとの位置は別に覚える（日ごとの集計を足した時、それまでの行も読み直して直近 KEEP_DAYS 日分を作るため）
+        var wFrom = Math.max(2, (cur[ck] || 1) + 1), dFrom = Math.max(2, (cur[dk] || 1) + 1), from = Math.min(wFrom, dFrom);
         while (from <= last) {
           if (Date.now() - start > budget) { more = true; break; }
           var n = Math.min(BATCH, last - from + 1);
@@ -1472,9 +1490,11 @@ var LbFacts = (function () {
           var sk = sh.getRange(from, LbSession.COL.skills + 1, n, 1).getValues();
           for (var i = 0; i < n; i++) {
             var s = LbSession.fromRow(head[i].concat(['', sk[i][0], '']));
-            if (s.lid && skipCtx.indexOf(s.context) < 0) addSession(add, s);
+            if (!s.lid || skipCtx.indexOf(s.context) >= 0) continue;
+            if (from + i >= wFrom) addSession(add, s);
+            if (from + i >= dFrom && dayOf(s.ts) >= since) addSession(addDay, s, true);
           }
-          read += n; from += n; cur[ck] = from - 1; touched[ck] = true;
+          read += n; from += n; cur[ck] = Math.max(cur[ck] || 1, from - 1); cur[dk] = from - 1; touched[ck] = true;
         }
       });
     });
@@ -1482,6 +1502,7 @@ var LbFacts = (function () {
       var name = 'facts_' + fy, sh = hubSs.getSheetByName(name) || hubSs.insertSheet(name);
       var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
       writeFacts(sh, merge(old, add));
+      writeDays(hubSs, fy, addDay);
       writeCursor(hubSs, cur);
     }
     return { read: read, more: more };
@@ -1493,8 +1514,10 @@ var LbFacts = (function () {
     var fy = opts.fy || Base.fyOf(new Date());
     var sh = hubSs.getSheetByName('facts_' + fy);
     if (sh) sh.clearContents();
+    var dsh = hubSs.getSheetByName(DAYS_PREFIX + fy);
+    if (dsh) dsh.clearContents();
     var cur = readCursor(hubSs);
-    sources.forEach(function (src) { LbSession.sheetNames(src.ss, fy).forEach(function (n) { delete cur[(src.key || src.app) + '|' + n]; }); });
+    sources.forEach(function (src) { LbSession.sheetNames(src.ss, fy).forEach(function (n) { var ck = (src.key || src.app) + '|' + n; delete cur[ck]; delete cur['days:' + ck]; }); });
     writeCursor(hubSs, cur, true);
     return ingest(hubSs, sources, opts);
   }
@@ -1504,12 +1527,17 @@ var LbFacts = (function () {
    * 過去の記録（アプリの log など、新しい形の記録が無い頃の分）の取り込みに使う。練習（practice）は足さない
    */
   function mergeSessions(hubSs, fy, sessions) {
-    var add = {};
-    (sessions || []).forEach(function (s) { if (s.lid && s.context !== 'practice' && Base.fyOf(s.ts) === fy) addSession(add, s); });
+    var add = {}, addDay = {}, since = dayOf(new Date(Date.now() - KEEP_DAYS * DAY));
+    (sessions || []).forEach(function (s) {
+      if (!s.lid || s.context === 'practice' || Base.fyOf(s.ts) !== fy) return;
+      addSession(add, s);
+      if (dayOf(s.ts) >= since) addSession(addDay, s, true);
+    });
     if (!Object.keys(add).length) return 0;
     var name = 'facts_' + fy, sh = hubSs.getSheetByName(name) || hubSs.insertSheet(name);
     var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
     writeFacts(sh, merge(old, add));
+    writeDays(hubSs, fy, addDay);
     return Object.keys(add).length;
   }
   /** 読んだ位置の表に「済み」の印を置く・見る（過去の記録を1回だけ取り込むため） */
@@ -1536,6 +1564,32 @@ var LbFacts = (function () {
     return out;
   }
 
+  /**
+   * 日ごとの集計を読む。今週の3件が使う。年度の替わり目（4月）でも直近 KEEP_DAYS 日が切れないよう、前の年度の分も合わせる。
+   * today：'YYYY-MM-DD'（省略時は今日）。返す：{ キー: 行 }（行の week は日付）
+   */
+  function readDays(hubSs, fy, today) {
+    var since = addDays(today || dayOf(new Date()), -KEEP_DAYS), out = {};
+    [fy - 1, fy].forEach(function (y) {
+      var sh = hubSs.getSheetByName(DAYS_PREFIX + y);
+      if (!sh || sh.getLastRow() < 2) return;
+      var acc = fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues());
+      for (var k in acc) if (acc[k].week >= since) out[k] = acc[k];   // 1日は1つの年度にしか入らないので重ならない
+    });
+    return out;
+  }
+  function addDays(day, k) { var p = day.split('-'), m = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + k * DAY); return m.getUTCFullYear() + '-' + pad(m.getUTCMonth() + 1) + '-' + pad(m.getUTCDate()); }
+  /** 日ごとの集計に足して書く。直近 KEEP_DAYS 日より古い行は消す */
+  function writeDays(hubSs, fy, add) {
+    var name = DAYS_PREFIX + fy, sh = hubSs.getSheetByName(name);
+    if (!sh && !Object.keys(add).length) return;
+    sh = sh || hubSs.insertSheet(name);
+    var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
+    var all = merge(old, add), since = dayOf(new Date(Date.now() - KEEP_DAYS * DAY)), keep = {};
+    for (var k in all) if (all[k].week >= since) keep[k] = all[k];
+    writeFacts(sh, keep);
+  }
+
   function writeFacts(sh, acc) {
     var rows = toRows(acc);
     sh.clearContents();
@@ -1560,6 +1614,7 @@ var LbFacts = (function () {
 
   return { HEAD: HEAD, weekOf: weekOf, addWeeks: addWeeks, addSession: addSession, merge: merge, toRows: toRows, fromRows: fromRows,
     combine: combine, stats: stats, recent: recent, state: state, ingest: ingest, rebuild: rebuild, read: read,
+    dayOf: dayOf, daysBetween: daysBetween, addDays: addDays, readDays: readDays, KEEP_DAYS: KEEP_DAYS,
     mergeSessions: mergeSessions, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();
 
@@ -1571,13 +1626,17 @@ var LbFacts = (function () {
  * 毎晩、集計（facts）から学級ごとに候補を計算し、ハブの now3 シートに置く。教師が学習BASE を開くと最上部に出る。
  * 判定の規則と閾値の初期値は RULES の1か所だけに置く（初期値は根拠なし）。
  * 所有者は学習BASE の「閾値を見直す」画面で値を変えられる（ハブの rules シートに保存。翌晩の計算から効く）。
- * 変えられる項目と範囲は SPEC。週の数（4週・2週）は規則の形なので変えない。
+ * 変えられる項目と範囲は SPEC。週の数（4週・2週＝28日・14日）は規則の形なので変えない。
  * 閾値を見直す数（候補の数・分布）は児童の学習状態なので学校の中だけで見る（改善用の書き出しには入れない）。
  *
+ * 「週」は月曜始まりの週ではなく、計算する日から7日ずつ遡った区切り（0＝今日を含む直近7日、1＝その前の7日…）。
+ * 日ごとの集計（LbFacts.readDays）から数えるので、週の前半でも直近7日分の記録で判定できる。
+ * キー（判断の記録に使う）の末尾は、計算した日の週の月曜（同じ週の間は同じキー）。
+ *
  * 候補の種類（強い順）
- *   drop   急に崩れた児童：今週の正答率が直近4週の平均より15ポイント以上下がった（今週10問以上）、または時間が25%以上長くなった
- *   class  学級でつまずいている技能：直近2週にその技能に取り組んだ児童（5問以上を5人以上）のうち、半数以上が正答率70%未満
- *   stall  伸びが止まった児童：練習中の技能で、直近4週とその前の4週がどちらも20問以上あるのに、
+ *   drop   急に崩れた児童：直近7日の正答率がその前の28日より15ポイント以上下がった（直近7日に10問以上）、または時間が25%以上長くなった
+ *   class  学級でつまずいている技能：直近14日にその技能に取り組んだ児童（5問以上を5人以上）のうち、半数以上が正答率70%未満
+ *   stall  伸びが止まった児童：練習中の技能で、直近28日とその前の28日がどちらも20問以上あるのに、
  *          正答率が2ポイント以上上がっておらず、時間も3%以上短くなっていない
  */
 var LbAlerts = (function () {
@@ -1594,13 +1653,13 @@ var LbAlerts = (function () {
   var SPEC = [
     { path: 'drop.accDrop', kind: 'drop', label: '正答率の下がり幅（これ以上で出す）', unit: 'ポイント', scale: 100, min: 0.03, max: 0.5, step: 0.05 },
     { path: 'drop.timeRise', kind: 'drop', label: '時間の伸び（これ以上で出す）', unit: '倍', scale: 1, min: 1.05, max: 3, step: 0.15 },
-    { path: 'drop.weekMinN', kind: 'drop', label: '今週の問題数（これ以上の時だけ）', unit: '問', scale: 1, min: 1, max: 200, int: true, step: 'x' },
-    { path: 'drop.baseMinN', kind: 'drop', label: '前の4週の問題数（これ以上の時だけ）', unit: '問', scale: 1, min: 1, max: 400, int: true, step: 'x' },
+    { path: 'drop.weekMinN', kind: 'drop', label: '直近7日の問題数（これ以上の時だけ）', unit: '問', scale: 1, min: 1, max: 200, int: true, step: 'x' },
+    { path: 'drop.baseMinN', kind: 'drop', label: 'その前の28日の問題数（これ以上の時だけ）', unit: '問', scale: 1, min: 1, max: 400, int: true, step: 'x' },
     { path: 'klass.accBelow', kind: 'klass', label: '低いとみなす正答率（これ未満）', unit: '%', scale: 100, min: 0.3, max: 0.95, step: 0.1 },
     { path: 'klass.share', kind: 'klass', label: '低い児童の割合（これ以上で出す）', unit: '%', scale: 100, min: 0.1, max: 1, step: 0.1 },
     { path: 'klass.minKids', kind: 'klass', label: '取り組んだ児童（これ以上の時だけ）', unit: '人', scale: 1, min: 2, max: 40, int: true, step: 2 },
     { path: 'klass.kidMinN', kind: 'klass', label: '1人の問題数（これ以上で数に入れる）', unit: '問', scale: 1, min: 1, max: 200, int: true, step: 'x' },
-    { path: 'stall.minN', kind: 'stall', label: '前後4週それぞれの問題数（これ以上の時だけ）', unit: '問', scale: 1, min: 5, max: 400, int: true, step: 'x' },
+    { path: 'stall.minN', kind: 'stall', label: '直近28日とその前の28日それぞれの問題数（これ以上の時だけ）', unit: '問', scale: 1, min: 5, max: 400, int: true, step: 'x' },
     { path: 'stall.accGain', kind: 'stall', label: '正答率の伸び（これ未満なら止まった）', unit: 'ポイント', scale: 100, min: 0, max: 0.3, step: 0.02 },
     { path: 'stall.timeRatio', kind: 'stall', label: '時間の比（これより大きければ止まった）', unit: '倍', scale: 1, min: 0.5, max: 1.2, step: 0.02 },
     { path: 'max', kind: 'all', label: '学級ごとに出す数', unit: '件', scale: 1, min: 1, max: 10, int: true },
@@ -1615,16 +1674,22 @@ var LbAlerts = (function () {
   var SHEET = 'now3', HEAD = ['学級', '順', 'キー', '種類', '学習者ID', 'アプリ', '技能', '根拠', '週'];
   var DEC_SHEET = 'decisions', DEC_HEAD = ['日時', '教師', '学級', 'キー', '種類', 'どうした', 'メモ'];
 
-  /** 学習者ID|アプリ|技能 → { 週: 集計の行 } */
-  function index(acc) {
+  /**
+   * 学習者ID|アプリ|技能 → { 何週前か: 集計の行 }。acc は日ごとの集計（LbFacts.readDays）、today は 'YYYY-MM-DD'。
+   * 何週前か＝(today − その日) を7で割った商（0＝今日を含む直近7日）。今日より後の行は数えない
+   */
+  function index(acc, today) {
     var ix = {};
     for (var k in acc) {
-      var f = acc[k], key = f.lid + '|' + f.app + '|' + f.skill;
-      (ix[key] = ix[key] || {})[f.week] = f;
+      var f = acc[k], d = LbFacts.daysBetween(f.week, today);
+      if (d < 0) continue;
+      var key = f.lid + '|' + f.app + '|' + f.skill, b = Math.floor(d / 7), byWeek = ix[key] = ix[key] || {};
+      byWeek[b] = byWeek[b] ? LbFacts.merge({ x: byWeek[b] }, { x: f }).x : JSON.parse(JSON.stringify(f));
     }
     return ix;
   }
-  function weeksBack(w0, from, to) { var out = []; for (var i = from; i <= to; i++) out.push(LbFacts.addWeeks(w0, -i)); return out; }
+  /** from 週前から to 週前まで（index の区切りの番号） */
+  function weeksBack(from, to) { var out = []; for (var i = from; i <= to; i++) out.push(i); return out; }
   function sum(byWeek, weeks) { return LbFacts.combine(weeks.map(function (w) { return byWeek[w]; }).filter(Boolean)); }
 
   /** 名簿 → { 学習者ID: 学級キー } */
@@ -1632,7 +1697,7 @@ var LbAlerts = (function () {
 
   /**
    * 規則に当たる候補を全部返す（上位3件に切る前。判断済みも含む）。
-   * ix：index(acc)／clsOf：classMap(roster)／rules：RULES と同じ形（閾値を変えたらどうなるかを数える時に別の値を渡す）
+   * ix：index(acc, today)／clsOf：classMap(roster)／rules：RULES と同じ形（閾値を変えたらどうなるかを数える時に別の値を渡す）
    * 返す：[{ cls, key, kind, lids, app, skill, week, mag, ev }]
    */
   function candidates(ix, clsOf, cats, w0, rules) {
@@ -1643,7 +1708,7 @@ var LbAlerts = (function () {
       var p = key.split('|'), lid = p[0], app = p[1], skill = p.slice(2).join('|'), byWeek = ix[key], cls = clsOf[lid];
       if (!cls) return;
       // drop
-      var d = R.drop, now = sum(byWeek, [w0]), base = sum(byWeek, weeksBack(w0, 1, d.baseWeeks));
+      var d = R.drop, now = sum(byWeek, [0]), base = sum(byWeek, weeksBack(1, d.baseWeeks));
       if (now.n >= d.weekMinN && base.n >= d.baseMinN) {
         var sn = LbFacts.stats(now), sb = LbFacts.stats(base);
         var accDrop = sb.acc - sn.acc, rise = (sn.gmMs && sb.gmMs) ? sn.gmMs / sb.gmMs : 1;
@@ -1651,7 +1716,7 @@ var LbAlerts = (function () {
           mag: Math.max(accDrop / d.accDrop, rise / d.timeRise), ev: { accNow: sn.acc, accBase: sb.acc, msNow: sn.gmMs, msBase: sb.gmMs, nNow: now.n } });
       }
       // stall
-      var st = R.stall, rec = sum(byWeek, weeksBack(w0, 0, st.weeks - 1)), prev = sum(byWeek, weeksBack(w0, st.weeks, 2 * st.weeks - 1));
+      var st = R.stall, rec = sum(byWeek, weeksBack(0, st.weeks - 1)), prev = sum(byWeek, weeksBack(st.weeks, 2 * st.weeks - 1));
       if (rec.n >= st.minN && prev.n >= st.minN && LbFacts.state(rec, LbCatalog.mastery(cats[app], skill)) !== '到達') {
         var sr = LbFacts.stats(rec), sp = LbFacts.stats(prev);
         var noGain = (sr.acc - sp.acc) < st.accGain, noFaster = (sr.gmMs && sp.gmMs) ? sr.gmMs / sp.gmMs > st.timeRatio : true;
@@ -1659,7 +1724,7 @@ var LbAlerts = (function () {
           mag: rec.n / st.minN, ev: { accNow: sr.acc, accBase: sp.acc, msNow: sr.gmMs, msBase: sp.gmMs, nNow: rec.n, nBase: prev.n } });
       }
       // klass の材料
-      var k = R.klass, two = sum(byWeek, weeksBack(w0, 0, k.weeks - 1));
+      var k = R.klass, two = sum(byWeek, weeksBack(0, k.weeks - 1));
       if (two.n >= k.kidMinN) (perSkill[cls + '|' + app + '|' + skill] = perSkill[cls + '|' + app + '|' + skill] || []).push({ lid: lid, acc: LbFacts.stats(two).acc });
     });
     Object.keys(perSkill).forEach(function (key) {
@@ -1676,13 +1741,13 @@ var LbAlerts = (function () {
 
   /**
    * 候補を計算する（純粋な計算）。
-   * acc：集計（LbFacts.read の返り値）／roster：名簿（lid・grade・cls）／cats：{ アプリ: 目録 }／today：'YYYY-MM-DD'
+   * acc：日ごとの集計（LbFacts.readDays の返り値）／roster：名簿（lid・grade・cls）／cats：{ アプリ: 目録 }／today：'YYYY-MM-DD'
    * 返す：{ 学級: [{ key, kind, lids, app, skill, ev, week }] }（強い順に最大3件）
    */
   function compute(acc, roster, cats, today, dismissed, rules) {
     dismissed = dismissed || {};
     var R = rules || RULES, cand = {};
-    candidates(index(acc), classMap(roster), cats, weekOfDay(today), R).forEach(function (x) {
+    candidates(index(acc, today), classMap(roster), cats, weekOfDay(today), R).forEach(function (x) {
       if (!dismissed[x.key]) (cand[x.cls] = cand[x.cls] || []).push(x);
     });
     var out = {};
@@ -1697,9 +1762,9 @@ var LbAlerts = (function () {
   /** 根拠の一文（教師の画面に出す。名前は含めない） */
   function describe(item) {
     var e = item.ev || {}, pct = function (x) { return x == null ? '—' : Math.round(x * 100) + '%'; }, sec = function (x) { return x ? (x / 1000).toFixed(1) + '秒' : '—'; };
-    if (item.kind === 'drop') return '正答率 ' + pct(e.accBase) + ' → ' + pct(e.accNow) + '・時間 ' + sec(e.msBase) + ' → ' + sec(e.msNow) + '（今週 ' + e.nNow + '問・前の4週と比べて）';
-    if (item.kind === 'stall') return '正答率 ' + pct(e.accBase) + ' → ' + pct(e.accNow) + '・時間 ' + sec(e.msBase) + ' → ' + sec(e.msNow) + '（前の4週 ' + e.nBase + '問 → 直近4週 ' + e.nNow + '問）';
-    return '取り組んだ ' + e.kids + '人のうち ' + e.low + '人が正答率' + Math.round((e.below || 0.7) * 100) + '%未満（直近2週）';
+    if (item.kind === 'drop') return '正答率 ' + pct(e.accBase) + ' → ' + pct(e.accNow) + '・時間 ' + sec(e.msBase) + ' → ' + sec(e.msNow) + '（直近7日 ' + e.nNow + '問・その前の28日と比べて）';
+    if (item.kind === 'stall') return '正答率 ' + pct(e.accBase) + ' → ' + pct(e.accNow) + '・時間 ' + sec(e.msBase) + ' → ' + sec(e.msNow) + '（その前の28日 ' + e.nBase + '問 → 直近28日 ' + e.nNow + '問）';
+    return '取り組んだ ' + e.kids + '人のうち ' + e.low + '人が正答率' + Math.round((e.below || 0.7) * 100) + '%未満（直近14日）';
   }
 
   /* ---------- 保存 ---------- */
@@ -1819,7 +1884,7 @@ var LbAlerts = (function () {
   /** 今週の3件を計算し直して now3 に置く（毎晩・所有者が保存した時）。返す：{ 学級: [...] } */
   function refresh(hubSs, fy, roster, cats, today) {
     var R = active(hubSs);
-    var by = compute(LbFacts.read(hubSs, fy), roster, cats, today, decidedKeys(hubSs, null, R.dismissDays), R);
+    var by = compute(LbFacts.readDays(hubSs, fy, today), roster, cats, today, decidedKeys(hubSs, null, R.dismissDays), R);
     store(hubSs, by);
     return by;
   }
@@ -2181,7 +2246,7 @@ var LbTuning = (function () {
   }
   /** 規則で候補を数える（3件に切る前・判断済みも含む）。{ drop, klass, stall, classes } */
   function counter(acc, roster, cats, today) {
-    var ix = LbAlerts.index(acc), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
+    var ix = LbAlerts.index(acc, today), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
     return function (rules) {
       var c = { drop: 0, klass: 0, stall: 0 }, cls = {};
       LbAlerts.candidates(ix, clsOf, cats, w0, rules).forEach(function (x) { c[x.kind]++; cls[x.cls] = true; });
@@ -2229,7 +2294,7 @@ var LbTuning = (function () {
    * 児童の数は区間ごとに数え（同じ児童が別の技能で別の区間に入ることはある）、5人未満は伏せる。合計は書かない（引き算で伏せた欄が分かるため）
    */
   function distributions(acc, roster, cats, today, rules) {
-    var R = rules || LbAlerts.RULES, ix = LbAlerts.index(acc), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
+    var R = rules || LbAlerts.RULES, ix = LbAlerts.index(acc, today), clsOf = LbAlerts.classMap(roster), w0 = LbAlerts.weekOfDay(today);
     var sets = {}; Object.keys(BINS).forEach(function (k) { sets[k] = {}; BINS[k].forEach(function (b) { sets[k][b[1]] = {}; }); });
     var grade = {}, groups = {};
     roster.forEach(function (r) { if (r.lid && r.grade) grade[r.grade] = grade[r.grade] || { week: {}, month: {}, n: 0 }; });
@@ -2237,22 +2302,22 @@ var LbTuning = (function () {
       var p = key.split('|'), lid = p[0], app = p[1], skill = p.slice(2).join('|'), byWeek = ix[key], cls = clsOf[lid];
       if (!cls) return;
       var g = grade[Number(cls.split('-')[0])];
-      var now = LbAlerts.sum(byWeek, [w0]), month = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 0, 3));
+      var now = LbAlerts.sum(byWeek, [0]), month = LbAlerts.sum(byWeek, LbAlerts.weeksBack(0, 3));
       if (g && now.n) { g.week[lid] = true; g.n += now.n; }
       if (g && month.n) g.month[lid] = true;
-      var base = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 1, R.drop.baseWeeks));
+      var base = LbAlerts.sum(byWeek, LbAlerts.weeksBack(1, R.drop.baseWeeks));
       if (now.n >= R.drop.weekMinN && base.n >= R.drop.baseMinN) {
         var sn = LbFacts.stats(now), sb = LbFacts.stats(base);
         sets.dropAcc[bin((sb.acc - sn.acc) * 100, BINS.dropAcc)][lid] = true;
         if (sn.gmMs && sb.gmMs) sets.dropTime[bin(sn.gmMs / sb.gmMs, BINS.dropTime)][lid] = true;
       }
-      var st = R.stall, rec = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 0, st.weeks - 1)), prev = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, st.weeks, 2 * st.weeks - 1));
+      var st = R.stall, rec = LbAlerts.sum(byWeek, LbAlerts.weeksBack(0, st.weeks - 1)), prev = LbAlerts.sum(byWeek, LbAlerts.weeksBack(st.weeks, 2 * st.weeks - 1));
       if (rec.n >= st.minN && prev.n >= st.minN && LbFacts.state(rec, LbCatalog.mastery(cats[app], skill)) !== '到達') {
         var sr = LbFacts.stats(rec), sp = LbFacts.stats(prev);
         sets.stallAcc[bin((sr.acc - sp.acc) * 100, BINS.stallAcc)][lid] = true;
         if (sr.gmMs && sp.gmMs) sets.stallTime[bin(sr.gmMs / sp.gmMs, BINS.stallTime)][lid] = true;
       }
-      var two = LbAlerts.sum(byWeek, LbAlerts.weeksBack(w0, 0, R.klass.weeks - 1));
+      var two = LbAlerts.sum(byWeek, LbAlerts.weeksBack(0, R.klass.weeks - 1));
       if (two.n >= R.klass.kidMinN) { var gk = cls + '|' + app + '|' + skill, o = groups[gk] || (groups[gk] = { kids: 0, low: 0 }); o.kids++; if (LbFacts.stats(two).acc < R.klass.accBelow) o.low++; }
     });
     var hist = {};
@@ -3082,7 +3147,7 @@ var LbHome = (function () {
   }
 
   /* 閾値を見直す（所有者だけ・学校の中だけ。児童の学習状態を扱うので書き出しには入れない） */
-  function tuningInput() { var hub = Base.hub(), fy = Base.fy(); return { hub: hub, today: today(), roster: Base.roster(), acc: LbFacts.read(hub, fy), cats: LbCatalog.readAll(hub) }; }
+  function tuningInput() { var hub = Base.hub(), fy = Base.fy(); return { hub: hub, today: today(), roster: Base.roster(), acc: LbFacts.readDays(hub, fy, today()), cats: LbCatalog.readAll(hub) }; }
   function tuning() {
     requireOwner();
     return LbTuning.tuning(tuningInput());

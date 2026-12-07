@@ -6,12 +6,16 @@
  * 集計の行（ハブの facts_<年度>）：
  *   週（月曜の日付）| 学習者ID | 学年 | 組 | 番号 | アプリ | 技能 | 件数 | 正答 | 時間のある件数 | 対数時間の和 | 二乗和 | 誤答の型 | セッション数
  * 状態（未着手・練習中・到達）は、目録の基準で、直近の数週をまとめて判定する（state）。
+ *
+ * 日ごとの集計（ハブの facts_days_<年度>）：同じ形で、1列目が週の月曜ではなくその日の日付。直近 KEEP_DAYS 日だけ持つ。
+ *   今週の3件が「直近7日」と「その前の28日」などを曜日に関係なく比べるため（Alerts.gs）。週の集計はそのまま残す。
  */
 var LbFacts = (function () {
   var HEAD = ['week', 'lid', 'grade', 'cls', 'no', 'app', 'skill', 'n', 'ok', 'tn', 'sl', 'sl2', 'mis', 'sess'];
   var CURSOR_SHEET = 'facts_cursor', CURSOR_HEAD = ['app', 'sheet', 'row', 'updated'];
   var BATCH = 5000, BUDGET_MS = 240 * 1000;
   var DAY = 86400000;
+  var DAYS_PREFIX = 'facts_days_', KEEP_DAYS = 70;   // 伸びが止まった（4週＋4週＝56日）に足りる幅
 
   /* ---------- 純粋な計算 ---------- */
 
@@ -23,6 +27,18 @@ var LbFacts = (function () {
     var back = (d.getUTCDay() + 6) % 7;              // 月曜まで戻る日数
     var m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * DAY);
     return m.getUTCFullYear() + '-' + pad(m.getUTCMonth() + 1) + '-' + pad(m.getUTCDate());
+  }
+  /** その時刻の日付（日本時間）。'YYYY-MM-DD' */
+  function dayOf(ts) {
+    var ms = ts instanceof Date ? ts.getTime() : new Date(ts).getTime();
+    if (!isFinite(ms)) return '';
+    var d = new Date(ms + 9 * 3600000);
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  /** 日付 a から b までの日数（b − a） */
+  function daysBetween(a, b) {
+    var p = a.split('-'), q = b.split('-');
+    return Math.round((Date.UTC(+q[0], +q[1] - 1, +q[2]) - Date.UTC(+p[0], +p[1] - 1, +p[2])) / DAY);
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function addWeeks(week, k) {
@@ -42,9 +58,9 @@ var LbFacts = (function () {
   }
   function round(x) { return Math.round(x * 1e6) / 1e6; }
 
-  /** セッション（LbSession.fromRow の形）を集計に足す。acc は { キー: 行 } */
-  function addSession(acc, s) {
-    var week = weekOf(s.ts);
+  /** セッション（LbSession.fromRow の形）を集計に足す。acc は { キー: 行 }。byDay なら日ごと（1列目が日付） */
+  function addSession(acc, s, byDay) {
+    var week = byDay ? dayOf(s.ts) : weekOf(s.ts);
     if (!week || !s.lid) return acc;            // 学習者IDの無い行（おためしを書いた行）は集計しない
     for (var skill in (s.skills || {})) {
       var k = key(week, s.lid, s.app, skill);
@@ -75,7 +91,7 @@ var LbFacts = (function () {
     var acc = {};
     rows.forEach(function (r) {
       if (!r[0] || !r[1]) return;
-      var week = r[0] instanceof Date ? weekOf(r[0]) : String(r[0]);
+      var week = r[0] instanceof Date ? dayOf(r[0]) : String(r[0]);   // 文字の書式なので日付に化けない。化けていた時もその日のまま
       var mis = {}; try { mis = JSON.parse(String(r[12] || '{}')); } catch (e) {}
       acc[key(week, r[1], r[5], r[6])] = { week: week, lid: String(r[1]), grade: Number(r[2]) || 0, cls: String(r[3]), no: Number(r[4]) || 0,
         app: String(r[5]), skill: String(r[6]), n: +r[7] || 0, ok: +r[8] || 0, tn: +r[9] || 0, sl: +r[10] || 0, sl2: +r[11] || 0, mis: mis, sess: +r[13] || 0 };
@@ -133,13 +149,15 @@ var LbFacts = (function () {
   function ingest(hubSs, sources, opts) {
     opts = opts || {};
     var fy = opts.fy || Base.fyOf(new Date()), start = Date.now(), budget = opts.budgetMs || BUDGET_MS;
-    var cur = readCursor(hubSs), add = {}, read = 0, more = false, touched = {};
+    var cur = readCursor(hubSs), add = {}, addDay = {}, read = 0, more = false, touched = {};
+    var since = dayOf(new Date(start - KEEP_DAYS * DAY));
     var skipCtx = opts.excludeContexts || ['practice'];
     sources.forEach(function (src) {
       LbSession.sheetNames(src.ss, fy).forEach(function (name) {
         if (more) return;
-        var sh = src.ss.getSheetByName(name), last = sh.getLastRow(), ck = (src.key || src.app) + '|' + name;
-        var from = Math.max(2, (cur[ck] || 1) + 1);
+        var sh = src.ss.getSheetByName(name), last = sh.getLastRow(), ck = (src.key || src.app) + '|' + name, dk = 'days:' + ck;
+        // 日ごとの位置は別に覚える（日ごとの集計を足した時、それまでの行も読み直して直近 KEEP_DAYS 日分を作るため）
+        var wFrom = Math.max(2, (cur[ck] || 1) + 1), dFrom = Math.max(2, (cur[dk] || 1) + 1), from = Math.min(wFrom, dFrom);
         while (from <= last) {
           if (Date.now() - start > budget) { more = true; break; }
           var n = Math.min(BATCH, last - from + 1);
@@ -148,9 +166,11 @@ var LbFacts = (function () {
           var sk = sh.getRange(from, LbSession.COL.skills + 1, n, 1).getValues();
           for (var i = 0; i < n; i++) {
             var s = LbSession.fromRow(head[i].concat(['', sk[i][0], '']));
-            if (s.lid && skipCtx.indexOf(s.context) < 0) addSession(add, s);
+            if (!s.lid || skipCtx.indexOf(s.context) >= 0) continue;
+            if (from + i >= wFrom) addSession(add, s);
+            if (from + i >= dFrom && dayOf(s.ts) >= since) addSession(addDay, s, true);
           }
-          read += n; from += n; cur[ck] = from - 1; touched[ck] = true;
+          read += n; from += n; cur[ck] = Math.max(cur[ck] || 1, from - 1); cur[dk] = from - 1; touched[ck] = true;
         }
       });
     });
@@ -158,6 +178,7 @@ var LbFacts = (function () {
       var name = 'facts_' + fy, sh = hubSs.getSheetByName(name) || hubSs.insertSheet(name);
       var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
       writeFacts(sh, merge(old, add));
+      writeDays(hubSs, fy, addDay);
       writeCursor(hubSs, cur);
     }
     return { read: read, more: more };
@@ -169,8 +190,10 @@ var LbFacts = (function () {
     var fy = opts.fy || Base.fyOf(new Date());
     var sh = hubSs.getSheetByName('facts_' + fy);
     if (sh) sh.clearContents();
+    var dsh = hubSs.getSheetByName(DAYS_PREFIX + fy);
+    if (dsh) dsh.clearContents();
     var cur = readCursor(hubSs);
-    sources.forEach(function (src) { LbSession.sheetNames(src.ss, fy).forEach(function (n) { delete cur[(src.key || src.app) + '|' + n]; }); });
+    sources.forEach(function (src) { LbSession.sheetNames(src.ss, fy).forEach(function (n) { var ck = (src.key || src.app) + '|' + n; delete cur[ck]; delete cur['days:' + ck]; }); });
     writeCursor(hubSs, cur, true);
     return ingest(hubSs, sources, opts);
   }
@@ -180,12 +203,17 @@ var LbFacts = (function () {
    * 過去の記録（アプリの log など、新しい形の記録が無い頃の分）の取り込みに使う。練習（practice）は足さない
    */
   function mergeSessions(hubSs, fy, sessions) {
-    var add = {};
-    (sessions || []).forEach(function (s) { if (s.lid && s.context !== 'practice' && Base.fyOf(s.ts) === fy) addSession(add, s); });
+    var add = {}, addDay = {}, since = dayOf(new Date(Date.now() - KEEP_DAYS * DAY));
+    (sessions || []).forEach(function (s) {
+      if (!s.lid || s.context === 'practice' || Base.fyOf(s.ts) !== fy) return;
+      addSession(add, s);
+      if (dayOf(s.ts) >= since) addSession(addDay, s, true);
+    });
     if (!Object.keys(add).length) return 0;
     var name = 'facts_' + fy, sh = hubSs.getSheetByName(name) || hubSs.insertSheet(name);
     var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
     writeFacts(sh, merge(old, add));
+    writeDays(hubSs, fy, addDay);
     return Object.keys(add).length;
   }
   /** 読んだ位置の表に「済み」の印を置く・見る（過去の記録を1回だけ取り込むため） */
@@ -212,6 +240,32 @@ var LbFacts = (function () {
     return out;
   }
 
+  /**
+   * 日ごとの集計を読む。今週の3件が使う。年度の替わり目（4月）でも直近 KEEP_DAYS 日が切れないよう、前の年度の分も合わせる。
+   * today：'YYYY-MM-DD'（省略時は今日）。返す：{ キー: 行 }（行の week は日付）
+   */
+  function readDays(hubSs, fy, today) {
+    var since = addDays(today || dayOf(new Date()), -KEEP_DAYS), out = {};
+    [fy - 1, fy].forEach(function (y) {
+      var sh = hubSs.getSheetByName(DAYS_PREFIX + y);
+      if (!sh || sh.getLastRow() < 2) return;
+      var acc = fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues());
+      for (var k in acc) if (acc[k].week >= since) out[k] = acc[k];   // 1日は1つの年度にしか入らないので重ならない
+    });
+    return out;
+  }
+  function addDays(day, k) { var p = day.split('-'), m = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + k * DAY); return m.getUTCFullYear() + '-' + pad(m.getUTCMonth() + 1) + '-' + pad(m.getUTCDate()); }
+  /** 日ごとの集計に足して書く。直近 KEEP_DAYS 日より古い行は消す */
+  function writeDays(hubSs, fy, add) {
+    var name = DAYS_PREFIX + fy, sh = hubSs.getSheetByName(name);
+    if (!sh && !Object.keys(add).length) return;
+    sh = sh || hubSs.insertSheet(name);
+    var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
+    var all = merge(old, add), since = dayOf(new Date(Date.now() - KEEP_DAYS * DAY)), keep = {};
+    for (var k in all) if (all[k].week >= since) keep[k] = all[k];
+    writeFacts(sh, keep);
+  }
+
   function writeFacts(sh, acc) {
     var rows = toRows(acc);
     sh.clearContents();
@@ -236,5 +290,6 @@ var LbFacts = (function () {
 
   return { HEAD: HEAD, weekOf: weekOf, addWeeks: addWeeks, addSession: addSession, merge: merge, toRows: toRows, fromRows: fromRows,
     combine: combine, stats: stats, recent: recent, state: state, ingest: ingest, rebuild: rebuild, read: read,
+    dayOf: dayOf, daysBetween: daysBetween, addDays: addDays, readDays: readDays, KEEP_DAYS: KEEP_DAYS,
     mergeSessions: mergeSessions, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();
