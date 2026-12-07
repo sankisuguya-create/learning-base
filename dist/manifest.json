@@ -1,29 +1,29 @@
 {
- "server": "c26152a69fc545c0e05edf27a560a11d36a20502cfaecca9c6e279464445b6bb",
+ "server": "a7f04d80540f455ff36173517d86e00fabdd699993485b07b6105f397775e7e9",
  "html": "7c88cd58c817f1ef8ea83e76b25e7edab439a079744cdfba4a16c5b295cafb75",
- "serverChars": 590019,
+ "serverChars": 590198,
  "htmlChars": 1059459,
  "files": {
   "app-kanzi.js": "2cea740be25632111a0eb2b3cd92c65bdfdac4ae33a9daed5f3b68a0fa3b2ab9",
   "app-taiiku.js": "2de1ddd85958628f257c3cb7aaf445c9f210f5b3e98dde3579e24dd2cdf7f312",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
-  "core.js": "85dca4882877119ae4c5bd310df9254a4692f4ca7fdd91fff539379361f78146",
+  "core.js": "53f1bbe2d4eb4bc420e2be1ee7f9c9bf493cc10a8fd0cfe9577a95e9d1483cad",
   "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
   "html-taiiku.json": "cb5b22f1ddd896ab03464c274d4c2260e148595137e49ab2dd07a906793efb00",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
   "html.json": "7c88cd58c817f1ef8ea83e76b25e7edab439a079744cdfba4a16c5b295cafb75",
-  "server.js": "c26152a69fc545c0e05edf27a560a11d36a20502cfaecca9c6e279464445b6bb"
+  "server.js": "a7f04d80540f455ff36173517d86e00fabdd699993485b07b6105f397775e7e9"
  },
  "chars": {
   "app-kanzi.js": 91841,
   "app-taiiku.js": 3367,
   "app-tamath.js": 322501,
-  "core.js": 172513,
+  "core.js": 172692,
   "html-kanzi.json": 68561,
   "html-taiiku.json": 459139,
   "html-tamath.json": 531761,
   "html.json": 1059459,
-  "server.js": 590019
+  "server.js": 590198
  },
  "apps": {
   "tamath": {
