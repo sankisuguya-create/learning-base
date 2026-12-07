@@ -267,6 +267,29 @@
    "app": "kanzi"
   },
   {
+   "id": "rhythm-ondoku",
+   "subject": "kokugo",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "音読",
+   "title": "リズムで音読",
+   "ruby": "リズムでおんどく",
+   "kind": "page",
+   "src": {
+    "repo": "sankisuguya-create/kanzi",
+    "path": "rhythm/index.html",
+    "ver": "748de32d9bb09dfe1672819cb4d795e38ee76b00"
+   },
+   "order": 20,
+   "defaultOn": false
+  },
+  {
    "id": "toi-board",
    "subject": "sogo",
    "grades": [

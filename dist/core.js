@@ -2453,8 +2453,10 @@ var LbExport = (function () {
  * { version: 1, pages: [
  *   { id: 'tamath-kuku', subject: 'sansu', grades: [3], unit: 'かけ算', title: '九九 タイムアタック', ruby: 'くく タイムアタック',
  *     kind: 'app', app: 'tamath', params: { unit: 'kuku' }, order: 10, defaultOn: true },
- *   { id: 'sakubun-1', subject: 'kokugo', grades: [3, 4], unit: '作文', title: '…', kind: 'page',
- *     src: { repo: 'sankisuguya-create/worksheet-platform', path: 'pages/sakubun-1.js', ver: '<コミット>' } },
+ *   { id: 'rhythm-ondoku', subject: 'kokugo', grades: [1, 2, 3, 4, 5, 6], unit: '音読', title: 'リズムで音読', kind: 'page', defaultOn: false,
+ *     src: { repo: 'sankisuguya-create/kanzi', path: 'rhythm/index.html', ver: '<コミット>' } },
+ *     … 1ファイルで完結した HTML（…/exec?doc=<id>）。端末が jsDelivr から版で固定して読み、学習BASE の枠をそのページに置き換える（Platform.gs の docPage）。
+ *       開けるのは利用者（sankisuguya-create）のリポジトリの .html だけ。記録・名簿には触れない
  *   { id: 'toi-board', subject: 'sogo', grades: [3], title: 'といボード', kind: 'link', linkId: 'toi-board' }
  *     … 別の GAS で動くもの。開く先の URL は公開の目録に書かず、学習BASE のデータの pages シート（キー＝linkId）の URL を使う
  * ] }
@@ -3055,7 +3057,7 @@ var LbHome = (function () {
    * 画面の失敗を数える。loadfail：画面のファイルが読めない／bootfail：ホームの情報が取れない／catfail：目録が取れない／
    * jserror：画面の JavaScript の失敗（detail にエラー文。メール・ID・長い数は伏せて記録）
    */
-  var REPORT = { loadfail: 1, bootfail: 1, catfail: 1, jserror: 1 };
+  var REPORT = { loadfail: 1, bootfail: 1, catfail: 1, docfail: 1, jserror: 1 };
   function report(kind, detail) {
     if (!REPORT[kind]) return false;
     var role = '-';
@@ -3122,7 +3124,7 @@ var LbHome = (function () {
  *   …/exec                        学習BASE のホーム（web/home.js）
  *   …/exec?app=tamath&unit=kuku   算数タイムアタック（アプリの doGet に渡す）
  *   …/exec?unit=kuku              同上（今までの算数TA の URL との互換）
- *   …/exec?doc=<id>               教材・授業ページ（準備中）。page= はアプリが使う（算数TA の教師画面 page=teacher）ので使わない
+ *   …/exec?doc=<id>               教材・授業ページ（目録の kind: page）。page= はアプリが使う（算数TA の教師画面 page=teacher）ので使わない
  *   &as=<学習者ID>                教師が児童の代わりに取り組む（アプリの対応は段階C）
  *
  * アプリ（LB_MODULES）は、各アプリのサーバー側のコードを関数の中に包んだもの（tools/bundle.cjs が作る）。
@@ -3164,7 +3166,7 @@ var LbPlatform = (function () {
     var app = p.app || (p.unit ? 'tamath' : '');
     var mv = LbMove.moved();
     if (mv) return movedPage(mv);
-    if (p.doc && !app) return message('このページは じゅんび中です');
+    if (p.doc && !app) return docPage(p.doc);
     if (app) {
       var t0 = Date.now(), m = appMod(app), t1 = Date.now();
       if (!m) return message('アプリが見つかりません: ' + app);
@@ -3357,6 +3359,31 @@ var LbPlatform = (function () {
       '<script src="' + base + 'home.js" onerror="lbLoadFail()"><\/script></body></html>';
     return withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
   }
+  /**
+   * 教材・授業ページ（目録の kind: page）。1ファイルで完結した HTML（外部と通信しない道具など）を、目録に書いた版で開く。
+   * GAS は外部と通信しない（UrlFetchApp に頼らない）。端末のブラウザが目録とページを jsDelivr から読み、この枠の中身をそのページに置き換える。
+   * 開けるのは利用者の公開リポジトリの .html だけ（目録は PR で直すので、ここでは形だけを確かめる）。記録・名簿には触れない
+   */
+  function docPage(id) {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(id))) return message('このページは ありません');
+    var cat = '';
+    try { cat = LbHome.pagesUrl(); } catch (e) { return message('いまは ひらけません（目録の版が決まりません）'); }
+    var html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"></head><body style="margin:0;background:#FBF9F4">' +
+      '<div id="lbdoc" lang="ja" style="font-family:\'BIZ UDPGothic\',\'Noto Sans CJK JP\',sans-serif;font-size:20px;padding:24px">よみこみ中…</div>' +
+      '<script>(' + DOC_LOADER + ')(' + safeJson(cat) + ',' + safeJson(String(id)) + ');<\/script></body></html>';
+    return withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
+  }
+  /** 教材ページの枠で動く（ブラウザ）。目録 → ページの src → jsDelivr（版で固定）→ この文書をそのページに置き換える */
+  var DOC_LOADER = 'function(cat,id){' +
+    'function fail(t){var d=document.getElementById("lbdoc");if(d)d.textContent=t;try{google.script.run.lbCall("home","report",["docfail"]);}catch(e){}}' +
+    'function get(u,j){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return j?r.json():r.text();});}' +
+    'get(cat,1).then(function(c){' +
+      'var p=(c.pages||[]).filter(function(x){return x.id===id&&x.kind==="page";})[0],s=p&&p.src||{};' +
+      'if(!p)throw new Error("none");' +
+      'if(!/^sankisuguya-create\\/[\\w.-]+$/.test(s.repo||"")||!/^[\\w-]+(\\/[\\w-]+)*\\.html$/.test(s.path||"")||!/^[0-9a-f]{7,40}$|^v[\\w.-]+$/.test(String(s.ver||"")))throw new Error("src");' +
+      'return get("https://cdn.jsdelivr.net/gh/"+s.repo+"@"+s.ver+"/"+s.path);' +
+    '}).then(function(h){document.open();document.write(h);document.close();})' +
+    '.catch(function(e){fail(e&&e.message==="none"?"このページは ありません":"いま ひらけません。すこし まってから、ページを ひらきなおしてね。");});}';
   /** <script> の中に置く JSON（名前などに </script> や行区切りの文字があっても、そこで終わらないように） */
   function safeJson(o) { return JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
   /** 画面の Platform 層（本番）：google.script.run.lbCall を Promise にする */

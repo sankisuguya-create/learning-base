@@ -14,8 +14,10 @@
  * { version: 1, pages: [
  *   { id: 'tamath-kuku', subject: 'sansu', grades: [3], unit: 'かけ算', title: '九九 タイムアタック', ruby: 'くく タイムアタック',
  *     kind: 'app', app: 'tamath', params: { unit: 'kuku' }, order: 10, defaultOn: true },
- *   { id: 'sakubun-1', subject: 'kokugo', grades: [3, 4], unit: '作文', title: '…', kind: 'page',
- *     src: { repo: 'sankisuguya-create/worksheet-platform', path: 'pages/sakubun-1.js', ver: '<コミット>' } },
+ *   { id: 'rhythm-ondoku', subject: 'kokugo', grades: [1, 2, 3, 4, 5, 6], unit: '音読', title: 'リズムで音読', kind: 'page', defaultOn: false,
+ *     src: { repo: 'sankisuguya-create/kanzi', path: 'rhythm/index.html', ver: '<コミット>' } },
+ *     … 1ファイルで完結した HTML（…/exec?doc=<id>）。端末が jsDelivr から版で固定して読み、学習BASE の枠をそのページに置き換える（Platform.gs の docPage）。
+ *       開けるのは利用者（sankisuguya-create）のリポジトリの .html だけ。記録・名簿には触れない
  *   { id: 'toi-board', subject: 'sogo', grades: [3], title: 'といボード', kind: 'link', linkId: 'toi-board' }
  *     … 別の GAS で動くもの。開く先の URL は公開の目録に書かず、学習BASE のデータの pages シート（キー＝linkId）の URL を使う
  * ] }

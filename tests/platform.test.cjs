@@ -6,7 +6,7 @@ const LOADER = fs.readFileSync(path.join(R, 'gas', 'Loader.gs'), 'utf8');
 const DIST = f => fs.readFileSync(path.join(R, 'dist', f), 'utf8');
 const MANIFEST = JSON.parse(DIST('manifest.json'));
 const VER = 'abc1234def5678';
-let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+let n = 0; const t = (name, fn) => { const r = fn(); n++; if (r && r.then) r.then(() => console.log('ok', name), (e) => { console.error(name, e); process.exit(1); }); else console.log('ok', name); };   // 非同期の検査は Promise を返す
 
 /** 1つの「学校」：一時保存・プロパティ・ハブ・jsDelivr は実行をまたいで残る */
 function school(opts = {}) {
@@ -137,12 +137,38 @@ t('算数TA：?app=tamath は単元の一覧（リンクに app=tamath）。?uni
   assert.ok(!jsd(S).some(u => u.endsWith('html-tamath.json')), '単元の一覧では画面のファイルを読まない');
   assert.match(run(S).doGet({ parameter: { unit: 'zzz' } }).html, /app=tamath&unit=/, '知らない単元は一覧へ');
   assert.match(run(S).doGet({ parameter: { app: 'nope' } }).html, /アプリが見つかりません/);
-  assert.match(run(S).doGet({ parameter: { doc: 'x' } }).html, /じゅんび中/, '教材ページは doc=');
+  assert.match(run(S).doGet({ parameter: { doc: 'x' } }).html, /catalog\/pages\.json/, '教材ページは doc=（枠が目録を読む）');
   // 単元の画面（児童・教師）：テンプレートを評価でき、画面の呼び出しを apiCall につなぐ差し替えが入っている
   const kid = run(S).doGet({ parameter: { app: 'tamath', unit: 'kuku', full: '1' } }).html;
   assert.match(kid, /var APP_ID = "kuku";/);
   assert.match(kid, /r\.apiCall\(KEY/, '差し替えが無い（画面からサーバーを呼べない）');
   assert.match(run(S).doGet({ parameter: { app: 'tamath', unit: 'kuku', page: 'teacher' } }).html, /r\.apiCall\(KEY/);
+});
+t('教材ページ（doc=）：枠が目録から src を探し、版で固定した jsDelivr の .html でこの文書を置き換える。利用者のリポジトリの .html 以外は開かない', () => {
+  const S = school();
+  assert.match(run(S).doGet({ parameter: { doc: '../x' } }).html, /ありません/, 'id の形が違えば枠を出さない');
+  const html = run(S).doGet({ parameter: { doc: 'rhythm-ondoku' } }).html;
+  assert.ok(!S.fetches.some(u => /kanzi|catalog/.test(u)), 'GAS は目録もページも取りに行かない（端末が読む）');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const cat = (src) => ({ pages: [{ id: 'rhythm-ondoku', kind: 'page', src }, { id: 'kanzi', kind: 'app' }] });
+  const open = async (catalog, id = 'rhythm-ondoku') => {
+    const got = [], doc = { written: '', msg: '', open() { this.written = ''; }, write(h) { this.written += h; }, close() {}, getElementById: () => ({ set textContent(t) { doc.msg = t; } }) };
+    const fetch = async (u) => { got.push(u); if (u.endsWith('/catalog/pages.json')) return { ok: true, json: async () => catalog }; if (u.startsWith('https://cdn.jsdelivr.net/gh/sankisuguya-create/kanzi@')) return { ok: true, text: async () => '<!doctype html><title>リズムで音読</title>' }; return { ok: false, status: 404 }; };
+    vm.runInNewContext(script.replace('"rhythm-ondoku"', JSON.stringify(id)), { fetch, document: doc, google: { script: { run: { lbCall() {} } } } });
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    return { got, doc };
+  };
+  return (async () => {
+    const ok = await open(cat({ repo: 'sankisuguya-create/kanzi', path: 'rhythm/index.html', ver: 'e0457a8' }));
+    assert.deepStrictEqual(ok.got.slice(1), ['https://cdn.jsdelivr.net/gh/sankisuguya-create/kanzi@e0457a8/rhythm/index.html']);
+    assert.match(ok.doc.written, /リズムで音読/, '文書がページに置き換わる');
+    for (const src of [{ repo: 'someone/kanzi', path: 'rhythm/index.html', ver: 'e0457a8' }, { repo: 'sankisuguya-create/kanzi', path: 'rhythm/app.js', ver: 'e0457a8' },
+      { repo: 'sankisuguya-create/kanzi', path: '../x.html', ver: 'e0457a8' }, { repo: 'sankisuguya-create/kanzi', path: 'rhythm/index.html', ver: 'main' }]) {
+      const ng = await open(cat(src));
+      assert.strictEqual(ng.got.length, 1, '開かない: ' + JSON.stringify(src)); assert.match(ng.doc.msg, /ひらけません/); assert.strictEqual(ng.doc.written, '');
+    }
+    assert.match((await open(cat({}), 'kanzi')).doc.msg, /ありません/, 'kind: page でないものは開かない');
+  })();
 });
 t('学習BASE の画面からの呼び出し：決めた関数だけ（児童はホームの情報を受け取れる）', () => {
   const S = school();
