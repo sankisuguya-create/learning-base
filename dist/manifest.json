@@ -1,29 +1,29 @@
 {
- "server": "a7f04d80540f455ff36173517d86e00fabdd699993485b07b6105f397775e7e9",
- "html": "7c88cd58c817f1ef8ea83e76b25e7edab439a079744cdfba4a16c5b295cafb75",
- "serverChars": 590198,
- "htmlChars": 1059459,
+ "server": "32e1d228ebfd5c31b0d58042dd28b5142568982e08f3b269de53c36d24449299",
+ "html": "f438a53c6c2a13fa7c82445be28cf69e02284c8f2a1aaa480441dabaa3c07eb8",
+ "serverChars": 590227,
+ "htmlChars": 1098800,
  "files": {
   "app-kanzi.js": "2cea740be25632111a0eb2b3cd92c65bdfdac4ae33a9daed5f3b68a0fa3b2ab9",
-  "app-taiiku.js": "2de1ddd85958628f257c3cb7aaf445c9f210f5b3e98dde3579e24dd2cdf7f312",
+  "app-taiiku.js": "6c773287017d189b92b7171849ba20fb0037436c0aa7e6fe2cb711b3b89e9d84",
   "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
   "core.js": "53f1bbe2d4eb4bc420e2be1ee7f9c9bf493cc10a8fd0cfe9577a95e9d1483cad",
   "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
-  "html-taiiku.json": "cb5b22f1ddd896ab03464c274d4c2260e148595137e49ab2dd07a906793efb00",
+  "html-taiiku.json": "032f5fcd5e9c86e0860bf0f7cb40661c5c5ad324c04724502808f6da5f1e2791",
   "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "7c88cd58c817f1ef8ea83e76b25e7edab439a079744cdfba4a16c5b295cafb75",
-  "server.js": "a7f04d80540f455ff36173517d86e00fabdd699993485b07b6105f397775e7e9"
+  "html.json": "f438a53c6c2a13fa7c82445be28cf69e02284c8f2a1aaa480441dabaa3c07eb8",
+  "server.js": "32e1d228ebfd5c31b0d58042dd28b5142568982e08f3b269de53c36d24449299"
  },
  "chars": {
   "app-kanzi.js": 91841,
-  "app-taiiku.js": 3367,
+  "app-taiiku.js": 3396,
   "app-tamath.js": 322501,
   "core.js": 172692,
   "html-kanzi.json": 68561,
-  "html-taiiku.json": 459139,
+  "html-taiiku.json": 498480,
   "html-tamath.json": 531761,
-  "html.json": 1059459,
-  "server.js": 590198
+  "html.json": 1098800,
+  "server.js": 590227
  },
  "apps": {
   "tamath": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "2e639466e3f308d1a8171d740fa8936d3fbddf32"
+   "commit": "6303db95e86c89215aba3299be9ab02e94469105"
   }
  }
 }
