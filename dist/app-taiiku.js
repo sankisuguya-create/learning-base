@@ -1,8 +1,8 @@
 // dist/app-taiiku.js — 教科 taiiku のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ taiiku（sankisuguya-create/taiiku@2e63946） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@6303db9） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "2e639466e3f308d1a8171d740fa8936d3fbddf32";
+var LB_APP_COMMIT = "6303db95e86c89215aba3299be9ab02e94469105";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
@@ -21,7 +21,7 @@ var TAIIKU_PAGES = {
   cartwheel: { file: 'taiiku/cartwheel', title: '側方倒立回転の動き' },
   chestpass: { file: 'taiiku/chestpass', title: 'チェストパスの動き' },
   jumprope:  { file: 'taiiku/jumprope',  title: '縄跳びの動き',   techs: ['mae', 'kake', 'kick', 'kousa', 'aya', 'niju'] },
-  longrope:  { file: 'taiiku/longrope',  title: '大なわ 八の字とび' }
+  longrope:  { file: 'taiiku/longrope',  title: '大なわ 八の字とび', techs: ['jumper', 'turner'] }
 };
 
 function doGet(e) {
