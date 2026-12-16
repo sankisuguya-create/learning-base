@@ -208,6 +208,23 @@
    "terms": true
   },
   {
+   "id": "sansu-wakuwaku-prog",
+   "subject": "sansu",
+   "grades": [
+    3
+   ],
+   "unit": "わくわくプログラミング",
+   "title": "わくわくプログラミング",
+   "ruby": "わくわくプログラミング",
+   "kind": "page",
+   "src": {
+    "repo": "sankisuguya-create/sansu",
+    "path": "wakuwaku-prog/index.html",
+    "ver": "7867f18af837bc682ef591aa54471dfff6291965"
+   },
+   "order": 110
+  },
+  {
    "id": "tamath-volume",
    "subject": "sansu",
    "grades": [
