@@ -1,4 +1,5 @@
 # 教科（アプリ）のリポジトリの main が進んだら、学習BASE の取り込み版を上げる PR を自動で作る。
+# 目録の教材ページ（kind: page）も、元のリポジトリの main でそのファイルが変わったら版を上げる（tools/bump-pages.cjs。src に "follow": false と書いたページ・タグで固定したページは上げない）。
 # マージは人が押す（マージ＝「学校に出してよい」の承認、という決まりは変えない）。
 # 日本時間 8:17〜20:17 の2時間ごと（8・10・12・14・16・18・20時）に見る。cron は UTC。すぐ見たい時は Actions の「教科の版を上げる」→ Run workflow。
 # 検査が落ちた版では PR を作らない（この仕事が失敗として残り、GitHub からメールが来る）。
@@ -38,8 +39,21 @@ jobs:
             fs.writeFileSync("apps.lock.json", JSON.stringify(lock, null, 2) + "\n");
             fs.writeFileSync(process.env.GITHUB_OUTPUT, "changed=" + changed.join(" / ") + "\n", { flag: "a" });'
 
+      - name: 目録の教材ページの版を調べ、catalog/pages.json を書き換える
+        id: pages
+        run: node tools/bump-pages.cjs
+
+      - name: 変わったものをまとめる
+        id: all
+        env:
+          APPS: ${{ steps.bump.outputs.changed }}
+          PAGES: ${{ steps.pages.outputs.pages }}
+        run: |
+          node -e 'const a = [process.env.APPS, process.env.PAGES].filter(Boolean).join(" / ");
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "changed=" + a + "\n");'
+
       - name: 取り込む版で dist/ を作り直し、全部の検査
-        if: steps.bump.outputs.changed != ''
+        if: steps.all.outputs.changed != ''
         env:
           LB_APPS_DIR: apps-src
         run: |
@@ -57,18 +71,18 @@ jobs:
           npm test
 
       - name: PR を作る（同じブランチの PR があれば中身を入れ替える）
-        if: steps.bump.outputs.changed != ''
+        if: steps.all.outputs.changed != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          CHANGED: ${{ steps.bump.outputs.changed }}
+          CHANGED: ${{ steps.all.outputs.changed }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git checkout -B auto/update-apps
-          git add apps.lock.json dist web
+          git add apps.lock.json dist web catalog/pages.json
           git commit -m "教科の版を上げる：${CHANGED}"
           git push --force origin auto/update-apps
-          BODY="教科のリポジトリの main が進んだので、学習BASE の取り込み版を上げます（自動）。
+          BODY="教科のリポジトリの main が進んだので、学習BASE の取り込み版・教材ページの版を上げます（自動）。
 
           ${CHANGED}
 
