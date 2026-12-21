@@ -3114,10 +3114,10 @@ var LbHome = (function () {
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
 
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@f6408df） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@12bcff2） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "f6408dfe748d7faa307b569864df2d8299f53f85";
+var LB_APP_COMMIT = "12bcff26ef5be6ae105e72e6cec52e0406252057";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -3545,12 +3545,14 @@ function lbWriteForUnit_(unit, s, mail, isPractice, items) { useUnit_(unit); ret
  */
 function lbLegacySessions_(unit, before) {
   useUnit_(unit);
+  if (UNIT.isReview) return [];   // 学年まとめの単元は新しい形の記録から始まった。過去の記録は無い
   if (typeof Base === 'undefined' || !hubRoster_()) return [];
   var sh = ss_().getSheetByName(SHEETS.LOG);
   if (!sh || sh.getLastRow() < 2) return [];
   var lidOf = {};
   Base.roster().forEach(function (r) { if (r.lid) { if (r.mail) lidOf[r.mail] = r.lid; lidOf['lid:' + r.lid] = r.lid; } });
-  var cut = before ? new Date(before).getTime() : Infinity, out = [];
+  // 新しい形の最初の回は log にも書かれ、その時刻は少し早い（同じ送信の中で log が先）。1分の幅を引いて、同じ回を二重に数えない
+  var cut = before ? new Date(before).getTime() - 60000 : Infinity, out = [];
   sh.getRange(2, 1, sh.getLastRow() - 1, LOG_WIDTH_).getValues().forEach(function (r) {
     var ts = rowTime_(r[LOG_COL_.TS]);
     if (!ts || ts >= cut) return;

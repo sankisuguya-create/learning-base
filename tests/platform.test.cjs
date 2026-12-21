@@ -47,6 +47,10 @@ function run(S, user = 'owner@edu.nishi.or.jp', loader = LOADER) {
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, text) => Array.from(crypto.createHash('sha256').update(text, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),
       getUuid: () => crypto.randomUUID(),
+      base64EncodeWebSafe: x => Buffer.from(typeof x === 'string' ? x : x.map(b => b & 255)).toString('base64url'),
+      base64DecodeWebSafe: x => Array.from(Buffer.from(x, 'base64url')),
+      computeHmacSha256Signature: (t, k) => Array.from(crypto.createHmac('sha256', k).update(t, 'utf8').digest()),
+      newBlob: b => ({ getDataAsString: () => Buffer.from(b).toString('utf8') }),
       formatDate: (d, tz, f) => { const s = new Date(d.getTime() + 9 * 3600e3), p = x => String(x).padStart(2, '0');
         return f === 'yyyy' ? String(s.getUTCFullYear()) : f === 'M' ? String(s.getUTCMonth() + 1) : f === 'yyyy-MM-dd' ? `${s.getUTCFullYear()}-${p(s.getUTCMonth() + 1)}-${p(s.getUTCDate())}` : f === 'MMdd' ? p(s.getUTCMonth() + 1) + p(s.getUTCDate()) : ''; }
     },
@@ -284,6 +288,37 @@ t('新しい形の記録：送信で単元のスプレッドシートに1行（�
   assert.ok(S.hub.sheets.catalog.v.some(r => r[0] === 'tamath'));
 });
 
+t('3年生TA：目録から開ける。先生が既習を決めると出題され、記録は元の単元の技能で集計に入り、本だなに出る', () => {
+  const S = school();
+  S.hub.insertSheet('teachers').v.push(['メール', '学年', '組'], ['tan@edu.nishi.or.jp', 3, 1]);
+  const kid = '11111111@kyoiku.edu.nishi.or.jp';
+  const pg = JSON.parse(fs.readFileSync(path.join(R, 'catalog/pages.json'), 'utf8')).pages.find(p => p.id === 'tamath-review3');
+  assert.match(run(S, kid).doGet({ parameter: Object.assign({ app: pg.app, full: '1' }, pg.params) }).html, /var APP_ID = "review3";/);
+  const api = (mail, name, args) => { const c = run(S, mail); c.doGet({ parameter: {} }); return c.LbPlatform.appApi('tamath', 'review3', name, args || []); };
+  assert.strictEqual(api(kid, 'boot').reviewLearnedCount || 0, 0, '既定はすべて未習');
+  assert.strictEqual(api(kid, 'startSession', [1, false]).ok, false, '既習が無ければ始まらない');
+  const L = api('tan@edu.nishi.or.jp', 'listReviewLearned');
+  assert.ok(L.catalog.some(u => u.unitId === 'length') && L.classes.length > 0);
+  const u = L.catalog.find(x => x.unitId === 'length');
+  api('tan@edu.nishi.or.jp', 'saveReviewLearned', [L.classes.map(k => ({ cls: k.cls, learned: { ['length:' + u.modes[0].id]: true } }))]);
+  api('tan@edu.nishi.or.jp', 'saveClassConfig', [L.classes.map(k => ({ cls: k.cls, modes: { 1: true, 2: true } }))]);   // モードの公開も、ほかの単元と同じく先生が開ける
+  const b = api(kid, 'boot');
+  assert.ok(b.unit.isReview && b.unit.reviewReady && b.reviewLearnedCount > 0, 'ひらくと既習がある');
+  const s = api(kid, 'startSession', [1, false]);
+  assert.ok(s.ok, s.msg);
+  const items = []; for (let i = 0; i < 6; i++) items.push({ i, a: [['1']], ms: 1500 });
+  const r = api(kid, 'submitSession', [s.token, items]);
+  assert.ok(r.ok !== false, r.msg);
+  run(S).lbNightly();
+  const f = S.hub.sheets.facts_2026.v.slice(1);
+  assert.strictEqual(f.reduce((n, x) => n + Number(x[7]), 0), 6, '最初の1回を log と二重に数えない');
+  assert.ok(f.length && f.every(x => /^math\/length\//.test(x[6])), '技能は元の単元のキー');
+  S.cache = {};   // 本だなの成績は5分覚えている。切れた後に開いた時
+  const st = api(kid, 'boot').reviewStats;
+  assert.strictEqual(st.totalAnswers, 6);
+  assert.strictEqual(st.units.find(x => x.id === 'length').all, 6);
+});
+
 t('段階D：過去の log を1回だけ集計へ（新しい形の記録より前の分）→ 今週の3件 → 先生の画面 → 判断の記録 → 月曜のメール（名前なし）', () => {
   const S = school();
   const kuku = makeSS('kuku');
@@ -296,7 +331,7 @@ t('段階D：過去の log を1回だけ集計へ（新しい形の記録より�
   const log = kuku.insertSheet('log'); log.v.push(head);
   const day = k => new Date(Date.now() - k * 7 * 86400000);
   for (let k = 1; k <= 4; k++) log.v.push([day(k), mail, 3, '1', 5, '田中 はなこ', 3, 'm', 60, 10, 10, 'x7:7x1', '', 'x7:9:0:9:9000:0:62.2:430', '']);
-  log.v.push([day(0), mail, 3, '1', 5, '田中 はなこ', 3, 'm', 60, 10, 10, 'x7:a,x7:b,x7:c,x7:d,x7:e,x7:f', '', 'x7:6:0:6:6000:0:41.4:286', '']);
+  log.v.push([new Date(day(0) - 300000), mail, 3, '1', 5, '田中 はなこ', 3, 'm', 60, 10, 10, 'x7:a,x7:b,x7:c,x7:d,x7:e,x7:f', '', 'x7:6:0:6:6000:0:41.4:286', '']);
   // 新しい形の記録が始まった後の1回（log にも同じ回があるが、二重に数えない）
   run(S).lbStatus();
   c.LbPlatform.appApi('tamath', 'kuku', 'unitIdsForTest', []); c.LB_MODULES.tamath.writeForUnit('kuku', { mode: 3 }, mail, false, [{ i: 0, q: '7x8', t: 'x7', a: '56', tries: 1, hit: true, ok: true, skill: 'math/kuku/x7', first: 1000 }]);
