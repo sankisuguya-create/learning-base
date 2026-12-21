@@ -18,17 +18,18 @@ function makeSheet(name, rows) {
     getLastRow: () => v.length,
     getLastColumn: () => v.reduce((m, r) => Math.max(m, r.length), 0), getMaxColumns: () => 26, insertColumnsAfter: () => {},
     getRange: (r, c, nr = 1, nc = 1) => { const rg = (typeof r === 'string' ? {   // 'A:A'：1列目から探す（漢字の森の findRow_）
-      createTextFinder: t => ({ matchEntireCell: () => ({ findNext: () => { const i = v.findIndex(row => String(row[0]) === String(t)); return i >= 0 ? { getRow: () => i + 1 } : null; } }) })
+      createTextFinder: t => ({ matchEntireCell: () => ({ findNext: () => { const i = v.findIndex(row => String(row[0]) === String(t)); return i >= 0 ? { getRow: () => i + 1 } : null; } }) }), setNumberFormat: f => { if (f === '@') text[1] = true; return rg; }
     } : {
       getValues: () => { sh.reads++; return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((v[r - 1 + i] || [])[c - 1 + j] ?? ''))); },
-      setValues: vals => { vals.forEach((row, i) => { v[r - 1 + i] = v[r - 1 + i] || []; row.forEach((x, j) => { v[r - 1 + i][c - 1 + j] = convert(x, text[c + j]); }); }); },
-      setValue: x => { v[r - 1] = v[r - 1] || []; v[r - 1][c - 1] = convert(x, text[c]); },
+      setValues: vals => { vals.forEach((row, i) => { v[r - 1 + i] = v[r - 1 + i] || []; row.forEach((x, j) => { v[r - 1 + i][c - 1 + j] = convert(x, text[c + j]); }); }); return rg; },
+      setFontWeight: () => rg, setBackground: () => rg,
+      setValue: x => { v[r - 1] = v[r - 1] || []; v[r - 1][c - 1] = convert(x, text[c]); return rg; },
       setNumberFormat: f => { if (f === '@') for (let j = 0; j < nc; j++) text[c + j] = true; return rg; }
     }); return rg; },
     getMaxRows: () => 1000,
     getDataRange: () => ({ getValues: () => v.map(r => r.slice()), getFormulas: () => sh.formulas || v.map(r => r.map(() => '')) }),   // 数式は sh.formulas に置く（検査用）
     appendRow: row => { v.push(row.map((x, j) => convert(x, text[j + 1]))); },
-    clearContents: () => { v.length = 0; },
+    clearContents: () => { v.length = 0; }, clear: () => { v.length = 0; for (const k in text) delete text[k]; },
     setFrozenRows: () => {}
   };
   return sh;

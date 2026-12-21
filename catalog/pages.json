@@ -208,6 +208,23 @@
    "terms": true
   },
   {
+   "id": "tamath-review3",
+   "subject": "sansu",
+   "grades": [
+    3
+   ],
+   "unit": "3年生TA",
+   "title": "3年生TA",
+   "ruby": "3ねんせいTA",
+   "kind": "app",
+   "app": "tamath",
+   "params": {
+    "unit": "review3"
+   },
+   "order": 110,
+   "actAs": true
+  },
+  {
    "id": "tamath-volume",
    "subject": "sansu",
    "grades": [
