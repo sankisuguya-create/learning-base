@@ -301,6 +301,9 @@ t('3年生TA：目録から開ける。先生が既習を決めると出題さ�
   assert.ok(L.catalog.some(u => u.unitId === 'length') && L.classes.length > 0);
   const u = L.catalog.find(x => x.unitId === 'length');
   api('tan@edu.nishi.or.jp', 'saveReviewLearned', [L.classes.map(k => ({ cls: k.cls, learned: { ['length:' + u.modes[0].id]: true } }))]);
+  api('tan@edu.nishi.or.jp', 'saveReviewLearned', [[{ cls: '3-9', learned: { 'kuku:1': true } }]]);   // 別の担任が自分の学級だけ保存
+  assert.ok(api('tan@edu.nishi.or.jp', 'listReviewLearned').classes.find(k => k.cls === '3-1').learned['length:' + u.modes[0].id], 'ほかの学級の既習は残る');
+  assert.ok(L.classes.every(k => k.grade === 3), 'その学年の学級だけ');
   api('tan@edu.nishi.or.jp', 'saveClassConfig', [L.classes.map(k => ({ cls: k.cls, modes: { 1: true, 2: true } }))]);   // モードの公開も、ほかの単元と同じく先生が開ける
   const b = api(kid, 'boot');
   assert.ok(b.unit.isReview && b.unit.reviewReady && b.reviewLearnedCount > 0, 'ひらくと既習がある');
