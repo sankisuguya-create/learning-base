@@ -1,34 +1,34 @@
 {
- "server": "f46c83cbb6ec879b472e7ba241d93d73ad475b054c144a48322f20dc1d0a480b",
+ "server": "09cd7dfcf98c84601df5cbedf7d20575c64d7b0d92bdf73d0250169ca9bdbc7b",
  "html": "fb66500f960d8c09efd0d25e8c8acb69f7b087979e1412b1a87272d541413314",
- "serverChars": 608436,
+ "serverChars": 608441,
  "htmlChars": 1132050,
  "files": {
   "app-kanzi.js": "2cea740be25632111a0eb2b3cd92c65bdfdac4ae33a9daed5f3b68a0fa3b2ab9",
   "app-taiiku.js": "6c773287017d189b92b7171849ba20fb0037436c0aa7e6fe2cb711b3b89e9d84",
-  "app-tamath.js": "6699afb2705952f2b178e5b913851078e0f5b569831e2762814273dea6773373",
+  "app-tamath.js": "74de56e33409eb59bcb224380a5e9fc047b4da40c01805262070495f5a15237a",
   "core.js": "53f1bbe2d4eb4bc420e2be1ee7f9c9bf493cc10a8fd0cfe9577a95e9d1483cad",
   "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
   "html-taiiku.json": "032f5fcd5e9c86e0860bf0f7cb40661c5c5ad324c04724502808f6da5f1e2791",
   "html-tamath.json": "414cae3923cf6a4e1c8cbb4c261e8c0ecb1e3c56460b8996d4944684963b642d",
   "html.json": "fb66500f960d8c09efd0d25e8c8acb69f7b087979e1412b1a87272d541413314",
-  "server.js": "f46c83cbb6ec879b472e7ba241d93d73ad475b054c144a48322f20dc1d0a480b"
+  "server.js": "09cd7dfcf98c84601df5cbedf7d20575c64d7b0d92bdf73d0250169ca9bdbc7b"
  },
  "chars": {
   "app-kanzi.js": 91841,
   "app-taiiku.js": 3396,
-  "app-tamath.js": 340710,
+  "app-tamath.js": 340715,
   "core.js": 172692,
   "html-kanzi.json": 68561,
   "html-taiiku.json": 498480,
   "html-tamath.json": 565011,
   "html.json": 1132050,
-  "server.js": 608436
+  "server.js": 608441
  },
  "apps": {
   "tamath": {
    "repo": "sankisuguya-create/arithmetic-timeattack",
-   "commit": "55e389e6bb7f33397edea3b690b759998c0ba79b"
+   "commit": "8cfefd41fa0c74ca2c983e51eff4901d0530b92e"
   },
   "kanzi": {
    "repo": "sankisuguya-create/kanzi",
