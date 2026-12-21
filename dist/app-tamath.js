@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@12bcff2） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@55e389e） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "12bcff26ef5be6ae105e72e6cec52e0406252057";
+var LB_APP_COMMIT = "55e389e6bb7f33397edea3b690b759998c0ba79b";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -4687,7 +4687,7 @@ function listReviewLearned() {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
   if (!UNIT.isReview) return { ok: false, msg: '3年生TAではない単元です' };
   var over = learnedConfig_(true);
-  var classes = listClassesCore_(classConfig_(true)).map(function (c) {
+  var classes = listClassesCore_(classConfig_(true)).filter(function (c) { return Number(c.grade) === Number(UNIT.grade); }).map(function (c) {
     return { cls: c.cls, grade: c.grade, room: c.room, n: c.n, learned: over[c.cls] || {} };
   });
   return { ok: true, classes: classes, catalog: reviewCatalogModes_(UNIT.grade) };
@@ -4697,12 +4697,20 @@ function listReviewLearned() {
 function saveReviewLearned(rows) {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
   if (!UNIT.isReview) throw new Error('3年生TAではない単元です');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return saveReviewLearnedCore_(rows || []); } finally { lock.releaseLock(); }
+}
+/** 送られた学級だけを書き換え、ほかの学級の設定は残す */
+function saveReviewLearnedCore_(rows) {
+  var all = learnedConfig_(true);
+  rows.forEach(function (r) { all[String(r.cls)] = r.learned || {}; });
   var sh = ss_().getSheetByName(SHEETS.LEARNED) || ss_().insertSheet(SHEETS.LEARNED);
   sh.clear();
   var out = [['クラス', 'learned']];
-  (rows || []).forEach(function (r) {
-    var keys = Object.keys(r.learned || {}).filter(function (k) { return r.learned[k] && k.indexOf(':') > 0; }).sort();
-    out.push([String(r.cls), keys.join(',')]);
+  Object.keys(all).sort().forEach(function (ck) {
+    var keys = Object.keys(all[ck]).filter(function (k) { return all[ck][k] && k.indexOf(':') > 0; }).sort();
+    out.push([ck, keys.join(',')]);
   });
   sh.getRange(1, 1, out.length, 1).setNumberFormat('@');
   sh.getRange(1, 1, out.length, 2).setValues(out);
@@ -4718,7 +4726,7 @@ function saveReviewLearned(rows) {
     if (want !== got) bad.push(String(r.cls));
   });
   if (bad.length) throw new Error('既習設定を保存できていません（' + bad.join('・') + '）');
-  return { ok: true, msg: '既習設定を保存しました（' + (out.length - 1) + ' クラス）' };
+  return { ok: true, msg: '既習設定を保存しました（' + rows.map(function (r) { return r.cls; }).join('・') + '）' };
 }
 
 /**
