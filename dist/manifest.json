@@ -1,34 +1,34 @@
 {
- "server": "32e1d228ebfd5c31b0d58042dd28b5142568982e08f3b269de53c36d24449299",
- "html": "f438a53c6c2a13fa7c82445be28cf69e02284c8f2a1aaa480441dabaa3c07eb8",
- "serverChars": 590227,
- "htmlChars": 1098800,
+ "server": "46cc5b1f180c4b9d7d767286c8583923a4221160b445fd9f5222a7b6948c966a",
+ "html": "3fdec36f8c9fdd3650b626d3da829c8debdd62aa12a01c0c03ce4ef1d3ec6323",
+ "serverChars": 607861,
+ "htmlChars": 1129318,
  "files": {
   "app-kanzi.js": "2cea740be25632111a0eb2b3cd92c65bdfdac4ae33a9daed5f3b68a0fa3b2ab9",
   "app-taiiku.js": "6c773287017d189b92b7171849ba20fb0037436c0aa7e6fe2cb711b3b89e9d84",
-  "app-tamath.js": "da5a5bf3a8618df74d9caeef5b52efadf21c4718d2eb6f8b12367e737b6e30bb",
+  "app-tamath.js": "40014bd8b19f6af3c5f65cb9b84884a32ce41d75b74cac9beda65ade7610270c",
   "core.js": "53f1bbe2d4eb4bc420e2be1ee7f9c9bf493cc10a8fd0cfe9577a95e9d1483cad",
   "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
   "html-taiiku.json": "032f5fcd5e9c86e0860bf0f7cb40661c5c5ad324c04724502808f6da5f1e2791",
-  "html-tamath.json": "3d18d185cf45c5fed890f3b3c69ce60cd8bfce28ee412dcbde69b8504b818648",
-  "html.json": "f438a53c6c2a13fa7c82445be28cf69e02284c8f2a1aaa480441dabaa3c07eb8",
-  "server.js": "32e1d228ebfd5c31b0d58042dd28b5142568982e08f3b269de53c36d24449299"
+  "html-tamath.json": "487bb802d1c8f6bfe45f9119d80b05baae0896073b49e256f6754031c078ddb9",
+  "html.json": "3fdec36f8c9fdd3650b626d3da829c8debdd62aa12a01c0c03ce4ef1d3ec6323",
+  "server.js": "46cc5b1f180c4b9d7d767286c8583923a4221160b445fd9f5222a7b6948c966a"
  },
  "chars": {
   "app-kanzi.js": 91841,
   "app-taiiku.js": 3396,
-  "app-tamath.js": 322501,
+  "app-tamath.js": 340135,
   "core.js": 172692,
   "html-kanzi.json": 68561,
   "html-taiiku.json": 498480,
-  "html-tamath.json": 531761,
-  "html.json": 1098800,
-  "server.js": 590227
+  "html-tamath.json": 562279,
+  "html.json": 1129318,
+  "server.js": 607861
  },
  "apps": {
   "tamath": {
    "repo": "sankisuguya-create/arithmetic-timeattack",
-   "commit": "37e5b4fc42c8ab5e1f094455806fb8e32a2e3516"
+   "commit": "f6408dfe748d7faa307b569864df2d8299f53f85"
   },
   "kanzi": {
    "repo": "sankisuguya-create/kanzi",
