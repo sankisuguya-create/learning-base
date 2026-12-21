@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@37e5b4f） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@f6408df） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "37e5b4fc42c8ab5e1f094455806fb8e32a2e3516";
+var LB_APP_COMMIT = "f6408dfe748d7faa307b569864df2d8299f53f85";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -20,7 +20,8 @@ var SHEETS = {
   LOG: 'log', DAILY: 'daily', SUMMARY: 'summary',
   WCHILD: 'weak_child', WCLASS: 'weak_class',
   COOP: 'coop', COOPLOG: 'coop_log', COOPSAVE: 'coop_save',
-  MISTAKES: 'mistakes', USED: 'used'
+  MISTAKES: 'mistakes', USED: 'used',
+  LEARNED: 'review_learned'
 };
 
 /**
@@ -401,7 +402,10 @@ function lbSkill_(t) { return 'math/' + UNIT.id + '/' + t; }
  */
 function lbItem_(it, qq, hist, hit, firstTry) {
   var last = hist.length ? hist[hist.length - 1] : null, tk = Number(it.tk) || 0;
-  var o = { i: Number(it.i), q: String(qq.tag), t: String(qq.t), a: last ? last.join('/') : '', tries: hist.length, hit: !!hit, ok: !!firstTry, skill: lbSkill_(qq.t) };
+  var meta = qq.meta || null;
+  var skill = (meta && meta.srcUnit && meta.origT) ? ('math/' + meta.srcUnit + '/' + meta.origT) : lbSkill_(qq.t);
+  var t = (meta && meta.origT) ? String(meta.origT) : String(qq.t);
+  var o = { i: Number(it.i), q: String(qq.tag), t: t, a: last ? last.join('/') : '', tries: hist.length, hit: !!hit, ok: !!firstTry, skill: skill };
   if (firstTry && tk > 0) o.first = tk;
   return o;
 }
@@ -465,6 +469,7 @@ function tamathCatalog_() {
   var skills = [];
   unitIds_().forEach(function (id) {
     var u = UNIT_DEFS[id], types = u.types || {};
+    if (u.isReview) return;
     Object.keys(types).forEach(function (t) {
       var sk = { key: 'math/' + id + '/' + t, label: (u.title ? String(u.title).replace(/\s*タイムアタック.*$/, '') + '：' : '') + String(types[t]), grade: Number(u.grade) || 0 };
       if (u.mastery) sk.mastery = u.mastery;
@@ -1077,7 +1082,7 @@ function genQueue_(seed, mode, n) {
  * 添字・キーを変えるときは両側を同じこの表で揃えること
  * （配列の並び自体は送信中データとの互換なので変えない）。
  */
-var QI_ = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9 };
+var QI_ = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, META:10 };
 
 /**
  * 送信用に切り詰める（配列の並びは QI_）。
@@ -1099,6 +1104,7 @@ function packQueue_(q) {
     it[QI_.VEIL] = (x.veil == null ? null : x.veil);
     it[QI_.FIG] = x.fig || null;
     it[QI_.COL] = x.col ? 1 : 0;
+    it[QI_.META] = x.meta || null;
     return it;
   });
 }
@@ -1186,6 +1192,12 @@ function boot() {
 
   // 教師が児童画面から教師画面へ移れるようにする。
   // 児童のアカウントではこの2つが入らないので、リンク自体が描かれない
+  if (UNIT.isReview) {
+    base.unit.isReview = true;
+    base.unit.totalFloor = !!UNIT.totalFloor;
+    // 同じ学年の単元がこのプロジェクトに無い（単元ごとに配った）時は出題しない。まとめた版でだけ動く
+    base.unit.reviewReady = reviewUnits_(UNIT.grade).length > 0;
+  }
   base.teacher = isTeacher_(mail);
   if (base.teacher) base.teacherUrl = teacherUrl_();
 
@@ -1218,6 +1230,17 @@ function boot() {
   base.coop = coopForChild_(c);   // 協力モード中なら自分の色（なければ active:false）
   // 先生が「★ おすすめを見せる」を選んだ指示の型だけ（見せない指示は画面に渡さない。出題だけが変わる）
   base.reco = lbDirectives_(mail).filter(function (d) { return d.show; }).map(function (d) { return d.t; });
+  if (UNIT.isReview) {
+    var rvLearned = learnedFor_(c.grade, c.cls);
+    var rvStats = reviewFactsCached_(c, mail, rvLearned);
+    base.reviewStats = rvStats;
+    base.reviewLearnedCount = Object.keys(rvLearned).length;
+    if (UNIT.totalFloor && rvStats && rvStats.hasFacts && rvStats.totalAnswers >= 0) {
+      base.floor = base.floor || { min: 0, pace: {}, tcm: {}, gw: {} };
+      base.floor.min = Math.round((rvStats.totalAnswers / FLOOR_REF_PER_MIN_) * 100) / 100;
+      base.floor.totalAnswers = rvStats.totalAnswers;
+    }
+  }
   return base;
 }
 
@@ -1251,7 +1274,20 @@ function nextPracticeItem(mode, type) {
                          seqOffFor_(c.grade, c.cls), triesForGate_(mail), nGateFor_(c, mail))) return { ok: false };
 
   var rand = rng_(Math.floor(Math.random() * 2147483647));
-  var it = UNIT.gen(rand, mode);
+  var it;
+  if (UNIT.isReview) {
+    // 出題範囲は児童×モードでキャッシュし、1問ごとにシートを読まない
+    it = reviewGenFromCtx_(rand, mode, reviewPracticeCtx_(c, mail, mode));
+    if (!it) return { ok: false };
+    // 学習BASEの型指示・型しぼりは3年生TAの型に当たらないので使わない。むせいげんは記録しない（ほかの単元と同じ）
+    return {
+      ok: true, q: it.q, f: it.f, ans: it.f.map(function (k) { return it.ans[k]; }),
+      ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
+      rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
+      fig: it.fig || null, col: it.col ? 1 : 0, meta: it.meta || null
+    };
+  }
+  it = UNIT.gen(rand, mode);
 
   // 学習BASE の指示：「ぜんぶ」（型を選ばない練習）で、指示された型を半分の確率で出す（本番の出題は変えない）。
   // 型の当たり待ちは下の棄却法をそのまま使う。このモードに無い型は使わない
@@ -1276,7 +1312,8 @@ function nextPracticeItem(mode, type) {
     ans: it.f.map(function (k) { return it.ans[k]; }),
     ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
     rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
-    fig: it.fig || null, col: it.col ? 1 : 0
+    fig: it.fig || null, col: it.col ? 1 : 0,
+    meta: it.meta || null
   };
 }
 
@@ -1292,7 +1329,9 @@ function startSession(mode, practice) {
     return {
       ok: true, guest: true, token: '',
       limitSec: cfg.limit_sec, missLimit: cfg.miss_limit,
-      qs: packQueue_(genQueue_(Math.floor(Math.random() * 2147483647), mode, QN))
+      qs: packQueue_(UNIT.isReview
+        ? reviewQueueFromCtx_(Math.floor(Math.random() * 2147483647), mode, QN, buildReviewContext_(null, mail, mode))
+        : genQueue_(Math.floor(Math.random() * 2147483647), mode, QN))
     };
   }
 
@@ -1302,8 +1341,12 @@ function startSession(mode, practice) {
   }
 
   var seed = Math.floor(Math.random() * 2147483647);
+  var rvCtx = UNIT.isReview ? buildReviewContext_(c, mail, mode) : null;
+  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'もんだいが まだ ありません。' };
   var sess = { n: Utilities.getUuid(), seed: seed, mode: mode, mail: mail, t: Date.now(),
                lim: Number(cfg.limit_sec), p: !!practice };
+  // 出題範囲は token に入れる。採点は token だけで同じ問題列を作り直せる（途中で既習設定や成績が変わっても）
+  if (rvCtx) sess.rv = { g: rvCtx.grade, p: rvCtx.pairs, w: rvCtx.weak, u: rvCtx.upcoming };
   var token = makeToken_(sess);
   // キャッシュは「まだ記録していない」の速い印。消えていても token だけで採点できる
   cache_().put('sess_' + sess.n, '1', TTL.session);
@@ -1311,7 +1354,7 @@ function startSession(mode, practice) {
   return {
     ok: true, token: token,
     limitSec: cfg.limit_sec, missLimit: cfg.miss_limit,
-    qs: packQueue_(genQueue_(seed, mode, QN)),
+    qs: packQueue_(rvCtx ? reviewQueueFromCtx_(seed, mode, QN, rvCtx) : genQueue_(seed, mode, QN)),
     // 協力モード中なら自分の色を教える（なければ active:false）
     coop: coopForChild_(c, Number(cfg.limit_sec) || 60)
   };
@@ -1352,7 +1395,13 @@ function submitSession(token, items) {
     return { ok: false, code: 'bad', msg: '時間が合いません。記録できませんでした。' };
   }
 
-  var q = genQueue_(s.seed, s.mode, QN);
+  var q;
+  if (UNIT.isReview) {
+    if (!s.rv) return { ok: false, code: 'bad', msg: '記録できませんでした。' };
+    q = reviewQueueFromCtx_(s.seed, s.mode, QN, { grade: s.rv.g, pairs: s.rv.p || [], weak: s.rv.w || [], upcoming: s.rv.u || [] });
+  } else {
+    q = genQueue_(s.seed, s.mode, QN);
+  }
   var correct = 0, attempts = 0, lbItems = [];
   var miss = [], slow = [], wrong = [], stat = {}, msByType = {};
 
@@ -1362,7 +1411,7 @@ function submitSession(token, items) {
     var hist = it.a || [];
     attempts += hist.length;
 
-    var byTotal = UNIT.byTotal ? !!UNIT.byTotal(qq) : false;
+    var byTotal = (qq.meta && qq.meta.byTotal != null) ? !!qq.meta.byTotal : (UNIT.byTotal ? !!UNIT.byTotal(qq) : false);
     var want = qq.f.map(function (u) { return qq.ans[u]; });
     var last = hist.length ? hist[hist.length - 1] : null;
     var hit = !!last && match_(last, qq, byTotal);
@@ -1579,7 +1628,10 @@ function itemsValid_(items) {
  *  答え a[i] は qq.f[i] の順で届く（QI_.ANS と同じ並び。児童側は currentAns が f.map で作る） */
 function match_(a, qq, byTotal) {
   if (!a || a.length !== qq.f.length) return false;
-  if (UNIT.answerOrder === 'unordered') {
+  var meta = qq.meta || null;
+  var order = (meta && meta.answerOrder) || UNIT.answerOrder;
+  var scaleMap = (meta && meta.scale) || UNIT.scale;
+  if (order === 'unordered') {
     var actual = a.map(Number).sort(function(x,y){ return x-y; });
     var expected = qq.f.map(function(k){ return Number(qq.ans[k]); }).sort(function(x,y){ return x-y; });
     return actual.every(function(v,i){ return isFinite(v) && v === expected[i]; });
@@ -1591,7 +1643,7 @@ function match_(a, qq, byTotal) {
     if (isNaN(v)) return false;
     if (byTotal) {
       // 宣言（UNIT.scale）を正とする。unitScale(関数) は旧単元との互換のため残す
-      var k = (UNIT.scale && UNIT.scale[u]) || (UNIT.unitScale ? UNIT.unitScale(u) : 1);
+      var k = (scaleMap && scaleMap[u]) || (UNIT.unitScale ? UNIT.unitScale(u) : 1);
       got += v * k; want += Number(qq.ans[u]) * k;
     } else {
       if (v !== Number(qq.ans[u])) return false;
@@ -1959,7 +2011,7 @@ function getConfigForUI() {
   writeMeta_();   // ハブの横断分析が読む。中身が同じなら書かない
   return { config: config_(), where: where_(), ver: ENGINE_VER,
            warnings: unitCheck_(),
-           unit: { id: UNIT.id, title: UNIT.title,
+           unit: { id: UNIT.id, title: UNIT.title, isReview: !!UNIT.isReview,
            modes: UNIT.modes, types: UNIT.types,
            settings: UNIT.settings || [],
            tips: UNIT.tips || '',
@@ -4557,9 +4609,376 @@ function setupOne_() {
   return 'セットアップ完了（シート・トリガーを確認しました）\n' + checkUnit();
 }
 
+/* ============================================================
+ *  3年生TAなど、学年まとめのタイムアタック（isReview: true の単元が使う共通仕組み）
+ *
+ *  - UNIT_DEFS から同学年の非review単元を自動検出する（新単元追加時に自動対応）
+ *  - 既習の単元×モードは review_learned シートでクラスごとに管理（既定はすべて OFF）
+ *  - 学習結果（得意不得意）と背景の床の総解答数は learning-base の facts_<年度> から算出
+ *  - 1問ごとに元単元の宣言（units / digitCap / scale / glyph / slotColor / colDir / interaction / byTotal）を meta に同梱
+ *  - むせいげん（記録しない練習）は、ほかの単元と同じく記録も成績もしない
+ * ============================================================ */
+
+/** 3年生TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
+function reviewShort_(u) {
+  var t = String(u.shortTitle || String(u.title || u.id).replace(/\s*タイムアタック.*$/, ''));
+  return t.slice(0, 4);
+}
+
+/** 同じ学年の非review単元のID一覧（special は除く） */
+function reviewUnits_(grade) {
+  var g = Number(grade);
+  if (typeof UNIT_DEFS === 'undefined' || !g) return [];
+  return Object.keys(UNIT_DEFS).filter(function (id) {
+    var u = UNIT_DEFS[id];
+    return u && !u.isReview && u.category !== 'special' && Number(u.grade) === g;
+  }).sort();
+}
+
+/** 教師画面用：同学年の単元とモード一覧 */
+function reviewCatalogModes_(grade) {
+  return reviewUnits_(grade).map(function (id) {
+    var u = UNIT_DEFS[id];
+    return {
+      unitId: id,
+      title: String(u.title || id).replace(/\s*タイムアタック.*$/, ''),
+      modes: (u.modes || []).filter(function (m) { return !m.pair; }).map(function (m) {
+        return { id: Number(m.id), name: String(m.name || ''), desc: String(m.desc || '') };
+      })
+    };
+  });
+}
+
+/** review_learned シートから全クラスの既習設定を読む。{ classKey: { 'unitId:modeId': true } } */
+function learnedConfig_(fresh) {
+  if (!fresh) {
+    var hit = cache_().get('rv_learned');
+    if (hit) return JSON.parse(hit);
+  }
+  var map = {};
+  var sh = ss_().getSheetByName(SHEETS.LEARNED);
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) {
+      var ck = clsCell_(v[i][0]);
+      if (!ck) continue;
+      var obj = {};
+      String(v[i][1] || '').split(',').forEach(function (part) {
+        var s = part.trim();
+        if (s && s.indexOf(':') > 0) obj[s] = true;
+      });
+      map[ck] = obj;
+    }
+  }
+  cache_().put('rv_learned', JSON.stringify(map), TTL.config);
+  return map;
+}
+
+/** そのクラスで既習ONにされた単元×モード。{ 'unitId:modeId': true } */
+function learnedFor_(grade, cls) {
+  var map = learnedConfig_(false);
+  return map[grade + '-' + cls] || {};
+}
+
+/** 教師画面API：既習設定の一覧と同学年単元カタログを返す */
+function listReviewLearned() {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.isReview) return { ok: false, msg: '3年生TAではない単元です' };
+  var over = learnedConfig_(true);
+  var classes = listClassesCore_(classConfig_(true)).map(function (c) {
+    return { cls: c.cls, grade: c.grade, room: c.room, n: c.n, learned: over[c.cls] || {} };
+  });
+  return { ok: true, classes: classes, catalog: reviewCatalogModes_(UNIT.grade) };
+}
+
+/** 教師画面API：既習設定を保存して読み戻し照合する */
+function saveReviewLearned(rows) {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.isReview) throw new Error('3年生TAではない単元です');
+  var sh = ss_().getSheetByName(SHEETS.LEARNED) || ss_().insertSheet(SHEETS.LEARNED);
+  sh.clear();
+  var out = [['クラス', 'learned']];
+  (rows || []).forEach(function (r) {
+    var keys = Object.keys(r.learned || {}).filter(function (k) { return r.learned[k] && k.indexOf(':') > 0; }).sort();
+    out.push([String(r.cls), keys.join(',')]);
+  });
+  sh.getRange(1, 1, out.length, 1).setNumberFormat('@');
+  sh.getRange(1, 1, out.length, 2).setValues(out);
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  cache_().remove('rv_learned');
+
+  var back = learnedConfig_(true);
+  var bad = [];
+  (rows || []).forEach(function (r) {
+    var want = Object.keys(r.learned || {}).filter(function (k) { return r.learned[k] && k.indexOf(':') > 0; }).sort().join(',');
+    var got = Object.keys(back[String(r.cls)] || {}).sort().join(',');
+    if (want !== got) bad.push(String(r.cls));
+  });
+  if (bad.length) throw new Error('既習設定を保存できていません（' + bad.join('・') + '）');
+  return { ok: true, msg: '既習設定を保存しました（' + (out.length - 1) + ' クラス）' };
+}
+
+/**
+ * 児童の learning-base 集計（facts_<年度>）から、
+ * - 全単元の解答数総和（totalAnswers）
+ * - 同学年・既習単元の単元×型の成績・状態（units）
+ * - 苦手スキル一覧（weakSkills）・未着手スキル一覧（upcomingSkills）
+ * を算出して返す。学習BASE外では hasFacts: false で安全に返す。
+ */
+function reviewFactsFor_(c, mail, learned) {
+  var grade = Number(c && c.grade) || Number(UNIT.grade) || 0;
+  var units = reviewUnits_(grade);
+  var learnedUnits = {};
+  Object.keys(learned || {}).forEach(function (k) {
+    var uid = k.split(':')[0];
+    if (uid) learnedUnits[uid] = true;
+  });
+
+  var out = {
+    hasFacts: false,
+    totalAnswers: 0,
+    totalOk: 0,
+    units: [],
+    weakSkills: [],
+    upcomingSkills: []
+  };
+
+  var weeks = {};   // 'math/unit/type' -> [{ w, n, ok }]（週ごと）
+  if (typeof Base !== 'undefined' && hubRoster_()) {
+    try {
+      var learner = ACT_.learner || Base.child(mail);
+      if (learner && learner.lid) {
+        var fy = curSchoolYear_();
+        var hub = Base.hub();
+        var sh = hub.getSheetByName('facts_' + fy);
+        if (sh && sh.getLastRow() > 1) {
+          var v = sh.getRange(2, 1, sh.getLastRow() - 1, 14).getValues();
+          for (var i = 0; i < v.length; i++) {
+            var r = v[i];
+            if (String(r[1]) !== learner.lid || String(r[5]) !== 'tamath') continue;
+            var n = Number(r[7]) || 0, ok = Number(r[8]) || 0;
+            out.totalAnswers += n;
+            out.totalOk += ok;
+            var sk = String(r[6] || '');
+            if (!sk) continue;
+            (weeks[sk] || (weeks[sk] = [])).push({ w: String(r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'yyyy-MM-dd') : r[0]), n: n, ok: ok });
+          }
+          out.hasFacts = true;
+        } else {
+          out.hasFacts = true;
+        }
+      }
+    } catch (e) {
+      console.error('reviewFactsFor_ 読込失敗: ' + (e && e.message || e));
+    }
+  }
+
+  var agg = {};
+  Object.keys(weeks).forEach(function (sk) { agg[sk] = reviewRecent_(weeks[sk]); });
+
+  // 「これから」は全期間の問題数で、◎○△は直近の正答率で決める
+  function statusOf_(all, n, ok) {
+    if (all < 5 || !n) return 'upcoming';
+    var acc = ok / n;
+    if (n >= 10 && acc >= 0.9) return 'good';
+    if (acc < 0.7) return 'weak';   // △：正答率70%未満
+    return 'learning';
+  }
+
+  units.forEach(function (uid) {
+    var u = UNIT_DEFS[uid];
+    if (!u) return;
+    var isLearned = !!learnedUnits[uid];
+    var types = u.types || {};
+    var uN = 0, uOk = 0, uAll = 0, uAllOk = 0, typeList = [];
+    Object.keys(types).forEach(function (t) {
+      var sk = 'math/' + uid + '/' + t;
+      var a = agg[sk] || { n: 0, ok: 0, all: 0, allOk: 0 };
+      uN += a.n; uOk += a.ok; uAll += a.all; uAllOk += a.allOk;
+      var st = statusOf_(a.all, a.n, a.ok);
+      typeList.push({
+        t: t,
+        label: String(types[t] || t),
+        n: a.n,
+        ok: a.ok,
+        all: a.all,
+        allOk: a.allOk,
+        acc: a.n > 0 ? Math.round((a.ok / a.n) * 100) : null,
+        status: st
+      });
+      if (isLearned) {
+        if (st === 'weak') out.weakSkills.push(sk);
+        else if (st === 'upcoming') out.upcomingSkills.push(sk);
+      }
+    });
+    if (isLearned || uAll > 0) {
+      out.units.push({
+        id: uid,
+        title: reviewShort_(u),
+        learned: isLearned,
+        n: uN,
+        ok: uOk,
+        fullTitle: String(u.title || '').replace(/\s*タイムアタック[！!]?\s*$/, ''),   // 開いた本に出す正式な名前
+        all: uAll,   // 全期間の問題数（本の厚さ）
+        allOk: uAllOk,   // 全期間の正解数（正解数の多い順）
+        acc: uN > 0 ? Math.round((uOk / uN) * 100) : null,
+        status: statusOf_(uAll, uN, uOk),
+        types: typeList
+      });
+    }
+  });
+
+  return out;
+}
+
+/**
+ * 直近の成績：新しい週から足していき、全期間の問題数の 25% に届いた所まで（ただし最低 20 問）。
+ * 苦手だった時期の成績がいつまでも残らないようにする。週ごとの集計なので、境目の週は丸ごと入る。
+ * rows: [{ w: 'YYYY-MM-DD', n, ok }] → { n, ok, all }（n・ok は直近、all は全期間の問題数）
+ */
+var RV_RECENT_SHARE_ = 0.25, RV_RECENT_MIN_ = 20;
+function reviewRecent_(rows) {
+  var all = 0, allOk = 0;
+  rows.forEach(function (r) { all += r.n; allOk += r.ok; });
+  var need = Math.max(Math.ceil(all * RV_RECENT_SHARE_), RV_RECENT_MIN_);
+  var sorted = rows.slice().sort(function (a, b) { return a.w < b.w ? 1 : a.w > b.w ? -1 : 0; });
+  var n = 0, ok = 0;
+  for (var i = 0; i < sorted.length && n < need; i++) { n += sorted[i].n; ok += sorted[i].ok; }
+  return { n: n, ok: ok, all: all, allOk: allOk };
+}
+
+/** セッション開始時（または練習1問生成時）の出題スナップショットを作る */
+function buildReviewContext_(c, mail, mode) {
+  var grade = Number(c && c.grade) || Number(UNIT.grade) || 0;
+  var learned = learnedFor_(grade, c ? c.cls : '');
+  var pairs = [];
+  Object.keys(learned).sort().forEach(function (k) {
+    if (!learned[k]) return;
+    var p = k.split(':'), uid = p[0], mid = Number(p[1]);
+    var u = typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[uid];
+    if (!u || u.isReview || u.category === 'special' || Number(u.grade) !== grade) return;
+    pairs.push([uid, mid]);
+  });
+  var weak = [], upcoming = [];
+  if (Number(mode) === 2 && c) {
+    var st = reviewFactsCached_(c, mail, learned);
+    weak = st.weakSkills || [];
+    upcoming = st.upcomingSkills || [];
+  }
+  return { grade: grade, pairs: pairs, weak: weak, upcoming: upcoming, guest: !c };
+}
+
+/** 元単元の出題オブジェクトに、1問ごとの描画・採点メタ情報を載せて包む */
+function wrapReviewItem_(it, srcUnit, srcMode) {
+  var origT = String(it.t || '');
+  var byTotal = srcUnit.byTotal ? !!srcUnit.byTotal(it) : false;
+  var copy = {};
+  for (var k in it) copy[k] = it[k];
+  copy.t = srcUnit.id + '__' + origT;
+  copy.tag = srcUnit.id + ':' + origT + ':' + String(it.tag || '');
+  copy.meta = {
+    srcUnit: srcUnit.id,
+    srcTitle: reviewShort_(srcUnit),
+    srcMode: Number(srcMode),
+    origT: origT,
+    units: srcUnit.units || {},
+    digitCap: srcUnit.digitCap || {},
+    scale: srcUnit.scale || {},
+    glyph: srcUnit.glyph || {},
+    slotColor: srcUnit.slotColor || {},
+    colDir: !!srcUnit.colDir,
+    interaction: srcUnit.interaction || null,
+    answerOrder: srcUnit.answerOrder || null,
+    byTotal: byTotal
+  };
+  return copy;
+}
+
+/** スナップショットから1問生成する（完全ランダム / にがてランダム＋不足時補充） */
+function reviewGenFromCtx_(rand, mode, rvCtx) {
+  var pairs = (rvCtx && rvCtx.pairs) || [];
+  if (!pairs.length && rvCtx && rvCtx.guest) {
+    // おためし（名簿外）は既習設定が無いので、同学年単元の先頭モードで見せる
+    var allU = reviewUnits_((rvCtx && rvCtx.grade) || UNIT.grade);
+    if (allU.length && UNIT_DEFS[allU[0]].modes && UNIT_DEFS[allU[0]].modes.length) {
+      pairs = [[allU[0], Number(UNIT_DEFS[allU[0]].modes[0].id)]];
+    }
+  }
+  if (!pairs.length) return null;
+
+  var pick = null;
+  var wantType = null;
+
+  if (Number(mode) === 2) {
+    var targetPool = (rvCtx.weak && rvCtx.weak.length) ? rvCtx.weak : [];
+    if (targetPool.length < 3 && rvCtx.upcoming && rvCtx.upcoming.length) {
+      targetPool = targetPool.concat(rvCtx.upcoming);
+    }
+    if (targetPool.length) {
+      var sk = targetPool[Math.floor(rand() * targetPool.length)];
+      var parts = String(sk).split('/');
+      if (parts.length === 3) {
+        var uid = parts[1], wt = parts[2];
+        var candPairs = pairs.filter(function (p) { return p[0] === uid; });
+        if (candPairs.length) {
+          pick = candPairs[Math.floor(rand() * candPairs.length)];
+          wantType = wt;
+        }
+      }
+    }
+  }
+
+  if (!pick) pick = pairs[Math.floor(rand() * pairs.length)];
+  var srcUnit = UNIT_DEFS[pick[0]];
+  var srcMode = Number(pick[1]);
+  if (!srcUnit || typeof srcUnit.gen !== 'function') return null;
+
+  var it = srcUnit.gen(rand, srcMode);
+  if (wantType) {
+    for (var i = 0; i < 60 && String(it.t || '') !== wantType; i++) {
+      it = srcUnit.gen(rand, srcMode);
+    }
+  }
+  return wrapReviewItem_(it, srcUnit, srcMode);
+}
+
+/** 完全ランダム（直前問題の除外を行わず予測不可能性を最大化）で n 問作る */
+function reviewQueueFromCtx_(seed, mode, n, rvCtx) {
+  var rand = rng_(seed), out = [];
+  for (var i = 0; i < n; i++) {
+    var it = reviewGenFromCtx_(rand, mode, rvCtx);
+    if (it) out.push(it);
+  }
+  return out;
+}
+
+/** 学習BASEの集計は重いので、児童ごとに短くキャッシュする（起動・開始・練習で使い回す） */
+var RV_FACTS_TTL_ = 300;
+function reviewFactsCached_(c, mail, learned) {
+  var key = 'rvf_' + mail + '_' + Object.keys(learned || {}).sort().join(',');
+  if (key.length > 240) key = 'rvf_' + mail + '_' + sign_(key).slice(0, 20);
+  var hit = cache_().get(key);
+  if (hit) return JSON.parse(hit);
+  var st = reviewFactsFor_(c, mail, learned);
+  try { cache_().put(key, JSON.stringify(st), RV_FACTS_TTL_); } catch (e) {}
+  return st;
+}
+
+/** むせいげんの出題範囲。児童×モードでキャッシュする */
+function reviewPracticeCtx_(c, mail, mode) {
+  var key = 'rvpc_' + mail + '_' + mode;
+  var hit = cache_().get(key);
+  if (hit) return JSON.parse(hit);
+  var ctx = buildReviewContext_(c, mail, mode);
+  cache_().put(key, JSON.stringify(ctx), RV_FACTS_TTL_);
+  return ctx;
+}
+
+
 // --- dist/multi/AllUnits.gs ---
 // AllUnits.gs — 全単元の Unit.gs をつないだもの（tools/bundle/build.cjs が作る。直接直さない）
-// 単元: bai, bignum, bunsu, circle, decimal, divmod, factor, hiku, kakehissan, kuku, length, operation-choice, tasu, volume, weight
+// 単元: bai, bignum, bunsu, circle, decimal, divmod, factor, hiku, kakehissan, kuku, length, operation-choice, review3, tasu, volume, weight
 
 // ===== apps/grade3/bai/Unit.gs =====
 /**
@@ -4606,6 +5025,7 @@ UNIT_DEFS['bai'] = {
   id: 'bai',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '何倍でしょう タイムアタック！',
+  shortTitle: '何倍',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '何倍でしょう 設定・分析',
 
   units: { cm: '', '倍': '' },
@@ -4899,6 +5319,7 @@ UNIT_DEFS['bignum'] = {
   id: 'bignum',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '大きな数 タイムアタック！',
+  shortTitle: '大きな数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '大きな数 設定・分析',
   units: { '万': '#F1B1E4', '億': '#8A6CE5', '兆': '', 'こ': '' },
   modes: [
@@ -5011,6 +5432,7 @@ UNIT_DEFS['bunsu'] = {
   id: 'bunsu',
   grade: 3,
   title: '分数 タイムアタック！',
+  shortTitle: '分数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '分数 設定・分析',
 
   units: { 'こ': '' },
@@ -5314,6 +5736,7 @@ UNIT_DEFS['circle'] = {
   id: 'circle',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '円と球 タイムアタック！',
+  shortTitle: '円と球',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '円と球 設定・分析',
 
   defaults: {
@@ -5678,6 +6101,7 @@ UNIT_DEFS['decimal'] = {
   id: 'decimal',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '小数 タイムアタック！',
+  shortTitle: '小数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '小数 設定・分析',
   units: { 'こ': '' },
   modes: [
@@ -5835,6 +6259,7 @@ UNIT_DEFS['divmod'] = {
   id: 'divmod',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: 'あまりのあるわり算 タイムアタック！',
+  shortTitle: 'あまり',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'あまりのあるわり算 設定・分析',
 
   // 「遅い」は秒の閾値ではなく、同じ学年・同じ型の児童の分布と比べる（Core の slowBand_）。
@@ -6346,6 +6771,7 @@ UNIT_DEFS['hiku'] = {
   id: 'hiku',
   grade: 2,                 // 学習指導要領 2年 A(2) 2位数の加法の逆の減法。置き場 apps/grade2/ と一致させる
   title: '暗算(ひき算) タイムアタック！',
+  shortTitle: 'ひき算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '暗算(ひき算) 設定・分析',
 
   /**
@@ -6449,6 +6875,7 @@ UNIT_DEFS['kakehissan'] = {
   id: 'kakehissan',
   grade: 3,                 // 学習指導要領 3年 A(3) 2位数や3位数に1位数をかける乗法。置き場 apps/grade3/ と一致させる
   title: 'かけ算の筆算(1けた) タイムアタック！',
+  shortTitle: 'かけ筆算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'かけ算の筆算(1けた) 設定・分析',
 
   defaults: { limit_sec: 60, floor_on: 1, floor_per_answer: 0.75 },
@@ -6624,6 +7051,7 @@ UNIT_DEFS['kuku'] = {
   id: 'kuku',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '九九表タイムアタック！',
+  shortTitle: '九九表',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '九九トレーニング 設定・分析',
 
   /** 答えが整数1つなので単位は出ない */
@@ -6729,6 +7157,7 @@ UNIT_DEFS['length'] = {
   id: 'length',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '長さのたんい タイムアタック！',
+  shortTitle: '長さ',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '長さのたんい 設定・分析',
 
   defaults: {
@@ -6935,6 +7364,7 @@ UNIT_DEFS['operation-choice'] = {
   id: 'operation-choice',
   grade: 3,
   title: 'なに算？ タイムアタック！',
+  shortTitle: 'なに算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '演算決定（なに算？） 設定・分析',
   units: {},
   modes: [
@@ -7262,6 +7692,73 @@ function ocTwo_(rand) {
 // 全単元をまとめたプロジェクトでは、呼び出しごとに Core が UNIT を差し替える。
 var UNIT = UNIT || UNIT_DEFS['operation-choice'];
 
+// ===== apps/grade3/review3/Unit.gs =====
+/**
+ * Unit.gs — 3年生タイムアタック（既習単元の完全ランダム / にがてランダム）
+ *
+ * 同学年の非review単元を Core.gs が UNIT_DEFS から自動検出して束ねるため、
+ * 新しい3年単元を追加してもこのファイルを変える必要はない。
+ * どの単元・モードを「既習」とするかは教師画面（review_learned）でクラスごとに設定する（既定はすべて OFF）。
+ */
+
+var UNIT_DEFS = UNIT_DEFS || {};
+UNIT_DEFS['review3'] = {
+  id: 'review3',
+  grade: 3,
+  title: '3年生 タイムアタック！',
+  titleRuby: ['3', ['年生', 'ねんせい']],
+  teacherTitle: '3年生TA 設定・分析',
+  isReview: true,
+
+  defaults: {
+    limit_sec: 180,
+    floor_on: 0,   // 背景の床は使わない（段ボールの廊下の背景を描く）
+    floor_per_answer: 0.75
+  },
+
+  units: {},
+  digitCap: {},
+  scale: {},
+  glyph: {},
+  slotColor: {},
+
+  modes: [
+    { id: 1, name: 'ぜんぶランダム', desc: 'ならった もんだいを ごちゃまぜに 3ぷん！' },
+    { id: 2, name: 'にがてランダム', desc: 'にがてな もんだいを ちゅうしんに 3ぷん！' }
+  ],
+
+  /** 動的に同学年の既習単元の型を使う。単体ロード時・契約検査用の最小定義 */
+  types: {
+    review_fallback: '3年生TA'
+  },
+
+  tips:
+    '<b>3年生TA</b>：同じ学年の既習単元から完全ランダム（モード1）または苦手中心（モード2）で出題します。<br>' +
+    '・新しい単元が追加されると、「既習の単元・モード」の表に自動で並びます（既定はOFF）。<br>' +
+    '・1問ごとに元の単元のスキル（<code>math/&lt;単元&gt;/&lt;型&gt;</code>）として学習BASEに記録されます。<br>' +
+    '・むせいげんモードでも記録を保存します（本番3分の自己ベストとは別扱い）。',
+
+  /**
+   * 出題の正本は Core.gs の reviewGenFromCtx_（isReview の単元はそちらを通る）。
+   * これは契約検査と単体読込用の決まった1問で、児童には出ない。
+   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、3年生TAは出題しない（まとめた版 dist/multi でだけ動く）。
+   */
+  gen: function (rand, mode) {
+    var a = 2 + Math.floor(rand() * 8);
+    var b = 2 + Math.floor(rand() * 8);
+    return {
+      q: [a, '×', b, '=', { f: '' }],
+      f: [''],
+      ans: { '': a * b },
+      t: 'review_fallback',
+      tag: 'fb:' + a + 'x' + b
+    };
+  }
+};
+
+// 単元が1つだけのプロジェクト用
+var UNIT = UNIT_DEFS['review3'];
+
 // ===== apps/grade2/tasu/Unit.gs =====
 /**
  * たしざん あんざんTA。中身は2けたの筆算で、画面も筆算の形に並べる。
@@ -7276,6 +7773,7 @@ UNIT_DEFS['tasu'] = {
   id: 'tasu',
   grade: 2,                 // 学習指導要領 2年 A(2) 2位数の加法。置き場 apps/grade2/ と一致させる
   title: '暗算(たし算) タイムアタック！',
+  shortTitle: 'たし算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '暗算(たし算) 設定・分析',
 
   /**
@@ -7406,6 +7904,7 @@ UNIT_DEFS['volume'] = {
   id: 'volume',
   grade: 5,
   title: '体積 タイムアタック！',
+  shortTitle: '体積',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '体積 設定・分析',
 
   units: { 'cm³': '', cm: '', 'こ': '', L: '' },
@@ -7774,6 +8273,7 @@ UNIT_DEFS['weight'] = {
   id: 'weight',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: 'おもさ タイムアタック！',
+  shortTitle: 'おもさ',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'おもさ 設定・分析',
 
   defaults: {
