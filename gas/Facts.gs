@@ -179,18 +179,31 @@ var LbFacts = (function () {
    * セッションの形（{ ts, lid, grade, cls, no, app, context, skills }）の配列を集計に足す。
    * 過去の記録（アプリの log など、新しい形の記録が無い頃の分）の取り込みに使う。練習（practice）は足さない
    */
-  function mergeSessions(hubSs, fy, sessions) {
+  function mergeSessions(hubSs, fy, sessions, missingOnly) {
     var add = {};
     (sessions || []).forEach(function (s) { if (s.lid && s.context !== 'practice' && Base.fyOf(s.ts) === fy) addSession(add, s); });
     if (!Object.keys(add).length) return 0;
     var name = 'facts_' + fy, sh = hubSs.getSheetByName(name) || hubSs.insertSheet(name);
     var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
-    writeFacts(sh, merge(old, add));
+    if (missingOnly) for (var k in add) if (old[k]) delete add[k];   // もう集計にある 児童×技能×週 には足さない
+    if (Object.keys(add).length) writeFacts(sh, merge(old, add));
     return Object.keys(add).length;
   }
   /** 読んだ位置の表に「済み」の印を置く・見る（過去の記録を1回だけ取り込むため） */
   function marked(hubSs, key) { return !!readCursor(hubSs)[key]; }
   function mark(hubSs, key) { var c = readCursor(hubSs); c[key] = 1; writeCursor(hubSs, c); }
+  /**
+   * 記録先のシートが差し替わった時、前のシートで読んだ位置を消す（消さないと、新しいシートの初めの行を読み飛ばす）。
+   * 前の印にシートの ID が無い（古い版の印）時は差し替えたか分からないので、集計が空の時だけ消す（二重に足さない）
+   */
+  function sheetChanged(hubSs, fy, srcKey, flag) {
+    var c = readCursor(hubSs), known = false, hit = false;
+    for (var k in c) if (k.indexOf(flag + '|') === 0) known = true;
+    var sh = hubSs.getSheetByName('facts_' + fy);
+    if (!known && sh && sh.getLastRow() > 1) return;
+    for (var j in c) if (j.indexOf(srcKey + '|sessions_' + fy) === 0) { delete c[j]; hit = true; }
+    if (hit) writeCursor(hubSs, c);
+  }
   /** その記録先の最初の新しい形の記録の時刻（無ければ null）。過去の記録はこれより前だけを取り込む */
   function firstSessionTs(ss, fy) {
     var names = LbSession.sheetNames(ss, fy);
@@ -236,5 +249,5 @@ var LbFacts = (function () {
 
   return { HEAD: HEAD, weekOf: weekOf, addWeeks: addWeeks, addSession: addSession, merge: merge, toRows: toRows, fromRows: fromRows,
     combine: combine, stats: stats, recent: recent, state: state, ingest: ingest, rebuild: rebuild, read: read,
-    mergeSessions: mergeSessions, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
+    mergeSessions: mergeSessions, sheetChanged: sheetChanged, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();

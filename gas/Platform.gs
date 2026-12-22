@@ -101,22 +101,32 @@ var LbPlatform = (function () {
   }
   /**
    * 過去の記録を1回だけ集計に取り込む（アプリが legacySources・legacySessions を持つ時）。
-   * 記録先ごとに「済み」の印を置き、新しい形の記録が始まった時刻より前の分だけを足す（二重に数えない）
+   * 記録先ごとに「済み」の印を置き、新しい形の記録が始まった時刻より前の分だけを足す（二重に数えない）。
+   * 印はスプレッドシートごと。台帳（app_sheets）の URL を差し替えたら、新しい方の過去の記録も取り込む
+   * （2026-12：空のシートの時に付いた印のせいで、差し替えた後の過去の記録が入らなかった）
    */
   function legacy() {
     var hub = Base.hub(), fy = Base.fy(), errs = [], t0 = Date.now();
+    past = { rows: 0, noRoster: 0, noType: 0, oldYear: 0 };
     eachApp(function (k, m) {
       if (typeof m.legacySources !== 'function' || typeof m.legacySessions !== 'function') return;
       var srcs = []; try { srcs = m.legacySources(); } catch (e) { errs.push(k + ': ' + e.message); return; }
       var ss = {}; try { (m.sessionSources ? m.sessionSources() : []).forEach(function (s) { ss[s.key] = s.ss; }); } catch (e) {}
       srcs.forEach(function (src) {
-        var flag = 'legacy|' + src.key + '|' + fy;
+        if (!ss[src.key]) return;   // 開けない記録先には印を付けない
+        var any = 'legacy|' + src.key + '|' + fy, flag = any + '|' + ss[src.key].getId();
         if (LbFacts.marked(hub, flag)) return;
         if (Date.now() - t0 > 100 * 1000) return;   // 残りの記録先は次の回に（済みの印は記録先ごと）
         try {
-          var before = ss[src.key] ? LbFacts.firstSessionTs(ss[src.key], fy) : null;
-          var n = LbFacts.mergeSessions(hub, fy, m.legacySessions(src.unit, before || new Date()));
-          LbFacts.mark(hub, flag);
+          var again = LbFacts.marked(hub, any);          // 前に、この単元の別のシート（または同じシート）で取り込みを済ませている
+          if (again) LbFacts.sheetChanged(hub, fy, src.key, any);
+          var list = m.legacySessions(src.unit, LbFacts.firstSessionTs(ss[src.key], fy) || new Date()), st = list.stat;
+          // 前にも取り込んでいたら、まだ集計に無い 児童×技能×週 だけを足す（同じ記録を二重に足さない）
+          var n = LbFacts.mergeSessions(hub, fy, list, again);
+          if (st) { past.rows += st.rows; past.noRoster += st.noRoster; past.noType += st.noType; }
+          past.oldYear += list.filter(function (s) { return Base.fyOf(s.ts) !== fy; }).length;
+          if (st && st.noRoster && !n) return;           // 1人も名簿と合わない：名簿を直した後に入るよう、印を付けない
+          LbFacts.mark(hub, any); LbFacts.mark(hub, flag);
           console.log('過去の記録を取り込んだ：' + src.key + '（' + n + ' 行）');
         } catch (e) { errs.push(src.key + ': ' + e.message); }
       });
@@ -212,7 +222,7 @@ var LbPlatform = (function () {
     catch (e) { console.error('集計 失敗: ' + e.message); return ['facts: ' + e.message]; }
   }
 
-  var lastFacts = null, BUSY = 'LB_FACTS_BUSY';
+  var past = null, lastFacts = null, BUSY = 'LB_FACTS_BUSY';
   /**
    * 過去の記録の取り込み＋集計。同時に2つ走ると同じ記録を二重に足すので、印を置いて1つだけにする。
    * （スクリプトのロックを持ち続けると、その間 児童の記録が書けない。ロックは印を置く一瞬だけ）
@@ -226,7 +236,7 @@ var LbPlatform = (function () {
     } finally { lock.releaseLock(); }
     try {
       var errs = legacy().concat(facts(budgetMs));
-      return { errs: errs, read: lastFacts.read, more: lastFacts.more, sources: lastFacts.sources };
+      return { errs: errs, read: lastFacts.read, more: lastFacts.more, sources: lastFacts.sources, past: past };
     } finally { P.deleteProperty(BUSY); }
   }
   /** 先生が押した時に、今すぐ集計する */
