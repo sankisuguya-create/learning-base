@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@8cfefd4） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@704156d） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "8cfefd41fa0c74ca2c983e51eff4901d0530b92e";
+var LB_APP_COMMIT = "704156d44d7aabc1bf59610cc3277a806b46708a";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -413,10 +413,30 @@ function lbWriteSession_(s, mail, isPractice, items) {
   if (typeof LbSession === 'undefined' || typeof Base === 'undefined' || !hubRoster_()) return false;
   var learner = ACT_.learner || Base.child(mail);
   if (!learner || !learner.lid) return false;                     // 名簿にない人（おためし）は書かない
-  return LbSession.write(ss_(), {
-    ts: new Date(), lid: learner.lid, mail: learner.mail || '', app: 'tamath', activity: UNIT.id + '/' + s.mode,
+  var now = new Date();
+  var ok = LbSession.write(ss_(), {
+    ts: now, lid: learner.lid, mail: learner.mail || '', app: 'tamath', activity: UNIT.id + '/' + s.mode,
     context: isPractice ? 'practice' : 'live', ver: String(ENGINE_VER), items: items
   }, { learner: learner, by: ACT_.by || '', catalog: tamathCatalog_() }).ok;
+  if (ok && !isPractice) { try { lbRecentAdd_(learner.lid, now, items); } catch (e) { console.error('当日の控えを置けません: ' + (e && e.message || e)); } }
+  return ok;
+}
+/**
+ * まだ集計（facts）に入っていない本番の回の控え。集計は夜なので、本だなはこの控えを足して、解いた直後の成績を出す。
+ * 全単元のスプレッドシートを読み直さないための一時保存（最長6時間）。消えても、記録そのものは残っていて夜の集計で出る。
+ * [{ t: 時刻ms, k: { 技能: [問題数, 正答数] } }]。単元をまたいで使うので、単元で分けない一時保存に置く
+ */
+function lbRecentKey_(lid) { return 'lb_recent_' + lid; }
+function lbRecent_(lid) {
+  try { return JSON.parse(CacheService.getScriptCache().get(lbRecentKey_(lid)) || '[]'); } catch (e) { return []; }
+}
+function lbRecentAdd_(lid, ts, items) {
+  var k = {};
+  items.forEach(function (it) { var a = k[it.skill] || (k[it.skill] = [0, 0]); a[0]++; if (it.ok) a[1]++; });
+  if (!Object.keys(k).length) return;
+  var list = lbRecent_(lid);
+  list.push({ t: ts.getTime(), k: k });
+  CacheService.getScriptCache().put(lbRecentKey_(lid), JSON.stringify(list.slice(-60)), 21600);
 }
 /** 単元を決めて新しい形の記録を書く（学習BASE の検査が使う。名前が _ で終わるので画面からは呼べない） */
 function lbWriteForUnit_(unit, s, mail, isPractice, items) { useUnit_(unit); return lbWriteSession_(s, mail, isPractice, items); }
@@ -588,7 +608,9 @@ var ALL_JOBS_ = {
   resetDaily: function () { resetDaily(); }
 };
 function runAll_(job, ids) {
-  var gp = PropertiesService.getScriptProperties(), start = Date.now(), errs = [];
+  var gp = PropertiesService.getScriptProperties(), errs = [];
+  // 学習BASE の夜の処理では、この前に本だな用の集計が走る。その時間も含めて6分に収める
+  var start = typeof LB_JOB_START === 'number' && LB_JOB_START ? LB_JOB_START : Date.now();
   ids = (ids || unitIds_()).slice();
   while (ids.length) {
     if (Date.now() - start > ALL_BUDGET_MS_) {
@@ -1234,7 +1256,7 @@ function boot() {
   base.reco = lbDirectives_(mail).filter(function (d) { return d.show; }).map(function (d) { return d.t; });
   if (UNIT.isReview) {
     var rvLearned = learnedFor_(c.grade, c.cls);
-    var rvStats = reviewFactsCached_(c, mail, rvLearned);
+    var rvStats = reviewFactsFor_(c, mail, rvLearned);
     base.reviewStats = rvStats;
     base.reviewLearnedCount = Object.keys(rvLearned).length;
     if (UNIT.totalFloor && rvStats && rvStats.hasFacts && rvStats.totalAnswers >= 0) {
@@ -1533,9 +1555,12 @@ function submitSession(token, items) {
   // 学習BASE の新しい形の記録（学習者ID・全問）。今の記録（log）と採点の結果はここまでで確定している。
   // ここで失敗しても結果は返す（新しい形が欠けるだけ。今の記録には影響しない）
   try { lbWriteSession_(s, mail, isPractice, lbItems); } catch (eLb) { console.error('新しい形の記録に失敗: ' + (eLb && eLb.message || eLb)); }
+  // 3年生TA：いまの回を足した本だなの成績（画面を開き直さなくても本が厚くなる）
+  var rvStats = null;
+  if (UNIT.isReview && !isPractice) { try { rvStats = reviewFactsFor_(c, mail, learnedFor_(c.grade, c.cls)); } catch (eRv) { console.error('本だなの成績: ' + (eRv && eRv.message || eRv)); } }
 
   return {
-    ok: true, mode: s.mode, limitSec: limSec, practice: isPractice,
+    ok: true, mode: s.mode, limitSec: limSec, practice: isPractice, reviewStats: rvStats,
     score: correct, attempts: attempts,
     best: res.best, star: res.star, updated: res.updated, rank: rank,
     medal: (!isPractice && rank >= 1 && rank <= 3) ? ['🥇', '🥈', '🥉'][rank - 1] : ''
@@ -4757,27 +4782,18 @@ function reviewFactsFor_(c, mail, learned) {
   var weeks = {};   // 'math/unit/type' -> [{ w, n, ok }]（週ごと）
   if (typeof Base !== 'undefined' && hubRoster_()) {
     try {
-      var learner = ACT_.learner || Base.child(mail);
+      var learner = ACT_.learner || (c ? Base.child(mail) : null);
       if (learner && learner.lid) {
-        var fy = curSchoolYear_();
-        var hub = Base.hub();
-        var sh = hub.getSheetByName('facts_' + fy);
-        if (sh && sh.getLastRow() > 1) {
-          var v = sh.getRange(2, 1, sh.getLastRow() - 1, 14).getValues();
-          for (var i = 0; i < v.length; i++) {
-            var r = v[i];
-            if (String(r[1]) !== learner.lid || String(r[5]) !== 'tamath') continue;
-            var n = Number(r[7]) || 0, ok = Number(r[8]) || 0;
-            out.totalAnswers += n;
-            out.totalOk += ok;
-            var sk = String(r[6] || '');
-            if (!sk) continue;
-            (weeks[sk] || (weeks[sk] = [])).push({ w: String(r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'yyyy-MM-dd') : r[0]), n: n, ok: ok });
-          }
-          out.hasFacts = true;
-        } else {
-          out.hasFacts = true;
-        }
+        var fw = reviewWeeks_(learner.lid);
+        weeks = fw.weeks;
+        // 集計を最後に読み終えた時刻より後の回は、まだ集計に無い
+        lbRecent_(learner.lid).forEach(function (r) {
+          if (r.t <= fw.at) return;
+          var w = LbFacts.weekOf(r.t);
+          Object.keys(r.k).forEach(function (sk) { (weeks[sk] || (weeks[sk] = [])).push({ w: w, n: r.k[sk][0], ok: r.k[sk][1] }); });
+        });
+        Object.keys(weeks).forEach(function (sk) { weeks[sk].forEach(function (x) { out.totalAnswers += x.n; out.totalOk += x.ok; }); });
+        out.hasFacts = true;
       }
     } catch (e) {
       console.error('reviewFactsFor_ 読込失敗: ' + (e && e.message || e));
@@ -4872,7 +4888,7 @@ function buildReviewContext_(c, mail, mode) {
   });
   var weak = [], upcoming = [];
   if (Number(mode) === 2 && c) {
-    var st = reviewFactsCached_(c, mail, learned);
+    var st = reviewFactsFor_(c, mail, learned);
     weak = st.weakSkills || [];
     upcoming = st.upcomingSkills || [];
   }
@@ -4963,16 +4979,45 @@ function reviewQueueFromCtx_(seed, mode, n, rvCtx) {
   return out;
 }
 
-/** 学習BASEの集計は重いので、児童ごとに短くキャッシュする（起動・開始・練習で使い回す） */
+/**
+ * 学習BASE の集計（facts_<年度>）から、その児童の 技能ごとの週の列。表は全児童ぶんで重いので、児童ごとに短く覚える。
+ * 返す：{ at: 集計がどの時刻までの記録を含むか(ms), weeks: { 技能: [{ w, n, ok }] } }
+ */
 var RV_FACTS_TTL_ = 300;
-function reviewFactsCached_(c, mail, learned) {
-  var key = 'rvf_' + mail + '_' + Object.keys(learned || {}).sort().join(',');
-  if (key.length > 240) key = 'rvf_' + mail + '_' + sign_(key).slice(0, 20);
-  var hit = cache_().get(key);
+function reviewWeeks_(lid) {
+  var key = 'rvw_' + lid, hit = cache_().get(key);
   if (hit) return JSON.parse(hit);
-  var st = reviewFactsFor_(c, mail, learned);
-  try { cache_().put(key, JSON.stringify(st), RV_FACTS_TTL_); } catch (e) {}
-  return st;
+  var out = { at: Number(PropertiesService.getScriptProperties().getProperty('LB_FACTS_AT')) || 0, weeks: {} };
+  var sh = Base.hub().getSheetByName('facts_' + curSchoolYear_());
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().forEach(function (r) {
+      if (String(r[1]) !== lid || String(r[5]) !== 'tamath' || !r[6]) return;
+      var w = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'yyyy-MM-dd') : String(r[0]);
+      (out.weeks[r[6]] || (out.weeks[r[6]] = [])).push({ w: w, n: Number(r[7]) || 0, ok: Number(r[8]) || 0 });
+    });
+  }
+  try { cache_().put(key, JSON.stringify(out), RV_FACTS_TTL_); } catch (e) {}
+  return out;
+}
+
+/** 教師画面API：児童の記録を今すぐ集計して、本だなに反映する。どこまで記録があるかも返す */
+function refreshReviewFacts() {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.isReview) throw new Error('3年生TAではない単元です');
+  if (typeof LbPlatform === 'undefined' || typeof LbPlatform.refreshFacts !== 'function') return { ok: false, msg: '学習BASE の中でだけ使えます' };
+  var unit = UNIT.id, r = LbPlatform.refreshFacts();
+  useUnit_(unit);   // 集計は全単元を回るので、元の単元に戻す
+  if (r.busy) return { ok: false, msg: 'いま集計しています。数分たってから、もう一度押してください' };
+  var grade = Number(UNIT.grade), inGrade = {}, kids = {};
+  Base.roster().forEach(function (x) { if (x.lid && x.name && Number(x.grade) === grade) inGrade[x.lid] = true; });
+  var f = LbFacts.read(Base.hub(), curSchoolYear_());
+  Object.keys(f).forEach(function (k) { if (f[k].app === 'tamath' && inGrade[f[k].lid]) kids[f[k].lid] = true; });
+  Object.keys(kids).forEach(function (lid) { cache_().remove('rvw_' + lid); });
+  var n = Object.keys(kids).length, all = Object.keys(inGrade).length;
+  var msg = r.errs.length ? '集計できませんでした：' + r.errs.join(' / ')
+    : (n ? grade + '年 ' + all + '人のうち ' + n + '人の記録を、本だなに反映しました' : grade + '年 ' + all + '人の本番の記録は、学習BASE にまだ1件もありません（調べた単元 ' + r.sources + '）') +
+      (r.more ? '。まだ続きがあります。もう一度押してください' : '');
+  return { ok: !r.errs.length, msg: msg, kids: n, all: all, read: r.read, sources: r.sources, more: r.more };
 }
 
 /** むせいげんの出題範囲。児童×モードでキャッシュする */
