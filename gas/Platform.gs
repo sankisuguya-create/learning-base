@@ -108,25 +108,28 @@ var LbPlatform = (function () {
   function legacy() {
     var hub = Base.hub(), fy = Base.fy(), errs = [], t0 = Date.now();
     past = { rows: 0, noRoster: 0, noType: 0, oldYear: 0 };
+    var fs = hub.getSheetByName('facts_' + fy), hadFacts = !!fs && fs.getLastRow() > 1;   // 集計が空なら、前の印があっても何も入っていない
     eachApp(function (k, m) {
       if (typeof m.legacySources !== 'function' || typeof m.legacySessions !== 'function') return;
       var srcs = []; try { srcs = m.legacySources(); } catch (e) { errs.push(k + ': ' + e.message); return; }
       var ss = {}; try { (m.sessionSources ? m.sessionSources() : []).forEach(function (s) { ss[s.key] = s.ss; }); } catch (e) {}
       srcs.forEach(function (src) {
         if (!ss[src.key]) return;   // 開けない記録先には印を付けない
-        var any = 'legacy|' + src.key + '|' + fy, flag = any + '|' + ss[src.key].getId();
+        // legacy2：前の印（legacy）は、アプリが記録を読まずに「済み」にしていたことがあるので、済みとは見なさない
+        var tail = '|' + src.key + '|' + fy, id = ss[src.key].getId(), flag = 'legacy2' + tail + '|' + id;
         if (LbFacts.marked(hub, flag)) return;
         if (Date.now() - t0 > 100 * 1000) return;   // 残りの記録先は次の回に（済みの印は記録先ごと）
         try {
-          var again = LbFacts.marked(hub, any);          // 前に、この単元の別のシート（または同じシート）で取り込みを済ませている
-          if (again) LbFacts.sheetChanged(hub, fy, src.key, any);
+          // 前に、この単元の別のシート（または同じシート）で取り込みを済ませているかもしれない
+          var ids = LbFacts.markedIds(hub, ['legacy' + tail, 'legacy2' + tail]), again = hadFacts && ids.length > 0;
+          if (!hadFacts || (ids.some(function (x) { return x; }) && ids.indexOf(id) < 0)) LbFacts.resetCursor(hub, src.key + '|sessions_' + fy);
           var list = m.legacySessions(src.unit, LbFacts.firstSessionTs(ss[src.key], fy) || new Date()), st = list.stat;
           // 前にも取り込んでいたら、まだ集計に無い 児童×技能×週 だけを足す（同じ記録を二重に足さない）
           var n = LbFacts.mergeSessions(hub, fy, list, again);
           if (st) { past.rows += st.rows; past.noRoster += st.noRoster; past.noType += st.noType; }
           past.oldYear += list.filter(function (s) { return Base.fyOf(s.ts) !== fy; }).length;
           if (st && st.noRoster && !n) return;           // 1人も名簿と合わない：名簿を直した後に入るよう、印を付けない
-          LbFacts.mark(hub, any); LbFacts.mark(hub, flag);
+          LbFacts.mark(hub, flag);
           console.log('過去の記録を取り込んだ：' + src.key + '（' + n + ' 行）');
         } catch (e) { errs.push(src.key + ': ' + e.message); }
       });

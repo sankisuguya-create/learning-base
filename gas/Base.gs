@@ -50,10 +50,21 @@ var Base = (function () {
    * 同じ実行の中で開き直しても 2ms 程度（実測 2026-11-05）なので、使い回しはしない。
    */
   function hub() {
-    var id = hubId();
+    var id = hubProp();
     return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
   }
+  /**
+   * BASEシートの ID。アプリは「学習BASE の中で動いているか」をこれで見分けるので、HUB_ID が要らない形
+   * （BASEシートに付けた GAS）でも必ず返す（2026-12：空を返していて、算数TA が記録も集計も黙って飛ばしていた）。
+   * 学習BASE の読み込み係（LB_LOADER）で動く時だけ。アプリ単体の GAS に貼った時は、付いているシートは BASEシートではない
+   */
   function hubId() {
+    var id = hubProp();
+    if (id || typeof LB_LOADER === 'undefined') return id;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    return ss ? String(ss.getId()) : '';
+  }
+  function hubProp() {
     return String(PropertiesService.getScriptProperties().getProperty('HUB_ID') || '').trim();
   }
   /** アプリの設置時に1回だけ実行する（ハブのURLかIDを渡す） */

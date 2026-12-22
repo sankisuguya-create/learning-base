@@ -192,16 +192,16 @@ var LbFacts = (function () {
   /** 読んだ位置の表に「済み」の印を置く・見る（過去の記録を1回だけ取り込むため） */
   function marked(hubSs, key) { return !!readCursor(hubSs)[key]; }
   function mark(hubSs, key) { var c = readCursor(hubSs); c[key] = 1; writeCursor(hubSs, c); }
-  /**
-   * 記録先のシートが差し替わった時、前のシートで読んだ位置を消す（消さないと、新しいシートの初めの行を読み飛ばす）。
-   * 前の印にシートの ID が無い（古い版の印）時は差し替えたか分からないので、集計が空の時だけ消す（二重に足さない）
-   */
-  function sheetChanged(hubSs, fy, srcKey, flag) {
-    var c = readCursor(hubSs), known = false, hit = false;
-    for (var k in c) if (k.indexOf(flag + '|') === 0) known = true;
-    var sh = hubSs.getSheetByName('facts_' + fy);
-    if (!known && sh && sh.getLastRow() > 1) return;
-    for (var j in c) if (j.indexOf(srcKey + '|sessions_' + fy) === 0) { delete c[j]; hit = true; }
+  /** 「済み」の印に付いているスプレッドシートの ID の一覧（ID の無い古い印は ''） */
+  function markedIds(hubSs, flags) {
+    var c = readCursor(hubSs), out = [];
+    for (var k in c) flags.forEach(function (f) { if (k === f) out.push(''); else if (k.indexOf(f + '|') === 0) out.push(k.slice(f.length + 1)); });
+    return out;
+  }
+  /** 読んだ位置を消す（記録先のシートが差し替わった時。消さないと、新しいシートの初めの行を読み飛ばす） */
+  function resetCursor(hubSs, prefix) {
+    var c = readCursor(hubSs), hit = false;
+    for (var k in c) if (k.indexOf(prefix) === 0) { delete c[k]; hit = true; }
     if (hit) writeCursor(hubSs, c);
   }
   /** その記録先の最初の新しい形の記録の時刻（無ければ null）。過去の記録はこれより前だけを取り込む */
@@ -249,5 +249,5 @@ var LbFacts = (function () {
 
   return { HEAD: HEAD, weekOf: weekOf, addWeeks: addWeeks, addSession: addSession, merge: merge, toRows: toRows, fromRows: fromRows,
     combine: combine, stats: stats, recent: recent, state: state, ingest: ingest, rebuild: rebuild, read: read,
-    mergeSessions: mergeSessions, sheetChanged: sheetChanged, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
+    mergeSessions: mergeSessions, markedIds: markedIds, resetCursor: resetCursor, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();

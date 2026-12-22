@@ -105,10 +105,21 @@ var Base = (function () {
    * 同じ実行の中で開き直しても 2ms 程度（実測 2026-11-05）なので、使い回しはしない。
    */
   function hub() {
-    var id = hubId();
+    var id = hubProp();
     return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
   }
+  /**
+   * BASEシートの ID。アプリは「学習BASE の中で動いているか」をこれで見分けるので、HUB_ID が要らない形
+   * （BASEシートに付けた GAS）でも必ず返す（2026-12：空を返していて、算数TA が記録も集計も黙って飛ばしていた）。
+   * 学習BASE の読み込み係（LB_LOADER）で動く時だけ。アプリ単体の GAS に貼った時は、付いているシートは BASEシートではない
+   */
   function hubId() {
+    var id = hubProp();
+    if (id || typeof LB_LOADER === 'undefined') return id;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    return ss ? String(ss.getId()) : '';
+  }
+  function hubProp() {
     return String(PropertiesService.getScriptProperties().getProperty('HUB_ID') || '').trim();
   }
   /** アプリの設置時に1回だけ実行する（ハブのURLかIDを渡す） */
@@ -1516,16 +1527,16 @@ var LbFacts = (function () {
   /** 読んだ位置の表に「済み」の印を置く・見る（過去の記録を1回だけ取り込むため） */
   function marked(hubSs, key) { return !!readCursor(hubSs)[key]; }
   function mark(hubSs, key) { var c = readCursor(hubSs); c[key] = 1; writeCursor(hubSs, c); }
-  /**
-   * 記録先のシートが差し替わった時、前のシートで読んだ位置を消す（消さないと、新しいシートの初めの行を読み飛ばす）。
-   * 前の印にシートの ID が無い（古い版の印）時は差し替えたか分からないので、集計が空の時だけ消す（二重に足さない）
-   */
-  function sheetChanged(hubSs, fy, srcKey, flag) {
-    var c = readCursor(hubSs), known = false, hit = false;
-    for (var k in c) if (k.indexOf(flag + '|') === 0) known = true;
-    var sh = hubSs.getSheetByName('facts_' + fy);
-    if (!known && sh && sh.getLastRow() > 1) return;
-    for (var j in c) if (j.indexOf(srcKey + '|sessions_' + fy) === 0) { delete c[j]; hit = true; }
+  /** 「済み」の印に付いているスプレッドシートの ID の一覧（ID の無い古い印は ''） */
+  function markedIds(hubSs, flags) {
+    var c = readCursor(hubSs), out = [];
+    for (var k in c) flags.forEach(function (f) { if (k === f) out.push(''); else if (k.indexOf(f + '|') === 0) out.push(k.slice(f.length + 1)); });
+    return out;
+  }
+  /** 読んだ位置を消す（記録先のシートが差し替わった時。消さないと、新しいシートの初めの行を読み飛ばす） */
+  function resetCursor(hubSs, prefix) {
+    var c = readCursor(hubSs), hit = false;
+    for (var k in c) if (k.indexOf(prefix) === 0) { delete c[k]; hit = true; }
     if (hit) writeCursor(hubSs, c);
   }
   /** その記録先の最初の新しい形の記録の時刻（無ければ null）。過去の記録はこれより前だけを取り込む */
@@ -1573,7 +1584,7 @@ var LbFacts = (function () {
 
   return { HEAD: HEAD, weekOf: weekOf, addWeeks: addWeeks, addSession: addSession, merge: merge, toRows: toRows, fromRows: fromRows,
     combine: combine, stats: stats, recent: recent, state: state, ingest: ingest, rebuild: rebuild, read: read,
-    mergeSessions: mergeSessions, sheetChanged: sheetChanged, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
+    mergeSessions: mergeSessions, markedIds: markedIds, resetCursor: resetCursor, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();
 
 // ===== gas/Alerts.gs =====
@@ -3238,25 +3249,28 @@ var LbPlatform = (function () {
   function legacy() {
     var hub = Base.hub(), fy = Base.fy(), errs = [], t0 = Date.now();
     past = { rows: 0, noRoster: 0, noType: 0, oldYear: 0 };
+    var fs = hub.getSheetByName('facts_' + fy), hadFacts = !!fs && fs.getLastRow() > 1;   // 集計が空なら、前の印があっても何も入っていない
     eachApp(function (k, m) {
       if (typeof m.legacySources !== 'function' || typeof m.legacySessions !== 'function') return;
       var srcs = []; try { srcs = m.legacySources(); } catch (e) { errs.push(k + ': ' + e.message); return; }
       var ss = {}; try { (m.sessionSources ? m.sessionSources() : []).forEach(function (s) { ss[s.key] = s.ss; }); } catch (e) {}
       srcs.forEach(function (src) {
         if (!ss[src.key]) return;   // 開けない記録先には印を付けない
-        var any = 'legacy|' + src.key + '|' + fy, flag = any + '|' + ss[src.key].getId();
+        // legacy2：前の印（legacy）は、アプリが記録を読まずに「済み」にしていたことがあるので、済みとは見なさない
+        var tail = '|' + src.key + '|' + fy, id = ss[src.key].getId(), flag = 'legacy2' + tail + '|' + id;
         if (LbFacts.marked(hub, flag)) return;
         if (Date.now() - t0 > 100 * 1000) return;   // 残りの記録先は次の回に（済みの印は記録先ごと）
         try {
-          var again = LbFacts.marked(hub, any);          // 前に、この単元の別のシート（または同じシート）で取り込みを済ませている
-          if (again) LbFacts.sheetChanged(hub, fy, src.key, any);
+          // 前に、この単元の別のシート（または同じシート）で取り込みを済ませているかもしれない
+          var ids = LbFacts.markedIds(hub, ['legacy' + tail, 'legacy2' + tail]), again = hadFacts && ids.length > 0;
+          if (!hadFacts || (ids.some(function (x) { return x; }) && ids.indexOf(id) < 0)) LbFacts.resetCursor(hub, src.key + '|sessions_' + fy);
           var list = m.legacySessions(src.unit, LbFacts.firstSessionTs(ss[src.key], fy) || new Date()), st = list.stat;
           // 前にも取り込んでいたら、まだ集計に無い 児童×技能×週 だけを足す（同じ記録を二重に足さない）
           var n = LbFacts.mergeSessions(hub, fy, list, again);
           if (st) { past.rows += st.rows; past.noRoster += st.noRoster; past.noType += st.noType; }
           past.oldYear += list.filter(function (s) { return Base.fyOf(s.ts) !== fy; }).length;
           if (st && st.noRoster && !n) return;           // 1人も名簿と合わない：名簿を直した後に入るよう、印を付けない
-          LbFacts.mark(hub, any); LbFacts.mark(hub, flag);
+          LbFacts.mark(hub, flag);
           console.log('過去の記録を取り込んだ：' + src.key + '（' + n + ' 行）');
         } catch (e) { errs.push(src.key + ': ' + e.message); }
       });
