@@ -322,6 +322,48 @@ t('3年生TA：目録から開ける。先生が既習を決めると出題さ�
   assert.strictEqual(st.units.find(x => x.id === 'length').all, 6);
 });
 
+t('3年生TAの本だな：ほかの単元の本番が、その日のうちに出る。夜の集計の後も二重にならない。先生が今すぐ反映できる', () => {
+  const S = school(), T = 'tan@edu.nishi.or.jp', kid = '11111111@kyoiku.edu.nishi.or.jp';
+  delete S.props['u:kuku:ready_schema'];
+  S.hub.insertSheet('teachers').v.push(['メール', '学年', '組'], [T, 3, 1]);
+  for (const u of ['kuku', 'review3']) run(S, kid).doGet({ parameter: { app: 'tamath', unit: u } });
+  const api = (mail, unit, name, args) => { const c = run(S, mail); c.doGet({ parameter: {} }); return c.LbPlatform.appApi('tamath', unit, name, args || []); };
+  const play = (unit, practice) => { const s = api(kid, unit, 'startSession', [1, practice]); assert.ok(s.ok, s.msg); return api(kid, unit, 'submitSession', [s.token, Array.from({ length: 8 }, (_, i) => ({ i, a: [['1']], ms: 1500 }))]); };
+  const all = () => { const st = api(kid, 'review3', 'boot').reviewStats, k = st.units.find(x => x.id === 'kuku'); return [st.totalAnswers, k ? k.all : 0]; };
+  api(T, 'kuku', 'saveClassConfig', [[{ cls: '3-1', modes: { 1: true, 2: true, 3: true, 4: true } }]]);
+  assert.match(api(T, 'review3', 'refreshReviewFacts').msg, /まだ1件もありません/, '記録が無い時は、無いと分かる');
+  assert.deepStrictEqual(all(), [0, 0]);
+  play('kuku', false);
+  assert.deepStrictEqual(all(), [8, 8], '解いた直後（一時保存を消さなくても）。既習が未設定でも出る');
+  play('kuku', true);
+  assert.deepStrictEqual(all(), [8, 8], '練習は数えない');
+  // 当日の控えが消えた・控えを置く前の版で解いた記録：先生が押せば出る
+  const cache = S.cache; S.cache = {};
+  assert.deepStrictEqual(all(), [0, 0]);
+  const r = api(T, 'review3', 'refreshReviewFacts');
+  assert.ok(r.ok && r.kids === 1 && r.read === 2, r.msg);
+  assert.deepStrictEqual(all(), [8, 8]);
+  S.cache = cache; for (const k of Object.keys(S.cache)) if (/rvw_/.test(k)) delete S.cache[k];
+  assert.deepStrictEqual(all(), [8, 8], '控えが残っていても、集計に入った回は足さない');
+  assert.strictEqual(api(T, 'review3', 'refreshReviewFacts').read, 0, 'もう一度押しても足さない');
+  assert.throws(() => api(kid, 'review3', 'refreshReviewFacts'), /権限/);
+  // 3年生TAの本番：送った返事に、いまの回を足した成績が入る
+  api(T, 'review3', 'saveReviewLearned', [[{ cls: '3-1', learned: { 'kuku:1': true } }]]);
+  api(T, 'review3', 'saveClassConfig', [[{ cls: '3-1', modes: { 1: true, 2: true } }]]);
+  assert.strictEqual(play('review3', false).reviewStats.totalAnswers, 16);
+  // 集計中の印がある間は、二重に走らせない
+  S.props.LB_FACTS_BUSY = String(Date.now());
+  assert.match(api(T, 'review3', 'refreshReviewFacts').msg, /いま集計しています/);
+  S.props.LB_FACTS_BUSY = String(Date.now() - 8 * 60000);
+  // 夜：教科の処理が途中で止められても、集計は先に終わっている
+  const c = run(S); c.doGet({ parameter: {} }); c.LbPlatform.appApi('tamath', 'kuku', 'unitIdsForTest', []);
+  c.LB_MODULES.tamath.nightly = () => { throw new Error('6分の上限'); };
+  c.LbPlatform.nightly();
+  assert.strictEqual(S.hub.sheets.facts_2026.v.slice(1).reduce((n, x) => n + Number(x[7]), 0), 16);
+  for (const k of Object.keys(S.cache)) if (/rvw_/.test(k)) delete S.cache[k];
+  assert.deepStrictEqual(all(), [16, 16]);
+});
+
 t('段階D：過去の log を1回だけ集計へ（新しい形の記録より前の分）→ 今週の3件 → 先生の画面 → 判断の記録 → 月曜のメール（名前なし）', () => {
   const S = school();
   const kuku = makeSS('kuku');

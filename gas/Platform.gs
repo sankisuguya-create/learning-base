@@ -13,6 +13,7 @@
  * アプリ（LB_MODULES）は、各アプリのサーバー側のコードを関数の中に包んだもの（tools/bundle.cjs が作る）。
  * 包むので、アプリの関数（doGet・apiCall など）は大域に出ず、読み込み係の入口を上書きしない。
  */
+var LB_JOB_START = 0;   // 夜・朝の処理を始めた時刻（教科の処理が残り時間を決めるのに使う）
 var LbPlatform = (function () {
   /** 学習BASE の画面から呼べる関数（lbCall の mod・name）。ここに無いものは呼べない。表の中身は各窓口が持つ（LbHome.API） */
   var API = { home: LbHome.API };
@@ -103,7 +104,7 @@ var LbPlatform = (function () {
    * 記録先ごとに「済み」の印を置き、新しい形の記録が始まった時刻より前の分だけを足す（二重に数えない）
    */
   function legacy() {
-    var hub = Base.hub(), fy = Base.fy(), errs = [];
+    var hub = Base.hub(), fy = Base.fy(), errs = [], t0 = Date.now();
     eachApp(function (k, m) {
       if (typeof m.legacySources !== 'function' || typeof m.legacySessions !== 'function') return;
       var srcs = []; try { srcs = m.legacySources(); } catch (e) { errs.push(k + ': ' + e.message); return; }
@@ -111,6 +112,7 @@ var LbPlatform = (function () {
       srcs.forEach(function (src) {
         var flag = 'legacy|' + src.key + '|' + fy;
         if (LbFacts.marked(hub, flag)) return;
+        if (Date.now() - t0 > 100 * 1000) return;   // 残りの記録先は次の回に（済みの印は記録先ごと）
         try {
           var before = ss[src.key] ? LbFacts.firstSessionTs(ss[src.key], fy) : null;
           var n = LbFacts.mergeSessions(hub, fy, m.legacySessions(src.unit, before || new Date()));
@@ -194,14 +196,58 @@ var LbPlatform = (function () {
   }
 
   /** 全アプリの新しい形の記録を「児童×技能×週」に足す（ハブの facts_<年度>）。時間切れなら残りは次の夜 */
-  function facts() {
-    var sources = [];
+  function facts(budgetMs) {
+    var sources = [], at = Date.now();
     eachApp(function (k, m) {
       if (typeof m.sessionSources === 'function') { try { sources = sources.concat(m.sessionSources()); } catch (e) { console.error(k + ' の記録先: ' + e.message); } }
     });
+    lastFacts = { read: 0, more: false, sources: sources.length };
     if (!sources.length) return [];
-    try { var r = LbFacts.ingest(Base.hub(), sources); console.log('集計：' + r.read + ' 行' + (r.more ? '（続きは次回）' : '')); return []; }
+    try {
+      var r = LbFacts.ingest(Base.hub(), sources, { budgetMs: budgetMs });
+      lastFacts.read = r.read; lastFacts.more = r.more;
+      // 集計がどの時刻までの記録を含むか（算数TA の本だなが、これより後の回を控えから足す）
+      if (!r.more) PropertiesService.getScriptProperties().setProperty('LB_FACTS_AT', String(at));
+      console.log('集計：' + r.read + ' 行' + (r.more ? '（続きは次回）' : '')); return []; }
     catch (e) { console.error('集計 失敗: ' + e.message); return ['facts: ' + e.message]; }
+  }
+
+  var lastFacts = null, BUSY = 'LB_FACTS_BUSY';
+  /**
+   * 過去の記録の取り込み＋集計。同時に2つ走ると同じ記録を二重に足すので、印を置いて1つだけにする。
+   * （スクリプトのロックを持ち続けると、その間 児童の記録が書けない。ロックは印を置く一瞬だけ）
+   */
+  function factsJob(budgetMs) {
+    var P = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      if (Date.now() - (Number(P.getProperty(BUSY)) || 0) < 7 * 60 * 1000) return { busy: true, errs: [] };   // 1回の実行は最長6分。止まって残った印は7分で無効
+      P.setProperty(BUSY, String(Date.now()));
+    } finally { lock.releaseLock(); }
+    try {
+      var errs = legacy().concat(facts(budgetMs));
+      return { errs: errs, read: lastFacts.read, more: lastFacts.more, sources: lastFacts.sources };
+    } finally { P.deleteProperty(BUSY); }
+  }
+  /** 先生が押した時に、今すぐ集計する */
+  function refreshFacts() { return factsJob(150 * 1000); }
+  /**
+   * 夜の処理。集計を先に行う：教科ごとの夜の処理（算数TA は最長4分半）の後に置くと、
+   * 1回の実行の上限（6分）で止められて、集計まで届かないことがある
+   */
+  function nightly() {
+    LB_JOB_START = Date.now();
+    var e = [];
+    try { e = factsJob(100 * 1000).errs; } catch (x) { e = ['facts: ' + (x && x.message || x)]; console.error(e[0]); }
+    e = e.concat(directives(), alerts(), usage());
+    return e.concat(each('nightly'));
+  }
+  /** 朝の処理。夜に集計しきれなかった分があれば、先に続きを行う */
+  function daily() {
+    LB_JOB_START = Date.now();
+    var e = [];
+    try { e = factsJob(100 * 1000).errs; } catch (x) { e = ['facts: ' + (x && x.message || x)]; console.error(e[0]); }
+    return e.concat(each('daily'));
   }
 
   function setup() {
@@ -312,7 +358,7 @@ var LbPlatform = (function () {
   function job(fn) { return function () { if (LbMove.moved()) { console.log('移転ずみの旧GAS なので処理しません'); return []; } return fn(); }; }
 
   return { appsReady: appsReady, doGet: doGet, call: call, appApi: appApi, setup: setup,
-    nightly: job(function () { var e = each('nightly'); e = e.concat(legacy()); e = e.concat(facts()); e = e.concat(directives()); e = e.concat(alerts()); return e.concat(usage()); }),
-    weekly: job(weekly), daily: job(function () { return each('daily'); }),
+    refreshFacts: refreshFacts, nightly: job(nightly),
+    weekly: job(weekly), daily: job(daily),
     rollover: job(function () { return each('rollover'); }), continueAll: job(function () { return each('continueAll'); }) };
 })();
