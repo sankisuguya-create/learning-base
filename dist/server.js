@@ -1503,18 +1503,31 @@ var LbFacts = (function () {
    * セッションの形（{ ts, lid, grade, cls, no, app, context, skills }）の配列を集計に足す。
    * 過去の記録（アプリの log など、新しい形の記録が無い頃の分）の取り込みに使う。練習（practice）は足さない
    */
-  function mergeSessions(hubSs, fy, sessions) {
+  function mergeSessions(hubSs, fy, sessions, missingOnly) {
     var add = {};
     (sessions || []).forEach(function (s) { if (s.lid && s.context !== 'practice' && Base.fyOf(s.ts) === fy) addSession(add, s); });
     if (!Object.keys(add).length) return 0;
     var name = 'facts_' + fy, sh = hubSs.getSheetByName(name) || hubSs.insertSheet(name);
     var old = sh.getLastRow() > 1 ? fromRows(sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues()) : {};
-    writeFacts(sh, merge(old, add));
+    if (missingOnly) for (var k in add) if (old[k]) delete add[k];   // もう集計にある 児童×技能×週 には足さない
+    if (Object.keys(add).length) writeFacts(sh, merge(old, add));
     return Object.keys(add).length;
   }
   /** 読んだ位置の表に「済み」の印を置く・見る（過去の記録を1回だけ取り込むため） */
   function marked(hubSs, key) { return !!readCursor(hubSs)[key]; }
   function mark(hubSs, key) { var c = readCursor(hubSs); c[key] = 1; writeCursor(hubSs, c); }
+  /**
+   * 記録先のシートが差し替わった時、前のシートで読んだ位置を消す（消さないと、新しいシートの初めの行を読み飛ばす）。
+   * 前の印にシートの ID が無い（古い版の印）時は差し替えたか分からないので、集計が空の時だけ消す（二重に足さない）
+   */
+  function sheetChanged(hubSs, fy, srcKey, flag) {
+    var c = readCursor(hubSs), known = false, hit = false;
+    for (var k in c) if (k.indexOf(flag + '|') === 0) known = true;
+    var sh = hubSs.getSheetByName('facts_' + fy);
+    if (!known && sh && sh.getLastRow() > 1) return;
+    for (var j in c) if (j.indexOf(srcKey + '|sessions_' + fy) === 0) { delete c[j]; hit = true; }
+    if (hit) writeCursor(hubSs, c);
+  }
   /** その記録先の最初の新しい形の記録の時刻（無ければ null）。過去の記録はこれより前だけを取り込む */
   function firstSessionTs(ss, fy) {
     var names = LbSession.sheetNames(ss, fy);
@@ -1560,7 +1573,7 @@ var LbFacts = (function () {
 
   return { HEAD: HEAD, weekOf: weekOf, addWeeks: addWeeks, addSession: addSession, merge: merge, toRows: toRows, fromRows: fromRows,
     combine: combine, stats: stats, recent: recent, state: state, ingest: ingest, rebuild: rebuild, read: read,
-    mergeSessions: mergeSessions, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
+    mergeSessions: mergeSessions, sheetChanged: sheetChanged, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();
 
 // ===== gas/Alerts.gs =====
@@ -3114,10 +3127,10 @@ var LbHome = (function () {
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
 
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@704156d） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@1441dc6） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "704156d44d7aabc1bf59610cc3277a806b46708a";
+var LB_APP_COMMIT = "1441dc64e14abc3b526749ecbaf57031c83b71f1";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -3573,16 +3586,24 @@ function lbLegacySessions_(unit, before) {
   Base.roster().forEach(function (r) { if (r.lid) { if (r.mail) lidOf[r.mail] = r.lid; lidOf['lid:' + r.lid] = r.lid; } });
   // 新しい形の最初の回は log にも書かれ、その時刻は少し早い（同じ送信の中で log が先）。1分の幅を引いて、同じ回を二重に数えない
   var cut = before ? new Date(before).getTime() - 60000 : Infinity, out = [];
-  sh.getRange(2, 1, sh.getLastRow() - 1, LOG_WIDTH_).getValues().forEach(function (r) {
+  // 単元ごとの GAS だった頃のシートは列の並びが違うことがある（モード名が無いなど）。見出しで引いて、今の並びに直す
+  var all = sh.getRange(1, 1, sh.getLastRow(), Math.max(sh.getLastColumn(), 1)).getValues();
+  var head = all[0].map(function (h) { return String(h).trim(); }), at = LOG_HEAD_.map(function (h) { return head.indexOf(h); });
+  if (at[LOG_COL_.TS] < 0 || at[LOG_COL_.MAIL] < 0) throw new Error('log の見出しに ts・email がありません');
+  // 取り込めなかった訳を先生に出すための数（氏名・メールは出さない）
+  var stat = out.stat = { rows: 0, noRoster: 0, noType: 0 };
+  all.slice(1).forEach(function (raw) {
+    var r = at.map(function (i) { return i < 0 ? '' : raw[i]; });
     var ts = rowTime_(r[LOG_COL_.TS]);
     if (!ts || ts >= cut) return;
+    stat.rows++;
     var lid = lidOf[String(r[LOG_COL_.MAIL]).trim().toLowerCase()];
-    if (!lid) return;
+    if (!lid) { stat.noRoster++; return; }
     var skills = {};
     String(r[LOG_COL_.TSTAT] || '').split(',').forEach(function (part) {
       var v = part.split(':');
-      if (v.length < 8 || !v[0]) return;
-      skills[lbSkill_(v[0])] = { n: Number(v[1]) || 0, ok: Number(v[1]) || 0, tn: Number(v[3]) || 0, sl: Number(v[6]) || 0, sl2: Number(v[7]) || 0, mis: {} };
+      if (v.length < 2 || !v[0]) return;   // 古い記録は時間の欄が少ない。正答の数だけは使う
+      skills[lbSkill_(v[0])] = { n: Number(v[1]) || 0, ok: Number(v[1]) || 0, tn: v.length < 8 ? 0 : Number(v[3]) || 0, sl: Number(v[6]) || 0, sl2: Number(v[7]) || 0, mis: {} };
     });
     String(r[LOG_COL_.MISS] || '').split(',').forEach(function (m) {
       var t = m.split(':')[0];
@@ -3590,7 +3611,7 @@ function lbLegacySessions_(unit, before) {
       var k = lbSkill_(t), sk = skills[k] || (skills[k] = { n: 0, ok: 0, tn: 0, sl: 0, sl2: 0, mis: {} });
       sk.n++;
     });
-    if (!Object.keys(skills).length) return;
+    if (!Object.keys(skills).length) { stat.noType++; return; }
     out.push({ ts: new Date(ts), lid: lid, grade: Number(r[LOG_COL_.GRADE]) || 0, cls: String(r[LOG_COL_.CLS]), no: Number(r[LOG_COL_.NO]) || 0,
       app: 'tamath', context: 'live', skills: skills });
   });
@@ -8130,7 +8151,8 @@ function refreshReviewFacts() {
   Object.keys(kids).forEach(function (lid) { cache_().remove('rvw_' + lid); });
   var n = Object.keys(kids).length, all = Object.keys(inGrade).length;
   var msg = r.errs.length ? '集計できませんでした：' + r.errs.join(' / ')
-    : (n ? grade + '年 ' + all + '人のうち ' + n + '人の記録を、本だなに反映しました' : grade + '年 ' + all + '人の本番の記録は、学習BASE にまだ1件もありません（調べた単元 ' + r.sources + '）') +
+    : (n ? grade + '年 ' + all + '人のうち ' + n + '人の記録を、本だなに反映しました' : grade + '年 ' + all + '人の本番の記録は、学習BASE にまだ1件もありません（調べた単元 ' + r.sources +
+        (r.past ? '・取り込もうとした過去の記録 ' + r.past.rows + ' 回・うち名簿に無い人 ' + r.past.noRoster + '・型の記録が無い ' + r.past.noType + '・前の年度 ' + r.past.oldYear : '') + '）') +
       (r.more ? '。まだ続きがあります。もう一度押してください' : '');
   return { ok: !r.errs.length, msg: msg, kids: n, all: all, read: r.read, sources: r.sources, more: r.more };
 }
@@ -13533,22 +13555,32 @@ var LbPlatform = (function () {
   }
   /**
    * 過去の記録を1回だけ集計に取り込む（アプリが legacySources・legacySessions を持つ時）。
-   * 記録先ごとに「済み」の印を置き、新しい形の記録が始まった時刻より前の分だけを足す（二重に数えない）
+   * 記録先ごとに「済み」の印を置き、新しい形の記録が始まった時刻より前の分だけを足す（二重に数えない）。
+   * 印はスプレッドシートごと。台帳（app_sheets）の URL を差し替えたら、新しい方の過去の記録も取り込む
+   * （2026-12：空のシートの時に付いた印のせいで、差し替えた後の過去の記録が入らなかった）
    */
   function legacy() {
     var hub = Base.hub(), fy = Base.fy(), errs = [], t0 = Date.now();
+    past = { rows: 0, noRoster: 0, noType: 0, oldYear: 0 };
     eachApp(function (k, m) {
       if (typeof m.legacySources !== 'function' || typeof m.legacySessions !== 'function') return;
       var srcs = []; try { srcs = m.legacySources(); } catch (e) { errs.push(k + ': ' + e.message); return; }
       var ss = {}; try { (m.sessionSources ? m.sessionSources() : []).forEach(function (s) { ss[s.key] = s.ss; }); } catch (e) {}
       srcs.forEach(function (src) {
-        var flag = 'legacy|' + src.key + '|' + fy;
+        if (!ss[src.key]) return;   // 開けない記録先には印を付けない
+        var any = 'legacy|' + src.key + '|' + fy, flag = any + '|' + ss[src.key].getId();
         if (LbFacts.marked(hub, flag)) return;
         if (Date.now() - t0 > 100 * 1000) return;   // 残りの記録先は次の回に（済みの印は記録先ごと）
         try {
-          var before = ss[src.key] ? LbFacts.firstSessionTs(ss[src.key], fy) : null;
-          var n = LbFacts.mergeSessions(hub, fy, m.legacySessions(src.unit, before || new Date()));
-          LbFacts.mark(hub, flag);
+          var again = LbFacts.marked(hub, any);          // 前に、この単元の別のシート（または同じシート）で取り込みを済ませている
+          if (again) LbFacts.sheetChanged(hub, fy, src.key, any);
+          var list = m.legacySessions(src.unit, LbFacts.firstSessionTs(ss[src.key], fy) || new Date()), st = list.stat;
+          // 前にも取り込んでいたら、まだ集計に無い 児童×技能×週 だけを足す（同じ記録を二重に足さない）
+          var n = LbFacts.mergeSessions(hub, fy, list, again);
+          if (st) { past.rows += st.rows; past.noRoster += st.noRoster; past.noType += st.noType; }
+          past.oldYear += list.filter(function (s) { return Base.fyOf(s.ts) !== fy; }).length;
+          if (st && st.noRoster && !n) return;           // 1人も名簿と合わない：名簿を直した後に入るよう、印を付けない
+          LbFacts.mark(hub, any); LbFacts.mark(hub, flag);
           console.log('過去の記録を取り込んだ：' + src.key + '（' + n + ' 行）');
         } catch (e) { errs.push(src.key + ': ' + e.message); }
       });
@@ -13644,7 +13676,7 @@ var LbPlatform = (function () {
     catch (e) { console.error('集計 失敗: ' + e.message); return ['facts: ' + e.message]; }
   }
 
-  var lastFacts = null, BUSY = 'LB_FACTS_BUSY';
+  var past = null, lastFacts = null, BUSY = 'LB_FACTS_BUSY';
   /**
    * 過去の記録の取り込み＋集計。同時に2つ走ると同じ記録を二重に足すので、印を置いて1つだけにする。
    * （スクリプトのロックを持ち続けると、その間 児童の記録が書けない。ロックは印を置く一瞬だけ）
@@ -13658,7 +13690,7 @@ var LbPlatform = (function () {
     } finally { lock.releaseLock(); }
     try {
       var errs = legacy().concat(facts(budgetMs));
-      return { errs: errs, read: lastFacts.read, more: lastFacts.more, sources: lastFacts.sources };
+      return { errs: errs, read: lastFacts.read, more: lastFacts.more, sources: lastFacts.sources, past: past };
     } finally { P.deleteProperty(BUSY); }
   }
   /** 先生が押した時に、今すぐ集計する */

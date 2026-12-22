@@ -1,8 +1,8 @@
 // dist/app-tamath.js — 教科 tamath のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@704156d） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@1441dc6） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "704156d44d7aabc1bf59610cc3277a806b46708a";
+var LB_APP_COMMIT = "1441dc64e14abc3b526749ecbaf57031c83b71f1";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -458,16 +458,24 @@ function lbLegacySessions_(unit, before) {
   Base.roster().forEach(function (r) { if (r.lid) { if (r.mail) lidOf[r.mail] = r.lid; lidOf['lid:' + r.lid] = r.lid; } });
   // 新しい形の最初の回は log にも書かれ、その時刻は少し早い（同じ送信の中で log が先）。1分の幅を引いて、同じ回を二重に数えない
   var cut = before ? new Date(before).getTime() - 60000 : Infinity, out = [];
-  sh.getRange(2, 1, sh.getLastRow() - 1, LOG_WIDTH_).getValues().forEach(function (r) {
+  // 単元ごとの GAS だった頃のシートは列の並びが違うことがある（モード名が無いなど）。見出しで引いて、今の並びに直す
+  var all = sh.getRange(1, 1, sh.getLastRow(), Math.max(sh.getLastColumn(), 1)).getValues();
+  var head = all[0].map(function (h) { return String(h).trim(); }), at = LOG_HEAD_.map(function (h) { return head.indexOf(h); });
+  if (at[LOG_COL_.TS] < 0 || at[LOG_COL_.MAIL] < 0) throw new Error('log の見出しに ts・email がありません');
+  // 取り込めなかった訳を先生に出すための数（氏名・メールは出さない）
+  var stat = out.stat = { rows: 0, noRoster: 0, noType: 0 };
+  all.slice(1).forEach(function (raw) {
+    var r = at.map(function (i) { return i < 0 ? '' : raw[i]; });
     var ts = rowTime_(r[LOG_COL_.TS]);
     if (!ts || ts >= cut) return;
+    stat.rows++;
     var lid = lidOf[String(r[LOG_COL_.MAIL]).trim().toLowerCase()];
-    if (!lid) return;
+    if (!lid) { stat.noRoster++; return; }
     var skills = {};
     String(r[LOG_COL_.TSTAT] || '').split(',').forEach(function (part) {
       var v = part.split(':');
-      if (v.length < 8 || !v[0]) return;
-      skills[lbSkill_(v[0])] = { n: Number(v[1]) || 0, ok: Number(v[1]) || 0, tn: Number(v[3]) || 0, sl: Number(v[6]) || 0, sl2: Number(v[7]) || 0, mis: {} };
+      if (v.length < 2 || !v[0]) return;   // 古い記録は時間の欄が少ない。正答の数だけは使う
+      skills[lbSkill_(v[0])] = { n: Number(v[1]) || 0, ok: Number(v[1]) || 0, tn: v.length < 8 ? 0 : Number(v[3]) || 0, sl: Number(v[6]) || 0, sl2: Number(v[7]) || 0, mis: {} };
     });
     String(r[LOG_COL_.MISS] || '').split(',').forEach(function (m) {
       var t = m.split(':')[0];
@@ -475,7 +483,7 @@ function lbLegacySessions_(unit, before) {
       var k = lbSkill_(t), sk = skills[k] || (skills[k] = { n: 0, ok: 0, tn: 0, sl: 0, sl2: 0, mis: {} });
       sk.n++;
     });
-    if (!Object.keys(skills).length) return;
+    if (!Object.keys(skills).length) { stat.noType++; return; }
     out.push({ ts: new Date(ts), lid: lid, grade: Number(r[LOG_COL_.GRADE]) || 0, cls: String(r[LOG_COL_.CLS]), no: Number(r[LOG_COL_.NO]) || 0,
       app: 'tamath', context: 'live', skills: skills });
   });
@@ -5015,7 +5023,8 @@ function refreshReviewFacts() {
   Object.keys(kids).forEach(function (lid) { cache_().remove('rvw_' + lid); });
   var n = Object.keys(kids).length, all = Object.keys(inGrade).length;
   var msg = r.errs.length ? '集計できませんでした：' + r.errs.join(' / ')
-    : (n ? grade + '年 ' + all + '人のうち ' + n + '人の記録を、本だなに反映しました' : grade + '年 ' + all + '人の本番の記録は、学習BASE にまだ1件もありません（調べた単元 ' + r.sources + '）') +
+    : (n ? grade + '年 ' + all + '人のうち ' + n + '人の記録を、本だなに反映しました' : grade + '年 ' + all + '人の本番の記録は、学習BASE にまだ1件もありません（調べた単元 ' + r.sources +
+        (r.past ? '・取り込もうとした過去の記録 ' + r.past.rows + ' 回・うち名簿に無い人 ' + r.past.noRoster + '・型の記録が無い ' + r.past.noType + '・前の年度 ' + r.past.oldYear : '') + '）') +
       (r.more ? '。まだ続きがあります。もう一度押してください' : '');
   return { ok: !r.errs.length, msg: msg, kids: n, all: all, read: r.read, sources: r.sources, more: r.more };
 }

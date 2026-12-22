@@ -364,6 +364,51 @@ t('3年生TAの本だな：ほかの単元の本番が、その日のうちに�
   assert.deepStrictEqual(all(), [16, 16]);
 });
 
+t('台帳の URL を差し替えたら、空のシートの時に「済み」にした単元でも、過去の log が本だなに入る（二重に足さない）', () => {
+  const S = school(), T = 'tan@edu.nishi.or.jp', kid = '11111111@kyoiku.edu.nishi.or.jp', url = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit';
+  const A = 'EMPTYxxxxxxxxxxxxxxxxxxxxx', B = 'OLDxxxxxxxxxxxxxxxxxxxxxxx', C = 'COPYxxxxxxxxxxxxxxxxxxxxxx';
+  S.hub.insertSheet('teachers').v.push(['メール', '学年', '組'], [T, 3, 1]);
+  S.hub.insertSheet('app_sheets').v.push(['アプリ', '単元', 'スプレッドシート', '状態', '作成'], ['tamath', 'kuku', url(A), '', '2026-11-20']);
+  S.units = { [A]: makeSS(A), [B]: makeSS(B), [C]: makeSS(C) };
+  S.units[A].insertSheet('log').v.push(['ts', 'email']);
+  run(S, kid).doGet({ parameter: { app: 'tamath', unit: 'review3' } });
+  const api = (mail, name, args) => { const c = run(S, mail); c.doGet({ parameter: {} }); return c.LbPlatform.appApi('tamath', 'review3', name, args || []); };
+  const kuku = () => { const u = api(kid, 'boot').reviewStats.units.find(x => x.id === 'kuku'); return u ? [u.all, u.allOk] : [0, 0]; };
+  assert.match(api(T, 'refreshReviewFacts').msg, /まだ1件もありません/);
+  // 前の版が付けた印（シートの ID が無い）と、空のシートで進んだ読んだ位置
+  const cur = S.hub.sheets.facts_cursor; cur.v = cur.v.filter(r => !/\|2026\|/.test(String(r[1])));
+  assert.ok(cur.v.some(r => r[0] === 'legacy' && r[1] === 'tamath:kuku|2026'));
+  // 旧版のシート：列の並びが違い（モード名が無い）、型の統計に時間の欄が無い行もある
+  const day = k => new Date(Date.now() - k * 7 * 86400000), head = ['ts', 'email', '学年', '組', '番号', '氏名', 'mode', 'limit_sec', 'correct', 'attempts', 'miss_items', 'slow_items', 'type_stats', 'wrong_items'];
+  const row = (k, mail, miss, stat) => [day(k), mail, 3, '1', 5, 'あ', 3, 60, 9, 10, miss, '', stat, ''];
+  const old = [head, row(3, kid, 'x7:7x1', 'x7:9:0'), row(2, kid, '', 'x8:5:0:5:5000:0:34.5:238')];
+  S.units[B].insertSheet('log').v.push(...old, row(2, 'dareka@kyoiku.edu.nishi.or.jp', '', 'x8:5:0'));
+  const link = id => { S.hub.sheets.app_sheets.v[1][2] = url(id); S.cache = {}; };
+  link(B);
+  const r = api(T, 'refreshReviewFacts');
+  assert.match(r.msg, /1人の記録を、本だなに反映しました/);
+  S.cache = {};
+  assert.deepStrictEqual(kuku(), [15, 14], '9問正答＋1問誤答＋5問正答');
+  api(T, 'refreshReviewFacts'); S.cache = {};
+  assert.deepStrictEqual(kuku(), [15, 14], 'もう一度押しても増えない');
+  S.units[C].insertSheet('log').v.push(...old); link(C);
+  api(T, 'refreshReviewFacts'); S.cache = {};
+  assert.deepStrictEqual(kuku(), [15, 14], '写しのシートに差し替えても、二重に足さない');
+});
+
+t('過去の log が名簿と1人も合わない時は、訳が分かり、名簿を直した後に入る', () => {
+  const S = school(), T = 'tan@edu.nishi.or.jp', kid = '11111111@kyoiku.edu.nishi.or.jp', B = 'OLDxxxxxxxxxxxxxxxxxxxxxxx';
+  S.hub.insertSheet('teachers').v.push(['メール', '学年', '組'], [T, 3, 1]);
+  S.hub.insertSheet('app_sheets').v.push(['アプリ', '単元', 'スプレッドシート', '状態', '作成'], ['tamath', 'kuku', 'https://docs.google.com/spreadsheets/d/' + B + '/edit', '', '2026-11-20']);
+  S.units = { [B]: makeSS(B) };
+  S.units[B].insertSheet('log').v.push(['ts', 'email', 'miss_items', 'type_stats'], [new Date(Date.now() - 9 * 86400000), 'mukashi@kyoiku.edu.nishi.or.jp', '', 'x7:3:0']);
+  run(S, kid).doGet({ parameter: { app: 'tamath', unit: 'review3' } });
+  const press = () => { const c = run(S, T); c.doGet({ parameter: {} }); return c.LbPlatform.appApi('tamath', 'review3', 'refreshReviewFacts', []); };
+  assert.match(press().msg, /過去の記録 1 回・うち名簿に無い人 1/);
+  S.units[B].sheets.log.v[1][1] = kid; S.cache = {};
+  assert.match(press().msg, /1人の記録を/);
+});
+
 t('段階D：過去の log を1回だけ集計へ（新しい形の記録より前の分）→ 今週の3件 → 先生の画面 → 判断の記録 → 月曜のメール（名前なし）', () => {
   const S = school();
   const kuku = makeSS('kuku');
