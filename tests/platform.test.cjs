@@ -10,9 +10,10 @@ let n = 0; const t = (name, fn) => { const r = fn(); n++; if (r && r.then) r.the
 
 /** 1つの「学校」：一時保存・プロパティ・ハブ・jsDelivr は実行をまたいで残る */
 function school(opts = {}) {
-  const S = { cache: {}, props: { HUB_ID: 'HUBxxxxxxxxxxxxxxxxxxxxxx', 'u:kuku:ready_schema': '7' }, fetches: [], down: false, triggers: [], hub: makeSS('hub') };
+  const S = { cache: {}, props: { 'u:kuku:ready_schema': '7' }, fetches: [], down: false, triggers: [], hub: makeSS('hub') };
   S.hub.insertSheet('platform').v.push(['版', VER], ['指紋', opts.sha === undefined ? '' : opts.sha]);
   S.hub.insertSheet('roster').v.push(['メール', '学年', '組', '番号', '姓', '名'], ['11111111@kyoiku.edu.nishi.or.jp', 3, 1, 5, '田中', 'はなこ']);
+  S.bound = S.hub;   // 本番と同じ形：BASEシートに付けた GAS（HUB_ID は無い）
   S.files = {};   // jsDelivr の dist/ にあるファイル全部
   for (const f of fs.readdirSync(path.join(R, 'dist'))) S.files[f] = DIST(f);
   return S;
@@ -364,6 +365,14 @@ t('3年生TAの本だな：ほかの単元の本番が、その日のうちに�
   assert.deepStrictEqual(all(), [16, 16]);
 });
 
+t('BASEシートに付けた GAS（HUB_ID なし）：アプリは学習BASE の中だと分かる。学習BASE の外では今まで通り', () => {
+  const S = school(); assert.strictEqual(S.props.HUB_ID, undefined);
+  const c = run(S); c.doGet({ parameter: {} });
+  assert.strictEqual(c.Base.hubId(), S.hub.getId());
+  c.LB_LOADER = undefined;
+  assert.strictEqual(c.Base.hubId(), '', '単体の GAS に貼った時は、付いているシートを BASEシートと取り違えない');
+});
+
 t('台帳の URL を差し替えたら、空のシートの時に「済み」にした単元でも、過去の log が本だなに入る（二重に足さない）', () => {
   const S = school(), T = 'tan@edu.nishi.or.jp', kid = '11111111@kyoiku.edu.nishi.or.jp', url = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit';
   const A = 'EMPTYxxxxxxxxxxxxxxxxxxxxx', B = 'OLDxxxxxxxxxxxxxxxxxxxxxxx', C = 'COPYxxxxxxxxxxxxxxxxxxxxxx';
@@ -375,9 +384,8 @@ t('台帳の URL を差し替えたら、空のシートの時に「済み」に
   const api = (mail, name, args) => { const c = run(S, mail); c.doGet({ parameter: {} }); return c.LbPlatform.appApi('tamath', 'review3', name, args || []); };
   const kuku = () => { const u = api(kid, 'boot').reviewStats.units.find(x => x.id === 'kuku'); return u ? [u.all, u.allOk] : [0, 0]; };
   assert.match(api(T, 'refreshReviewFacts').msg, /まだ1件もありません/);
-  // 前の版が付けた印（シートの ID が無い）と、空のシートで進んだ読んだ位置
-  const cur = S.hub.sheets.facts_cursor; cur.v = cur.v.filter(r => !/\|2026\|/.test(String(r[1])));
-  assert.ok(cur.v.some(r => r[0] === 'legacy' && r[1] === 'tamath:kuku|2026'));
+  // 学校の状態：前の版が、記録を読まずに「済み」の印を付けている（シートの ID の無い印と、差し替えた後のシートの印）
+  S.hub.sheets.facts_cursor.v.push(['legacy', 'tamath:kuku|2026', 1, ''], ['legacy', 'tamath:kuku|2026|' + B, 1, '']);
   // 旧版のシート：列の並びが違い（モード名が無い）、型の統計に時間の欄が無い行もある
   const day = k => new Date(Date.now() - k * 7 * 86400000), head = ['ts', 'email', '学年', '組', '番号', '氏名', 'mode', 'limit_sec', 'correct', 'attempts', 'miss_items', 'slow_items', 'type_stats', 'wrong_items'];
   const row = (k, mail, miss, stat) => [day(k), mail, 3, '1', 5, 'あ', 3, 60, 9, 10, miss, '', stat, ''];
@@ -461,9 +469,9 @@ t('段階D：過去の log を1回だけ集計へ（新しい形の記録より�
 t('版の欄が不正・BASEシートが分からないなら、理由を出して止まる', () => {
   const S = school(); S.hub.sheets.platform.v[0][1] = 'main';
   assert.match(run(S).doGet({ parameter: {} }).html, /コミット番号でもタグでもありません/);
-  const S2 = school(); delete S2.props.HUB_ID;
+  const S2 = school(); S2.bound = null;
   assert.match(run(S2).doGet({ parameter: {} }).html, /BASEシートが分かりません/);
-  const S3 = school(); S3.bound = S3.hub; delete S3.props.HUB_ID;   // BASEシートに付けた GAS：HUB_ID は要らない
+  const S3 = school();   // BASEシートに付けた GAS：HUB_ID は要らない
   assert.match(run(S3).doGet({ parameter: {} }).html, /LB_BOOT/);
   assert.doesNotMatch(run(S3).doGet({ parameter: {} }).html, /先生へ/);
 });
@@ -650,7 +658,7 @@ t('国語（漢字の森）：学習BASE の中で動く。準備（KANZI_SS_ID�
 t('貼り直す前の読み込み係（前の形）でも、新しい dist/ で今まで通り動く（全部入りの server.js・html.json を読む）', () => {
   const OLD = fs.readFileSync(path.join(__dirname, 'fixtures-old-loader.gs'), 'utf8');
   assert.ok(!OLD.includes('lbApp_'), '前の形の読み込み係');
-  const S = school({ sha: MANIFEST.server }), kid = '11111111@kyoiku.edu.nishi.or.jp';
+  const S = school({ sha: MANIFEST.server }), kid = '11111111@kyoiku.edu.nishi.or.jp'; S.props.HUB_ID = 'HUBxxxxxxxxxxxxxxxxxxxxxx'; S.bound = null;   // 前の形
   assert.match(run(S, kid, OLD).doGet({ parameter: {} }).html, /home\.js/);
   assert.match(run(S, kid, OLD).doGet({ parameter: { app: 'tamath', unit: 'kuku', full: '1' } }).html, /var APP_ID = "kuku";/);
   assert.ok(run(S, kid, OLD).apiCall('kuku', 'unitIdsForTest', []).length >= 14);
@@ -751,6 +759,7 @@ t('国語の準備：台帳に kanzi の行があれば使える（前の形の 
 });
 t('移転：旧GAS で lbMoveOut → 新しいBASEシート（GAS が付いている）で lbSetup → 旧URL は新しい URL を案内し、旧GAS は夜の処理をしない', () => {
   const S = school();
+  S.props.HUB_ID = 'HUBxxxxxxxxxxxxxxxxxxxxxx'; S.bound = null;   // 前の形
   S.props['unit_sheet:kuku'] = ID_A; S.props.KANZI_SS_ID = ID_K; S.props['u:kuku:mode'] = '=公開';
   S.hub.insertSheet('teachers').v.push(['メール', '学年', '組'], ['t@edu.nishi.or.jp', 3, 1]);
   S.hub.insertSheet('facts_2026').v.push(['h']);
