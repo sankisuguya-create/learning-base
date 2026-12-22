@@ -3138,10 +3138,10 @@ var LbHome = (function () {
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
 
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@1441dc6） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@37cf3ab） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "1441dc64e14abc3b526749ecbaf57031c83b71f1";
+var LB_APP_COMMIT = "37cf3abf4196a6e2d210a10a9fea02728f126e2b";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- dist/multi/Core.gs ---
@@ -10920,7 +10920,7 @@ UNIT_DEFS['review3'] = {
   },
 
   units: {},
-  digitCap: {},
+  digitCap: { review_fallback: { '': 2 } },   // 契約検査の1問ぶん（児童に出る問題は、元の単元の宣言を使う）
   scale: {},
   glyph: {},
   slotColor: {},
@@ -10939,7 +10939,7 @@ UNIT_DEFS['review3'] = {
     '<b>3年生TA</b>：同じ学年の既習単元から完全ランダム（モード1）または苦手中心（モード2）で出題します。<br>' +
     '・新しい単元が追加されると、「既習の単元・モード」の表に自動で並びます（既定はOFF）。<br>' +
     '・1問ごとに元の単元のスキル（<code>math/&lt;単元&gt;/&lt;型&gt;</code>）として学習BASEに記録されます。<br>' +
-    '・むせいげんモードでも記録を保存します（本番3分の自己ベストとは別扱い）。',
+    '・むせいげんは記録しません（本だなの成績にも入りません）。',
 
   /**
    * 出題の正本は Core.gs の reviewGenFromCtx_（isReview の単元はそちらを通る）。
