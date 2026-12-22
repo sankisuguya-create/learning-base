@@ -2,7 +2,7 @@
   "_": "学習BASE に載せるアプリと、その版（コミット）。tools/bundle.cjs がこの版のファイルを取り込んで dist/ を作る。アプリを更新する時はここの commit を書き換えて npm run bundle",
   "tamath": {
     "repo": "sankisuguya-create/arithmetic-timeattack",
-    "commit": "1441dc64e14abc3b526749ecbaf57031c83b71f1",
+    "commit": "37cf3abf4196a6e2d210a10a9fea02728f126e2b",
     "server": [
       "dist/multi/Core.gs",
       "dist/multi/AllUnits.gs"
