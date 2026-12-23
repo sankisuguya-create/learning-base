@@ -557,16 +557,43 @@
       .catch(function (e) { toast('保存できませんでした：' + (e && e.message || e)); });
   }
 
+  /* ---------- ブラウザの「戻る」（端末の戻る操作も同じ）：教科・閾値の画面からは、学習BASE の外ではなくホームへ戻す ----------
+   * 画面を開く時に履歴を1段だけ積む。「← もどる」も履歴を戻して同じ道を通す（履歴が余ると、次の「戻る」が空振りする）。
+   * 本番は GAS の枠（iframe）の中だが、枠の中で積んだ履歴もブラウザの「戻る」の対象になる。URL は変えない。
+   * 履歴が使えない時は、今までどおり「← もどる」だけでホームへ戻る。 */
+  function histView() { try { return (history.state && history.state.lbView) || ''; } catch (e) { return ''; } }
+  var leaving = false;                                               // 「← もどる」で履歴を戻している途中（知らせが届くまでの一瞬）
+  function histPush(view, id) {
+    if (leaving) return;                                             // 知らせが届いた時に積む（popstate の中）
+    try { history[histView() ? 'replaceState' : 'pushState']({ lbView: view, id: id || '' }, ''); } catch (e) {}
+  }
+  function histBack() {
+    goHome();                                                        // 画面は待たずに切り替え、履歴は後から合わせる
+    if (histView() && !leaving) { leaving = true; history.back(); }
+  }
+  function goHome() {
+    if (S.view === 'home') return;
+    S.sel = ''; S.palette = false; S.typo = false;
+    if (S.view === 'subject' && !S.opened && !S.edit) store('lb-dead', (Number(store('lb-dead')) || 0) + 1);   // 行き止まり：教科に入って何も開かずに戻った
+    S.view = 'home'; render();
+  }
+  window.addEventListener('popstate', function (e) {
+    var st = e.state || {};
+    if (leaving) { leaving = false; if (S.view !== 'home') histPush(S.view, S.subject); return; }   // もう次の画面を開いていたら、その分を積む
+    if (st.lbView === 'subject' && st.id) {                          // 「進む」で教科へ
+      S.view = 'subject'; S.subject = st.id; S.opened = false; S.sel = ''; S.palette = false; S.typo = false; render(); return;
+    }
+    if (st.lbView === 'tuning' && S.boot && S.boot.owner) { S.view = 'tuning'; S.exp = null; loadTuning(); return; }
+    goHome();
+  });
+  if (histView()) { try { history.replaceState(null, ''); } catch (e) {} }   // 読み直した時はホームから始まるので、前の印を消す
+
   root.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-act]');
     if (!b) return;
     var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
-    if (act === 'subject') { S.view = 'subject'; S.subject = id; S.opened = false; S.sel = ''; S.palette = false; S.typo = false; render(); window.scrollTo(0, 0); return; }
-    if (act === 'back') {
-      S.sel = ''; S.palette = false; S.typo = false;
-      if (S.view === 'subject' && !S.opened && !S.edit) store('lb-dead', (Number(store('lb-dead')) || 0) + 1);   // 行き止まり：教科に入って何も開かずに戻った
-      S.view = 'home'; render(); return;
-    }
+    if (act === 'subject') { S.view = 'subject'; S.subject = id; S.opened = false; S.sel = ''; S.palette = false; S.typo = false; histPush('subject', id); render(); window.scrollTo(0, 0); return; }
+    if (act === 'back') { histBack(); return; }
     if (act === 'edit') { S.edit = !S.edit; S.sel = ''; S.palette = false; S.typo = false; render(); return; }
     if (act === 'sel-close') { S.sel = ''; S.palette = false; S.typo = false; render(); return; }
     if (act === 'sel-color') { S.palette = !S.palette; S.typo = false; render(); return; }
@@ -614,7 +641,7 @@
       }).catch(function (e) { toast('保存できませんでした：' + (e && e.message || e)); });
       return;
     }
-    if (act === 'shot') { S.shot = !S.shot; S.as = null; S.exp = null; if (S.view === 'tuning') S.view = 'home'; render(); return; }
+    if (act === 'shot') { S.shot = !S.shot; S.as = null; S.exp = null; if (S.view === 'tuning') histBack(); render(); return; }
     if (act === 'kroster' || act === 'kroster-use' || act === 'kroster-back') {
       S.kr = { busy: true }; render();
       var kc = act === 'kroster' ? ['app:kanzi', 'api_lbRosterCheck', []] : ['app:kanzi', 'api_lbRosterUse', [act === 'kroster-use']];
@@ -623,7 +650,7 @@
       return;
     }
     if (act === 'kroster-close') { S.kr = null; render(); return; }
-    if (act === 'tune') { S.view = 'tuning'; S.exp = null; window.scrollTo(0, 0); loadTuning(); return; }
+    if (act === 'tune') { S.view = 'tuning'; histPush('tuning'); S.exp = null; window.scrollTo(0, 0); loadTuning(); return; }
     if (act === 'rule-try') {
       var vals = ruleValues();
       P.call('homeTryRules', vals).then(function (r) {

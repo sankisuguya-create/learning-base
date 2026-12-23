@@ -108,6 +108,34 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       if (await p.locator('.lb-fb').count()) fails.push('teacher: 先生モードを切っても気づきの欄が残る');
       await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('lb-demo') || '{}'); delete s.fb; delete s.rules; localStorage.setItem('lb-demo', JSON.stringify(s)); });
     }
+    if (role === 'child3') {   // ブラウザの「戻る」：教科からホームへ（学習BASE の外へ出ない）。「← もどる」の後に空振りの履歴を残さない
+      // 本番と同じく、別の origin の枠（iframe）の中でも確かめる
+      const page = `http://localhost:${port}/web/demo.html?role=child3`;
+      for (const framed of [false, true]) {
+        const n = 'child3 戻る' + (framed ? '（枠の中）' : '') + ': ', h = await b.newPage({ viewport: { width: 1366, height: 768 } });
+        await h.goto(`http://localhost:${port}/README.md`);
+        if (framed) {
+          const out = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(`<iframe src="${page}" style="width:1300px;height:700px" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>`); }).listen(0, '127.0.0.1');
+          await new Promise(ok => out.once('listening', ok)); out.unref();
+          await h.goto(`http://127.0.0.1:${out.address().port}/`);
+        } else await h.goto(page);
+        const outer = h.url(), f = () => framed ? h.frames()[1] : h.mainFrame(), sub = () => f().locator('.lb-shead').count();
+        const enter = async () => { await f().click('[data-act=subject][data-id=sansu]'); await h.waitForTimeout(150); };
+        const step = async js => { await h.evaluate(js).catch(() => {}); await h.waitForTimeout(400); };   // 外側の履歴を動かす（ブラウザのボタンと同じ）
+        await f().waitForSelector('[data-act=subject]'); await enter();
+        if (!await sub()) fails.push(n + '教科が開かない');
+        await step('history.back()');
+        if (h.url() !== outer || await sub() || !await f().locator('.lb-tile').count()) fails.push(n + '教科から戻るとホームにならない');
+        await step('history.forward()'); if (!await sub()) fails.push(n + '「進む」で教科に戻らない');
+        for (let i = 0; i < 3; i++) { await f().click('[data-act=back]'); await enter(); }   // 出入りをくり返しても1段だけ
+        await f().evaluate(() => { document.querySelector('[data-act=back]').click(); document.querySelector('[data-act=subject][data-id=sansu]').click(); });   // 続けて押す
+        await h.waitForTimeout(300); if (!await sub()) fails.push(n + '続けて押すと教科が閉じる');
+        await step('history.back()'); if (h.url() !== outer || await sub()) fails.push(n + '出入りの後、戻るでホームにならない');
+        await enter(); await f().click('[data-act=back]'); await h.waitForTimeout(300);
+        await step('history.back()'); if (h.url() === outer) fails.push(n + '「← もどる」の後に空振りの履歴が残る');
+        await h.close();
+      }
+    }
     if (role === 'child3') {   // 記録：行き止まり・始めるまで（経路）を覚え、次に開いた時に送って消す。画面の JavaScript の失敗を送る
       await p.evaluate(() => localStorage.clear()); await p.goto(`http://localhost:${port}/web/demo.html?role=child3`); await p.waitForTimeout(700);
       await p.evaluate(() => { window.LB_PLATFORM.open = () => {}; });
