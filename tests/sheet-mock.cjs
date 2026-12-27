@@ -21,6 +21,7 @@ function makeSheet(name, rows) {
       createTextFinder: t => ({ matchEntireCell: () => ({ findNext: () => { const i = v.findIndex(row => String(row[0]) === String(t)); return i >= 0 ? { getRow: () => i + 1 } : null; } }) }), setNumberFormat: f => { if (f === '@') text[1] = true; return rg; }
     } : {
       getValues: () => { sh.reads++; return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((v[r - 1 + i] || [])[c - 1 + j] ?? ''))); },
+      getFormulas: () => (sh.formulas || Array.from({ length: nr }, () => Array(nc).fill(''))),
       setValues: vals => { vals.forEach((row, i) => { v[r - 1 + i] = v[r - 1 + i] || []; row.forEach((x, j) => { v[r - 1 + i][c - 1 + j] = convert(x, text[c + j]); }); }); return rg; },
       setFontWeight: () => rg, setBackground: () => rg,
       setValue: x => { v[r - 1] = v[r - 1] || []; v[r - 1][c - 1] = convert(x, text[c]); return rg; },

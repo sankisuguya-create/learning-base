@@ -4,11 +4,12 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 // 名簿などの表は、渡した配列をそのまま書き換える（書き戻しを検査できるように）
 function makeSheet(values) {
   return {
-    getDataRange: () => ({ getValues: () => values.map(r => r.slice()) }),
+    getDataRange: () => ({ getValues: () => values.map(r => r.slice()) }), getMaxColumns: () => 26, getMaxRows: () => 1000,
     getLastRow: () => values.length,
     getLastColumn: () => values.reduce((m, r) => Math.max(m, r.length), 0),
     getRange: (r, c, nr = 1, nc = 1) => ({
       getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((values[r - 1 + i] || [])[c - 1 + j] ?? ''))),
+      getFormulas: () => Array.from({ length: nr }, () => Array(nc).fill('')),
       setValues: vals => { vals.forEach((row, i) => { values[r - 1 + i] = values[r - 1 + i] || []; row.forEach((x, j) => { values[r - 1 + i][c - 1 + j] = x; }); }); },
       setValue: x => { values[r - 1] = values[r - 1] || []; values[r - 1][c - 1] = x; }
     })
@@ -43,6 +44,7 @@ function load({ strict = false, owner_user = null, user = '', props = {}, active
       formatDate: (d, tz, fmt) => {
         const s = new RealDate(d.getTime() + 9 * 3600 * 1000);   // JST 固定
         if (fmt === 'yyyy') return String(s.getUTCFullYear());
+        if (fmt === 'yyyy-MM-dd') return s.toISOString().slice(0, 10);
         if (fmt === 'M') return String(s.getUTCMonth() + 1);
         throw new Error('fmt ' + fmt);
       },

@@ -83,6 +83,17 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       if (await p.locator('.lb-fb').count()) fails.push('teacher: 先生モードでないのに気づきの欄が出る');
       await p.click('.lb-tbar [data-act=edit]'); await p.waitForTimeout(100);
       if (!(await p.locator('.lb-fb').count())) fails.push('teacher: 先生モードで気づきの欄が出ない');
+      // 転入・転出：ふだんは閉じている。転出を入れると一覧に出て、取り消せる
+      if (await p.locator('#lb-mvkid').count()) fails.push('teacher: 転入・転出が開いたまま');
+      await p.click('[data-act=mv]'); await p.selectOption('#lb-mvkid', 'La');
+      const h = await p.$$eval('.lb-mvrow input,.lb-mvrow select,.lb-mvrow button', a => a.map(e => e.getBoundingClientRect().height)); if (Math.min(...h) < 48) fails.push('teacher: 転入・転出の押す所が 48px より小さい: ' + h.join('|'));
+      if (process.env.SHOT_MV) await p.locator('.lb-fb').first().screenshot({ path: process.env.SHOT_MV });
+      await p.click('[data-act=mv-out]'); await p.waitForTimeout(300);
+      if (!/あおき そら/.test((await p.locator('.lb-fb .lb-dlist').first().textContent().catch(() => '')) || '')) fails.push('teacher: 転出が一覧に出ない');
+      if (process.env.SHOT_MV) await p.locator('.lb-fb').first().screenshot({ path: process.env.SHOT_MV.replace('.png', '2.png') });
+      await p.click('[data-act=mv-undo]'); await p.waitForTimeout(300);
+      if (await p.locator('[data-act=mv-undo]').count()) fails.push('teacher: 転出を取り消せない');
+      await p.click('[data-act=mv] >> nth=0'); await p.waitForTimeout(100);
       await p.fill('#lb-fbtext', '九九のタイルが小さい');
       await p.click('.lb-tbar [data-act=shot]'); await p.click('.lb-tbar [data-act=shot]');     // 描き直しても書きかけが残る
       if ((await p.inputValue('#lb-fbtext')) !== '九九のタイルが小さい') fails.push('teacher: 描き直しで気づきの書きかけが消える');

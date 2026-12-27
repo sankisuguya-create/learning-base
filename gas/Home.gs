@@ -119,9 +119,8 @@ var LbHome = (function () {
       if (pick) {
         out.classKey = pick.key;
         out.settings = LbPages.readSettings(Base.hub(), pick.key);
-        out.members = Base.members(pick.grade, pick.cls).map(function (r) {
-          return { lid: r.lid, no: r.no, name: r.name, provisional: !!r.provisional };
-        });
+        out.members = Base.members(pick.grade, pick.cls).map(memberView);
+        try { out.moves = moves(pick.key); } catch (e) { out.moves = []; console.error('転入・転出を読めません: ' + e.message); }
         try { out.now3 = now3(pick.key); } catch (e) { out.now3 = []; console.error('今週の3件を読めません: ' + e.message); }
         try { var dv = directiveView(pick.key); out.directives = dv.directives; out.results = dv.results; }
         catch (e) { out.directives = []; out.results = []; console.error('指示を読めません: ' + e.message); }
@@ -149,10 +148,40 @@ var LbHome = (function () {
     return '';
   }
 
+  /* ---------- 転入・転出（Base.setMove・Base.addLearner） ---------- */
+
+  /** その学級の、日付の入っている児童（転出した児童・転入した児童）。日付は今年度のものだけ。番号順 */
+  function moves(classKey) {
+    var c = parseKey(classKey), lo = Base.fy() + '-04-01';
+    return Base.everyone().filter(function (r) { return r.grade === c.grade && r.cls === Base.normCls(c.cls) && r.name && r.lid; }).map(function (r) {
+      return { lid: r.lid, no: r.no, name: r.name, 'in': r.moveIn >= lo ? r.moveIn : '', out: r.moveOut >= lo ? r.moveOut : '', here: Base.isHere(r) };
+    }).filter(function (r) { return r['in'] || r.out; }).sort(function (a, b) { return a.no - b.no; });
+  }
+  function afterMove(classKey) {
+    var c = parseKey(classKey);
+    return { moves: moves(classKey), members: Base.members(c.grade, c.cls).map(memberView) };
+  }
+  function memberView(r) { return { lid: r.lid, no: r.no, name: r.name, provisional: !!r.provisional }; }
+  function saveMove(classKey, lid, kind, date) {
+    requireClass(classKey);
+    var c = parseKey(classKey), r = Base.learner(lid);
+    if (!r || r.grade !== c.grade || r.cls !== Base.normCls(c.cls)) throw new Error('この学級の児童ではありません');
+    Base.setMove(lid, kind, date);
+    return afterMove(classKey);
+  }
+  function addLearner(classKey, o) {
+    requireClass(classKey);
+    var c = parseKey(classKey);
+    o = o || {};
+    Base.addLearner({ grade: c.grade, cls: c.cls, no: o.no, sei: o.sei, mei: o.mei, mail: o.mail, date: o.date });
+    return afterMove(classKey);
+  }
+
   /** 今週の3件（名前・技能の名前・根拠の一文を付ける）。名前は教師にだけ渡す */
   function now3(classKey) {
     var hub = Base.hub(), cats = LbCatalog.readAll(hub);
-    return LbAlerts.read(hub, classKey).map(function (x) {
+    // 計算（毎晩）の後に転出した児童だけの項目は、出さない
+    return LbAlerts.read(hub, classKey).filter(function (x) { return !x.lids.length || x.lids.some(function (l) { var r = Base.learner(l); return !r || Base.isHere(r); }); }).map(function (x) {
       var cat = cats[x.app], sk = cat ? LbCatalog.index(cat)[x.skill] : null;
       return { key: x.key, kind: x.kind, label: LbAlerts.LABEL[x.kind] || x.kind, skill: sk ? sk.label : x.skill, app: cat ? cat.title : x.app,
         names: x.lids.map(function (l) { var r = Base.learner(l); return r ? r.name : '（名簿にない）'; }), text: LbAlerts.describe(x),
@@ -297,7 +326,7 @@ var LbHome = (function () {
   /** 失敗と速さの書き出し（所有者だけ。観察では見えないものだけ・学習状態は入れない）。{ ok, text, problems, notes } */
   function exportForTuning() {
     requireOwner();
-    var hub = Base.hub(), fy = Base.fy(), roster = Base.roster(), t = today();
+    var hub = Base.hub(), fy = Base.fy(), roster = Base.everyone(), t = today();   // 転出した児童の名前も置き換える
     var settings = classesFor(String(Session.getActiveUser().getEmail() || '').toLowerCase()).map(function (c) {
       var st = LbPages.readSettings(hub, c.key), hidden = 0;
       Object.keys(st.publish || {}).forEach(function (k) { if (st.publish[k] === false) hidden++; });
@@ -336,7 +365,7 @@ var LbHome = (function () {
    * 中で必ず「誰が開いたか」と「その学級・その操作をしてよいか」を確かめる関数だけを置く
    */
   var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
-    feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
+    saveMove: saveMove, addLearner: addLearner, feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
     direct: direct, endDirective: endDirective, seeResult: seeResult };
 
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };

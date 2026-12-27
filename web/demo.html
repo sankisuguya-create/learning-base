@@ -22,6 +22,15 @@
   function settings(k) { var s = store(); return s[k] || { publish: {}, now: [{ page: 'tamath-kuku', order: 1 }, { page: 'kanzi', order: 2 }] }; }
   function setSettings(k, v) { var s = store(); s[k] = v; put(s); return v; }
   var members = [{ lid: 'La', no: 1, name: 'あおき そら' }, { lid: 'Lb', no: 2, name: 'いとう はな' }, { lid: 'Lc', no: 30, name: 'てんにゅう たろう', provisional: true }];
+  // 見本の転入・転出（store().moves）
+  function demoMembers() { var mv = store().moves || []; return members.concat(store().added || []).filter(function (m) { return !mv.some(function (x) { return x.lid === m.lid && !x.here; }); }); }
+  function putMove(lid, kind, date) {
+    var s = store(), mv = s.moves || [], m = members.concat(s.added || []).filter(function (x) { return x.lid === lid; })[0], t = new Date().toISOString().slice(0, 10);
+    var o = mv.filter(function (x) { return x.lid === lid; })[0] || { lid: lid, no: m.no, name: m.name, 'in': '', out: '' };
+    o[kind] = date; o.here = !(o['in'] && t < o['in']) && !(o.out && t > o.out);
+    s.moves = mv.filter(function (x) { return x.lid !== lid; }).concat(o['in'] || o.out ? [o] : []); put(s);
+    return { moves: s.moves, members: demoMembers() };
+  }
   // 見本の「閾値を見直す」：本物の項目（web/demo-data.js。gas/Alerts.gs から作る）と、値で動く架空の件数
   function demoTuning(vals) {
     var spec = LB_DEMO.spec.map(function (a) { var has = vals[a.path] !== undefined && vals[a.path] !== '', o = {}; for (var k in a) o[k] = a[k];
@@ -48,7 +57,7 @@
         { key: 'k1', kind: 'drop', canDirect: true, label: LB_DEMO.kinds.labels.drop, app: '算数タイムアタック', skill: '九九：7の段', names: ['いとう はな'], text: '正答率 90% → 62%・時間 1.5秒 → 2.1秒（今週 14問・前の4週と比べて）' },
         { key: 'k2', kind: 'klass', label: LB_DEMO.kinds.labels.klass, app: '算数タイムアタック', skill: '長さ：km→m', names: ['あおき そら', 'いとう はな', 'うえだ けん'], text: '取り組んだ 9人のうち 5人が正答率70%未満（直近2週）' },
         { key: 'k3', kind: 'stall', canDirect: true, label: LB_DEMO.kinds.labels.stall, app: '算数タイムアタック', skill: 'あまりのあるわり算：九九の逆', names: ['あおき そら'], text: '正答率 64% → 65%・時間 3.2秒 → 3.2秒（前の4週 30問 → 直近4週 28問）' }];
-      if (role === 'teacher') { b.classes = [{ key: '3-1', grade: 3, cls: '1' }, { key: '1-1', grade: 1, cls: '1' }]; b.classKey = (opt && opt.classKey) || '3-1'; b.settings = settings(b.classKey); b.members = members; b.owner = true; b.kinds = LB_DEMO.kinds; b.directives = store().dirs || []; b.results = store().results || DEMO_RESULTS; }
+      if (role === 'teacher') { b.classes = [{ key: '3-1', grade: 3, cls: '1' }, { key: '1-1', grade: 1, cls: '1' }]; b.classKey = (opt && opt.classKey) || '3-1'; b.settings = settings(b.classKey); b.members = demoMembers(); b.moves = store().moves || []; b.owner = true; b.kinds = LB_DEMO.kinds; b.directives = store().dirs || []; b.results = store().results || DEMO_RESULTS; }
       if (role === 'guest') b.message = 'なまえが まだ とうろく されていません。せんせいに つたえてね';
       return b;
     },
@@ -61,6 +70,8 @@
     homeEndDirective: function (k, id) { var s = store(); s.dirs = (s.dirs || []).filter(function (d) { return d.id !== id; }); put(s); return { now3: s.now3 || api.homeBoot().now3, directives: s.dirs, results: s.results || DEMO_RESULTS }; },
     homeSeeResult: function (k, id, again) { var s = store(); s.results = (s.results || DEMO_RESULTS).filter(function (r) { return r.id !== id; }); put(s); return { now3: s.now3 || api.homeBoot().now3, directives: s.dirs || [], results: s.results }; },
     homeSetPublish: function (k, id, on) { var s = settings(k); s.publish[id] = on; return setSettings(k, s); },
+    homeSaveMove: function (k, lid, kind, date) { return putMove(lid, kind, date); },
+    homeAddLearner: function (k, o) { var s = store(), lid = 'N' + o.no; s.added = (s.added || []).concat([{ lid: lid, no: Number(o.no), name: o.sei + ' ' + o.mei }]); put(s); return putMove(lid, 'in', o.date); },
     homeSetLink: function (id, url) { var s = store(); s.links = s.links || {}; s.links[id] = url; put(s); return api.homeBoot().links; },
     homeBeat: function (o) { var s = store(); (s.beats = s.beats || []).push(o); put(s); return true; },
     homeSetStyle: function (k, id, size, br) { var s = settings(k); s.styles = s.styles || {}; size = size || ''; br = (br || []).slice(0, 3);

@@ -221,6 +221,45 @@ t('代わりに取り組む：教師が担当の学級の児童だけ。児童�
   assert.throws(() => t1.Base.actAs('Lnobody'), /名簿にいない/);
 });
 
+t('転出・転入：日付は今年度だけ効く。きょう学校にいる児童だけが roster・child・members。learner は転出した児童も引ける', () => {
+  const id = 'HUBxxxxxxxxxxxxxxxxxxxxx', kid = '12345678@kyoiku.edu.nishi.or.jp', at = (inn, out, now) => {
+    const rows = PRISTINE().map((r, i) => r.concat(i ? ['', ''] : ['最初に登校した日', '最後に登校する日'])), row = rows.find(r => r[0] === kid), w = rows[0].length;
+    row[w - 2] = inn; row[w - 1] = out;
+    return load({ user: kid, now: new Date(now || '2026-11-05T09:00:00+09:00'), props: { HUB_ID: id }, byId: { [id]: { roster: rows } } }).Base;
+  };
+  const here = B => [!!B.child(kid), B.roster().some(r => r.mail === kid), B.me().role];
+  const all = at('', '');
+  const n = all.roster().length;
+  assert.deepEqual(here(all), [true, true, 'child']);
+  assert.deepEqual(here(at('', '2026-11-05')), [true, true, 'child'], '最後の日は、まだいる');
+  const gone = at('', new Date('2026-11-04T00:00:00+09:00'));                 // シートの日付は Date で来る
+  assert.deepEqual(here(gone), [false, false, 'guest'], '翌日から おためし（記録しない）');
+  assert.strictEqual(gone.everyone().length, n); assert.strictEqual(gone.roster().length, n - 1);
+  const lid = gone.everyone().find(r => r.mail === kid).lid;
+  assert.strictEqual(gone.learner(lid).name, all.roster().find(r => r.mail === kid).name, '過去の記録の名前は引ける');
+  assert.ok(!gone.members(3, 1).some(r => r.lid === lid));
+  assert.deepEqual(here(at('2026-11-06', '')), [false, false, 'guest'], '転入の日の前'); assert.deepEqual(here(at('2026/11/5', '')), [true, true, 'child']);
+  assert.deepEqual(here(at('', '2026-03-20')), [true, true, 'child'], '前の年度の日付は効かない');
+});
+
+t('転出・転入を書く：列が無ければ右に足す。取り消すと戻る。番号・メールの重なり、年度の外の日付、数式の名簿は断る', () => {
+  const id = 'HUBxxxxxxxxxxxxxxxxxxxxx', kid = '12345678@kyoiku.edu.nishi.or.jp', rows = PRISTINE();
+  const { Base } = load({ user: 'na@edu.nishi.or.jp', props: { HUB_ID: id }, byId: { [id]: { roster: rows } } });
+  const r = Base.child(kid), n = Base.roster().length;
+  Base.setMove(r.lid, 'out', '2026-11-04');
+  assert.ok(rows[0].includes('最後に登校する日') && rows[0].includes('最初に登校した日') && rows[0].includes('学習者ID'));
+  assert.strictEqual(Base.child(kid), null, 'すぐ効く（保存分を捨てる）'); assert.strictEqual(Base.roster().length, n - 1);
+  assert.throws(() => Base.setMove(r.lid, 'in', '2026-11-05'), /より前/); assert.throws(() => Base.setMove(r.lid, 'out', '2027-04-01'), /今年度/); assert.throws(() => Base.setMove('', 'out', '2026-11-04'), /名簿にいない/);
+  Base.setMove(r.lid, 'out', ''); assert.strictEqual(Base.child(kid).lid, r.lid);
+  const len = rows.length;
+  Base.addLearner({ grade: 3, cls: '1', no: '３１', sei: '=てん', mei: 'にゅう', mail: '', date: '2026-11-05' });
+  const added = Base.members(3, 1).find(x => x.no === 31);
+  assert.strictEqual(added.name, 'てん にゅう'); assert.ok(added.lid); assert.strictEqual(rows.length, len + 1);
+  assert.throws(() => Base.addLearner({ grade: 3, cls: '1組', no: 31, sei: 'あ', date: '2026-11-05' }), /もう名簿/);
+  assert.throws(() => Base.addLearner({ grade: 3, cls: '1', no: 32, sei: 'あ', mail: kid, date: '2026-11-05' }), /同じメール/);
+  assert.strictEqual(rows.length, len + 1);
+});
+
 t('組の正規化', () => {
   const { Base } = load();
   assert.strictEqual(Base.normCls('１組'), '1');

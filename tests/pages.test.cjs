@@ -115,7 +115,7 @@ function homeEnv(user, rosterRows) {
       return { role: user ? 'guest' : 'none', email: user };
     },
     hub: () => hub,
-    roster: () => rosterRows,
+    roster: () => rosterRows, everyone: () => rosterRows, isHere: () => true, fy: () => 2026, normCls: c => String(c),
     classKey: (g, c) => g + '-' + c,
     canSeeClass: (mail, g, c) => mail.endsWith('@edu.nishi.or.jp') || (mail === 'sub@example.jp' && g === 3 && c === '2'),
     members: (g, c) => rosterRows.filter(r => r.grade === g && r.cls === c)
