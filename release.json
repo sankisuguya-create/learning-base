@@ -1,7 +1,7 @@
 {
- "ver": "f5b2b8991f7480e2724bdb0facc06ff939729392",
- "sha": "16c01cde24b863430fd2ed83cc5f73034809cf8b04682e61c1f648be10af9372",
- "manifest": "e2c4fbf17301888a37831610ce9cb64f23e6a2eaa667524b0d0810858e84d580",
+ "ver": "01cd40fd4c2daecabd0ba046243b1f6e52ce14f0",
+ "sha": "92de6066b65c958f0b4a589ee3d82eeb34c57d93d4bc40871176bdbe3aa89c53",
+ "manifest": "37232b854d2509fbce0885c67e5c17c4a75c49f3a2efcd71bf3c064a69a9913f",
  "apps": {
   "tamath": {
    "repo": "sankisuguya-create/arithmetic-timeattack",
@@ -16,6 +16,6 @@
    "commit": "6303db95e86c89215aba3299be9ab02e94469105"
   }
  },
- "at": "2026-12-23T22:29:18.881Z",
+ "at": "2026-12-27T07:11:33.095Z",
  "note": "学習BASE の読み込み係が使う版。GitHub の自動処理が書く（直接直さない）"
 }
