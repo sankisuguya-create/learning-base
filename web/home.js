@@ -30,7 +30,7 @@
   }
   window.addEventListener('error', function (e) { reportJs((e && e.message) || 'error'); });
   window.addEventListener('unhandledrejection', function (e) { reportJs('promise: ' + ((e && e.reason && e.reason.message) || (e && e.reason) || '')); });
-  var S = { boot: null, cat: null, view: 'home', subject: null, edit: false, as: null, grade: 0, busy: false, shot: false, fb: '', exp: null, tune: null, linkEdit: '', sel: '', palette: false, typo: false, dirKey: '', dirDays: 14, dirShow: false, readyAt: 0, started: false, opened: false };
+  var S = { boot: null, cat: null, view: 'home', subject: null, edit: false, as: null, grade: 0, busy: false, shot: false, fb: '', exp: null, tune: null, linkEdit: '', mv: false, sel: '', palette: false, typo: false, dirKey: '', dirDays: 14, dirShow: false, readyAt: 0, started: false, opened: false };
   /** この端末だけの覚え（前回の往復の時間）。使えない時（シークレットなど）は覚えないだけ */
   function store(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, String(v)); } catch (e) { return null; }
@@ -325,6 +325,34 @@
     }).join('') + '</ul>';
   }
   /**
+   * 転入・転出（先生モードの時だけ。ふだんは閉じておく：年に数回の操作）。転出した児童は、翌日から一覧に出ず、記録もしない。
+   * 名簿の行と記録は残るので、日付を取り消せば戻る
+   */
+  function movesView() {
+    if (S.boot.role !== 'teacher' || !S.edit || S.shot || !S.boot.classKey) return '';
+    var list = S.boot.moves || [], md = function (d) { return Number(d.slice(5, 7)) + '月' + Number(d.slice(8)) + '日'; };
+    var html = '<section class="lb-fb"><h2 class="lb-h">転入・転出</h2>';
+    if (!S.mv) return html + '<button class="lb-link" data-act="mv">転入・転出を入れる' + (list.length ? '（いま ' + list.length + '人）' : '') + '</button></section>';
+    var out = {}, d0 = S.boot.today || '';
+    list.forEach(function (r) { if (r.out) out[r.lid] = true; });
+    html += '<div class="lb-mvrow"><label>転出する児童<select id="lb-mvkid"><option value="">えらぶ</option>' + (S.boot.members || []).filter(function (r) { return !out[r.lid]; }).map(function (r) {
+        return '<option value="' + esc(r.lid) + '">' + r.no + '番 ' + esc(r.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label>最後に登校する日<input type="date" id="lb-mvout" value="' + esc(d0) + '"></label><button class="lb-abtn" data-act="mv-out">転出にする</button></div>' +
+      '<div class="lb-mvrow"><label>番号<input id="lb-mvno" class="lb-mvno" inputmode="numeric" maxlength="2"></label><label>姓<input id="lb-mvsei" maxlength="20"></label><label>名<input id="lb-mvmei" maxlength="20"></label>' +
+      '<label>メール（後でもよい）<input id="lb-mvmail" class="lb-mvmail"></label><label>最初に登校した日<input type="date" id="lb-mvin" value="' + esc(d0) + '"></label><button class="lb-abtn" data-act="mv-in">転入を足す</button></div>';
+    if (list.length) html += '<ul class="lb-dlist">' + list.map(function (r) {
+      var row = function (k, t) { return '<li><span class="lb-dwho">' + r.no + '番 ' + esc(r.name) + '</span><span class="lb-dwhat">' + t + '</span><button class="lb-link" data-act="mv-undo" data-id="' + esc(r.lid) + '" data-kind="' + k + '">日付を取り消す</button></li>'; };
+      return (r.out ? row('out', '最後に登校する日 ' + md(r.out) + (r.here ? '' : '（転出）')) : '') + (r['in'] ? row('in', '最初に登校した日 ' + md(r['in'])) : '');
+    }).join('') + '</ul>';
+    return html + '<p class="lb-fbnote">転出した児童は、翌日から一覧に出ず、開いても おためしになります。記録は消えません。校務盤から名簿を配った時も、ここに入ります。</p><button class="lb-link" data-act="mv">閉じる</button></section>';
+  }
+  function saveMoves(args, msg) {
+    if (S.busy) return;
+    S.busy = true;
+    P.call.apply(null, args).then(function (r) { S.busy = false; S.boot.moves = r.moves; S.boot.members = r.members; if (S.as && !r.members.some(function (m) { return m.lid === S.as.lid; })) S.as = null; render(); toast(msg); })
+      .catch(function (e) { S.busy = false; toast('保存できませんでした：' + (e && e.message || e)); });
+  }
+  /**
    * 学習BASE への気づき（先生）。先生モードの時だけ、ホームの一番下に出す：毎日使う物の邪魔をせず、
    * 先生の画面を教室で映した時にも児童の目に入らない。所有者の道具（閾値・書き出し・漢字の森の名簿）も同じ欄にあるので一緒に隠れる
    */
@@ -458,7 +486,7 @@
       return '<button class="lb-tile' + (s.hidden ? ' is-off' : '') + '" data-act="subject" data-subject="' + esc(s.id) + '" data-id="' + esc(s.id) + '">' + icon(s.id) +
         '<span class="lb-name">' + subjectName(s) + '</span><span class="lb-count">' + s.count + (S.grade <= 2 ? ' こ' : '件') + '</span></button>';
     }).join('') + '</div>';
-    return html + feedbackView();
+    return html + movesView() + feedbackView();
   }
   function allOn() { var o = {}; (S.cat.pages || []).forEach(function (p) { o[p.id] = true; }); return o; }
   /**
@@ -648,6 +676,13 @@
       P.app(kc[0], kc[1], kc[2]).then(function (r) { S.kr = r; render(); if (act !== 'kroster') toast(act === 'kroster-use' ? '漢字の森を学習BASE の名簿に切り替えました' : '漢字の森のシートに戻しました'); })
         .catch(function (e) { S.kr = { error: String(e && e.message || e) }; render(); });
       return;
+    }
+    if (act === 'mv') { S.mv = !S.mv; render(); return; }
+    if (act === 'mv-out' || act === 'mv-in' || act === 'mv-undo') {
+      var val = function (k) { return ((document.getElementById('lb-mv' + k) || {}).value || '').trim(); }, ck = S.boot.classKey;
+      if (act === 'mv-undo') { saveMoves(['homeSaveMove', ck, id, b.getAttribute('data-kind'), ''], '取り消しました'); return; }
+      if (act === 'mv-out') { if (!val('kid')) { toast('転出する児童をえらんでください'); return; } saveMoves(['homeSaveMove', ck, val('kid'), 'out', val('out')], '転出を入れました'); return; }
+      saveMoves(['homeAddLearner', ck, { no: val('no'), sei: val('sei'), mei: val('mei'), mail: val('mail'), date: val('in') }], '名簿に足しました'); return;
     }
     if (act === 'kroster-close') { S.kr = null; render(); return; }
     if (act === 'tune') { S.view = 'tuning'; histPush('tuning'); S.exp = null; window.scrollTo(0, 0); loadTuning(); return; }

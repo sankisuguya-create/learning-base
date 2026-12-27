@@ -88,7 +88,8 @@ var Base = (function () {
   /** 名簿の見出し。左が正規名、右が受け付ける別名（今の算数TAハブの英語見出しも読む） */
   var ROSTER_HEAD = {
     lid: ['学習者ID', 'lid'], mail: ['メール', 'email', 'mail'], grade: ['学年'], cls: ['組'], no: ['番号'],
-    sei: ['姓'], mei: ['名'], seiKana: ['せい'], meiKana: ['めい'], name: ['氏名', '名前']
+    sei: ['姓'], mei: ['名'], seiKana: ['せい'], meiKana: ['めい'], name: ['氏名', '名前'],
+    'in': ['最初に登校した日'], out: ['最後に登校する日']   // 転入・転出。無くてよい（書く時に足す）
   };
   var LID_HEAD = '学習者ID';
   var LID_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';   // 紛らわしい 0 O o 1 l I i を除く
@@ -183,14 +184,39 @@ var Base = (function () {
   /* ---------- 名簿 ---------- */
 
   /**
-   * 名簿の行。{ mail, grade, cls, no, sei, mei, seiKana, meiKana, name } の配列。
+   * きょう学校にいる児童の名簿。転出した児童（最後に登校する日を過ぎた）と、転入の日がまだ先の児童は入らない。
+   * 一覧・判定・本人の確かめはこれを使う。転出した児童も要る時（過去の記録の名前・名前の置き換え）は everyone()。
+   * 過去年度の名簿は、その年度にいた全員を返す。
+   */
+  function roster(year) {
+    var rows = everyone(year);
+    if (year !== undefined && year !== null && year !== fy()) return rows;
+    var t = rows.some(function (r) { return r.moveIn || r.moveOut; }) ? dayText(new Date()) : '';
+    return t ? rows.filter(function (r) { return isHere(r, t); }) : rows;
+  }
+  /** その日（既定はきょう）に学校にいるか。日付は今年度のものだけが効く */
+  function isHere(r, day) {
+    if (!r.moveIn && !r.moveOut) return true;
+    var t = day || dayText(new Date()), lo = fy() + '-04-01';
+    return !(r.moveIn && r.moveIn >= lo && t < r.moveIn) && !(r.moveOut && r.moveOut >= lo && t > r.moveOut);
+  }
+  /** シートの日付（日付型でも文字でも）を 'yyyy-MM-dd' に。読めなければ '' */
+  function dayText(v) {
+    if (Object.prototype.toString.call(v) === '[object Date]') return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    var m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(String(v == null ? '' : v).trim());
+    return m ? m[1] + '-' + two(m[2]) + '-' + two(m[3]) : '';
+  }
+  function two(n) { return ('0' + n).slice(-2); }
+
+  /**
+   * 名簿の行（転出した児童も含む）。{ mail, grade, cls, no, sei, mei, seiKana, meiKana, name } の配列。
    * fy を省略すると現在年度（ハブの roster）。過去年度は roster_<fy>（無ければ []）。
    * - 見出しの名前で列を探す（列の並べ替え・追加に強くする）
    * - '@' を含まない行（途中に混ざった見出し・空行）は捨てる
    * - 同じメールが2行あれば先の行。ただし先の行に名前が無く後の行にあれば後の行
    * - 旧形式（氏名だけ）は空白で姓・名に分ける。空白が無ければ全体を姓に入れる
    */
-  function roster(year) {
+  function everyone(year) {
     var cur = fy();
     if (year === undefined || year === null) year = cur;
     var key = 'roster:' + year;
@@ -284,6 +310,9 @@ var Base = (function () {
         no: Number(cell(v[i], col.no)) || 0, sei: sei, mei: mei,
         seiKana: cell(v[i], col.seiKana), meiKana: cell(v[i], col.meiKana)
       };
+      var a = col['in'] < 0 ? '' : dayText(v[i][col['in']]), z = col.out < 0 ? '' : dayText(v[i][col.out]);
+      if (a) r.moveIn = a;
+      if (z) r.moveOut = z;
       r.name = (sei + (sei && mei ? ' ' : '') + mei).trim();
       var dk = mail || ('lid:' + r.lid) || ('row:' + i);   // メールの無い転入生は学習者IDで見分ける
       if (!mail && !r.lid) dk = 'row:' + i;
@@ -314,11 +343,11 @@ var Base = (function () {
     return null;
   }
 
-  /** 学習者IDで児童を引く（メールの無い転入生も引ける）。名前の無い行・知らない ID は null */
+  /** 学習者IDで児童を引く（メールの無い転入生も、転出した児童も引ける：過去の記録に名前を付けるため）。名前の無い行・知らない ID は null */
   function learner(lid, year) {
     lid = String(lid || '').trim();
     if (!lid) return null;
-    var rows = roster(year);
+    var rows = everyone(year);
     for (var i = 0; i < rows.length; i++) if (rows[i].lid === lid && rows[i].name) return rows[i];
     return null;
   }
@@ -340,7 +369,65 @@ var Base = (function () {
     var r = learner(lid);
     if (!r) throw new Error('名簿にいない児童です: ' + lid);
     if (!canSeeClass(m.email, r.grade, r.cls)) throw new Error('担当していない学級の児童です');
+    if (!isHere(r)) throw new Error('転出した児童か、転入の日がまだ先の児童です');
     return { learner: r, by: m.email };
+  }
+
+  /* ---------- 転入・転出（書く）。権限は呼ぶ側（LbHome）が確かめる ---------- */
+
+  /** 今年度の日付か確かめて 'yyyy-MM-dd' にする */
+  function moveDay(v) {
+    var d = dayText(v), y = fy();
+    if (!d) throw new Error('日付を入れてください');
+    if (d < y + '-04-01' || d >= (y + 1) + '-04-01') throw new Error('今年度の日付を入れてください');
+    return d;
+  }
+  /** roster シートをロックの中で読み、fn(sheet, 行の配列, 列) で直す。日付の列が無ければ右に足す。直したらすぐ反映する */
+  function editRoster(fn) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var s = hub().getSheetByName(SHEET.ROSTER), v = s.getDataRange().getValues(), col = headerIndex(v[0], ROSTER_HEAD), end = v[0].length;
+      if (s.getRange(1, 1, v.length, end).getFormulas().some(function (r) { return r.some(Boolean); })) throw new Error('「roster」が数式で作られているので、書けません');
+      ['in', 'out'].forEach(function (k) { if (col[k] < 0) { col[k] = end++; v[0].push(''); } });
+      if (s.getMaxColumns() < end) s.insertColumnsAfter(s.getMaxColumns(), end - s.getMaxColumns());
+      fn(s, v, col);
+      ['in', 'out'].forEach(function (k) { if (!cell(v[0], col[k])) s.getRange(1, col[k] + 1).setValue(ROSTER_HEAD[k][0]); });
+    } finally { dropCache('roster:' + fy()); lock.releaseLock(); }
+  }
+  /** kind：'in'（最初に登校した日）／'out'（最後に登校する日）。date が空なら取り消す */
+  function setMove(lid, kind, date) {
+    if (kind !== 'in' && kind !== 'out') throw new Error('操作が読めません');
+    var d = date ? moveDay(date) : '';
+    editRoster(function (s, v, col) {
+      for (var i = 1; i < v.length; i++) if (lid && cell(v[i], col.lid) === String(lid)) break;
+      if (i >= v.length) throw new Error('名簿にいない児童です');
+      var other = dayText(v[i][col[kind === 'in' ? 'out' : 'in']]);
+      if (d && other >= fy() + '-04-01' && (kind === 'in' ? other < d : d < other)) throw new Error('最後に登校する日が、最初に登校した日より前になっています');
+      s.getRange(i + 1, col[kind] + 1).setValue(d);
+    });
+  }
+  /** 転入生を名簿の終わりに足す。o：{ grade, cls, no, sei, mei, mail, date }。メールは空でよい。学習者ID は次に名簿を読む時に付く */
+  function addLearner(o) {
+    function plain(x) { return String(x == null ? '' : x).trim().replace(/\s+/g, ' ').replace(/^[=+\-@']+/, '').slice(0, 40); }
+    var no = Number(String(o.no || '').normalize('NFKC')), sei = plain(o.sei), mei = plain(o.mei), mail = String(o.mail || '').trim().toLowerCase(), d = moveDay(o.date), cls = normCls(o.cls), g = Number(o.grade);
+    if (!(no >= 1 && no <= 99 && no === Math.floor(no))) throw new Error('番号を、数字で入れてください');
+    if (!sei) throw new Error('姓と名を入れてください');
+    if (mail && !/^[a-z0-9_][a-z0-9._+\-]*@[a-z0-9][a-z0-9.\-]*$/.test(mail)) throw new Error('メールの形が違います');
+    editRoster(function (s, v, col) {
+      var last = 0;
+      for (var i = 1; i < v.length; i++) {
+        if (v[i].some(function (x) { return String(x == null ? '' : x).trim(); })) last = i;
+        if (!isChildRow(v[i], col)) continue;
+        if (Number(cell(v[i], col.grade)) === g && normCls(cell(v[i], col.cls)) === cls && Number(cell(v[i], col.no)) === no) throw new Error(no + '番は、もう名簿にいます');
+        if (mail && cell(v[i], col.mail).toLowerCase() === mail) throw new Error('同じメールの児童が、もう名簿にいます');
+      }
+      var row = v[0].map(function () { return ''; }), put = { mail: mail, grade: g, cls: cls, no: no, 'in': d };
+      if (col.sei >= 0) { put.sei = sei; if (col.mei >= 0) put.mei = mei; else put.sei = (sei + ' ' + mei).trim(); } else put.name = (sei + ' ' + mei).trim();
+      for (var k in put) if (col[k] >= 0) row[col[k]] = put[k];
+      if (s.getMaxRows() < last + 2) s.insertRowsAfter(s.getMaxRows(), 1);
+      s.getRange(last + 2, 1, 1, row.length).setValues([row]);
+    });
   }
 
   /** 学級のキー「学年-組」。全アプリでこの形に揃える */
@@ -471,7 +558,7 @@ var Base = (function () {
     hub: hub, hubId: hubId, setHub: setHub, sheet: hub,   // sheet＝BASEシート（hub は前の名前。読み込み係・アプリが使うので残す）
     fy: fy, fyOf: fyOf,
     email: email, domainOf: domainOf, isTeacherDomain: isTeacherDomain, isChildDomain: isChildDomain, me: me,
-    roster: roster, child: child, learner: learner, members: members, actAs: actAs, classKey: classKey, normCls: normCls,
+    roster: roster, everyone: everyone, isHere: isHere, setMove: setMove, addLearner: addLearner, child: child, learner: learner, members: members, actAs: actAs, classKey: classKey, normCls: normCls,
     teachers: teachers, teacher: teacher, canSeeClass: canSeeClass,
     clearCache: clearCache,
     _readRoster: readRoster   // 検査用
@@ -2915,9 +3002,8 @@ var LbHome = (function () {
       if (pick) {
         out.classKey = pick.key;
         out.settings = LbPages.readSettings(Base.hub(), pick.key);
-        out.members = Base.members(pick.grade, pick.cls).map(function (r) {
-          return { lid: r.lid, no: r.no, name: r.name, provisional: !!r.provisional };
-        });
+        out.members = Base.members(pick.grade, pick.cls).map(memberView);
+        try { out.moves = moves(pick.key); } catch (e) { out.moves = []; console.error('転入・転出を読めません: ' + e.message); }
         try { out.now3 = now3(pick.key); } catch (e) { out.now3 = []; console.error('今週の3件を読めません: ' + e.message); }
         try { var dv = directiveView(pick.key); out.directives = dv.directives; out.results = dv.results; }
         catch (e) { out.directives = []; out.results = []; console.error('指示を読めません: ' + e.message); }
@@ -2945,10 +3031,40 @@ var LbHome = (function () {
     return '';
   }
 
+  /* ---------- 転入・転出（Base.setMove・Base.addLearner） ---------- */
+
+  /** その学級の、日付の入っている児童（転出した児童・転入した児童）。日付は今年度のものだけ。番号順 */
+  function moves(classKey) {
+    var c = parseKey(classKey), lo = Base.fy() + '-04-01';
+    return Base.everyone().filter(function (r) { return r.grade === c.grade && r.cls === Base.normCls(c.cls) && r.name && r.lid; }).map(function (r) {
+      return { lid: r.lid, no: r.no, name: r.name, 'in': r.moveIn >= lo ? r.moveIn : '', out: r.moveOut >= lo ? r.moveOut : '', here: Base.isHere(r) };
+    }).filter(function (r) { return r['in'] || r.out; }).sort(function (a, b) { return a.no - b.no; });
+  }
+  function afterMove(classKey) {
+    var c = parseKey(classKey);
+    return { moves: moves(classKey), members: Base.members(c.grade, c.cls).map(memberView) };
+  }
+  function memberView(r) { return { lid: r.lid, no: r.no, name: r.name, provisional: !!r.provisional }; }
+  function saveMove(classKey, lid, kind, date) {
+    requireClass(classKey);
+    var c = parseKey(classKey), r = Base.learner(lid);
+    if (!r || r.grade !== c.grade || r.cls !== Base.normCls(c.cls)) throw new Error('この学級の児童ではありません');
+    Base.setMove(lid, kind, date);
+    return afterMove(classKey);
+  }
+  function addLearner(classKey, o) {
+    requireClass(classKey);
+    var c = parseKey(classKey);
+    o = o || {};
+    Base.addLearner({ grade: c.grade, cls: c.cls, no: o.no, sei: o.sei, mei: o.mei, mail: o.mail, date: o.date });
+    return afterMove(classKey);
+  }
+
   /** 今週の3件（名前・技能の名前・根拠の一文を付ける）。名前は教師にだけ渡す */
   function now3(classKey) {
     var hub = Base.hub(), cats = LbCatalog.readAll(hub);
-    return LbAlerts.read(hub, classKey).map(function (x) {
+    // 計算（毎晩）の後に転出した児童だけの項目は、出さない
+    return LbAlerts.read(hub, classKey).filter(function (x) { return !x.lids.length || x.lids.some(function (l) { var r = Base.learner(l); return !r || Base.isHere(r); }); }).map(function (x) {
       var cat = cats[x.app], sk = cat ? LbCatalog.index(cat)[x.skill] : null;
       return { key: x.key, kind: x.kind, label: LbAlerts.LABEL[x.kind] || x.kind, skill: sk ? sk.label : x.skill, app: cat ? cat.title : x.app,
         names: x.lids.map(function (l) { var r = Base.learner(l); return r ? r.name : '（名簿にない）'; }), text: LbAlerts.describe(x),
@@ -3093,7 +3209,7 @@ var LbHome = (function () {
   /** 失敗と速さの書き出し（所有者だけ。観察では見えないものだけ・学習状態は入れない）。{ ok, text, problems, notes } */
   function exportForTuning() {
     requireOwner();
-    var hub = Base.hub(), fy = Base.fy(), roster = Base.roster(), t = today();
+    var hub = Base.hub(), fy = Base.fy(), roster = Base.everyone(), t = today();   // 転出した児童の名前も置き換える
     var settings = classesFor(String(Session.getActiveUser().getEmail() || '').toLowerCase()).map(function (c) {
       var st = LbPages.readSettings(hub, c.key), hidden = 0;
       Object.keys(st.publish || {}).forEach(function (k) { if (st.publish[k] === false) hidden++; });
@@ -3132,7 +3248,7 @@ var LbHome = (function () {
    * 中で必ず「誰が開いたか」と「その学級・その操作をしてよいか」を確かめる関数だけを置く
    */
   var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
-    feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
+    saveMove: saveMove, addLearner: addLearner, feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
     direct: direct, endDirective: endDirective, seeResult: seeResult };
 
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };

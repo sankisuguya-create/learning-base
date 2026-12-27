@@ -655,6 +655,22 @@ t('国語（漢字の森）：学習BASE の中で動く。準備（KANZI_SS_ID�
   assert.strictEqual(run(S, kid).lbCall('app:kanzi', 'api_init', []).klass, '3-1', '学習BASE の名簿で開ける');
   assert.deepEqual(run(S, 'other@edu.nishi.or.jp').lbCall('app:kanzi', 'api_init', []).classes, ['3-1'], '教師ドメインは全学級（教師シートに無くても）');
 });
+t('転入・転出：担当の先生だけが入れられる。転出した児童は、開いても おためし。取り消すと戻る', () => {
+  const S = school(), kid = '11111111@kyoiku.edu.nishi.or.jp', me = 'owner@edu.nishi.or.jp', ro = S.hub.sheets.roster.v; ro.push(['22222222@kyoiku.edu.nishi.or.jp', 3, 1, 7, '山田', 'じろう']);
+  const day = d => { const x = new Date(Date.now() + 9 * 3600e3 + d * 864e5); return x.toISOString().slice(0, 10); }, today = day(0);
+  if (today.slice(5) === '04-01') return;                              // 年度の初日は「前の日」が前の年度になる
+  const boot = u => run(S, u).lbCall('home', 'boot', [{ classKey: '3-1' }]), lid = boot(me).members[0].lid;
+  assert.throws(() => run(S, kid).lbCall('home', 'saveMove', ['3-1', lid, 'out', day(-1)])); assert.throws(() => run(S, kid).lbCall('home', 'addLearner', ['3-1', { no: 9, sei: 'あ', date: today }]));
+  assert.throws(() => run(S, me).lbCall('home', 'saveMove', ['4-1', lid, 'out', day(-1)]), /この学級の児童/);
+  let r = run(S, me).lbCall('home', 'saveMove', ['3-1', lid, 'out', day(-1)]);
+  assert.strictEqual(r.members.length, 1); assert.strictEqual(r.moves[0].here, false);
+  assert.strictEqual(boot(kid).role, 'guest'); assert.strictEqual(boot(me).moves.length, 1);
+  assert.strictEqual(boot(me).moves[0].name, '田中 はなこ');
+  r = run(S, me).lbCall('home', 'addLearner', ['3-1', { no: '6', sei: '転入', mei: '太郎', mail: '', date: today }]);
+  assert.strictEqual(r.members[0].name, '転入 太郎'); assert.ok(r.members[0].provisional && r.members[0].lid); assert.strictEqual(ro.length, 4);
+  r = run(S, me).lbCall('home', 'saveMove', ['3-1', lid, 'out', '']);
+  assert.strictEqual(r.members.length, 3); assert.strictEqual(boot(kid).role, 'child');
+});
 t('貼り直す前の読み込み係（前の形）でも、新しい dist/ で今まで通り動く（全部入りの server.js・html.json を読む）', () => {
   const OLD = fs.readFileSync(path.join(__dirname, 'fixtures-old-loader.gs'), 'utf8');
   assert.ok(!OLD.includes('lbApp_'), '前の形の読み込み係');
