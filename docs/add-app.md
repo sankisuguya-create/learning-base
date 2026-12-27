@@ -17,7 +17,7 @@
 - どのアプリにも `LB_APP_REPO`・`LB_APP_COMMIT`（自分のリポジトリと版）が渡る。画面のファイルを jsDelivr から読む時はこの版で固定する
 - 画面からの呼び出しは `lbCall('app:<id>', 名前, 引数)` → アプリの `apiCall(名前, 引数)`。呼べる関数はアプリが表で決める（算数TA だけは前からの入口 `apiCall(単元, 名前, 引数)`）
 - `ready`：準備ができているか（例：データのスプレッドシートの ID が入っているか）。false の間、目録に `linkId` があるページはその開く先を開く
-- `apps.lock.json` に書くもの：`repo`・`commit`（版）・`server`（読み込むファイル）・`exports`（学習BASE が呼ぶ関数）・`locals`（包んだ中で使う値）
+- `apps.lock.json` に書くもの：`repo`・`commit`（版）・`server`（読み込むファイル）・`was`（ファイルの置き場を変えた時の、新しい置き場 → 前の置き場。変わる前の版も取り込めるようにする）・`exports`（学習BASE が呼ぶ関数）・`locals`（包んだ中で使う値）
 - 学習BASE が呼ぶ関数（あるものだけ）：`doGet`（ページ）／画面から呼ぶ関数（下の3）／`setup`／`nightly`・`daily`・`rollover`（自動実行。学習BASE の読み込み係が呼ぶので、アプリは自分で自動実行を置かない）／`sessionSources`（記録先。下の4）
 - 読み込みの時点で失敗したアプリは、そのアプリだけ止まる（「いまは ひらけません」）。学習BASE とほかのアプリは動き続ける。文法の誤りは閉じ込められないので、マージ前の検査で落とす
 - 単体の GAS としても動けるようにしてよい（`typeof Base === 'undefined'` なら自分の流儀）。学習BASE に移る間、今の URL を残すため
@@ -34,7 +34,7 @@
   アプリは `LbStores.open('<アプリid>', '<単元 or 空>', { create: 'スプレッドシートの名前' })` で受け取る（行が無ければ学習BASE が作り、BASEシートと同じフォルダに置いて台帳に足す）。
   スクリプトのプロパティに ID を持たない（台帳が見える正本。先生が「止める」と書けばその行は読まない）
 - `sessionSources` は `LbStores.ofApp('<アプリid>')` から作る（台帳に載った記録先だけが集計に入る）
-- 1回の取り組みごとに `LbSession.write` で書く（`gas/LbSession.gs`）：学習者ID・アプリ・活動・文脈（`live`＝本番／`practice`＝練習）・1問ごと（技能・一度で正答したか・時間）
+- 1回の取り組みごとに `LbSession.write` で書く（`src/server/LbSession.gs`）：学習者ID・アプリ・活動・文脈（`live`＝本番／`practice`＝練習）・1問ごと（技能・一度で正答したか・時間）
 - 技能の目録（`LbCatalog`）を出す：技能のキーは `教科/アプリの中の名前`（例 `math/kuku/A`）。到達の基準。受け取れる指示（`directives: ['weight']` など）
 - 集計（児童×技能×週）・今週の3件・指示は、この記録と目録だけを読む。アプリごとの作り込みは要らない
 - 練習（`practice`）は集計に入れない（本番の記録で比べるため）
@@ -55,7 +55,7 @@
 ## 7. 記録を持たない道具・教材（教材ページ `kind: page`）
 名簿・記録を使わない1ファイルの HTML（例：国語「リズムで音読」＝ kanzi `rhythm/index.html`）は、アプリにしないで目録に `kind: page` で載せる。
 - 目録に `src: { repo, path, ver }` を書く。`repo` は利用者（sankisuguya-create）の公開リポジトリ、`path` は `.html`、`ver` はコミット番号かタグ（`@main` は使わない）
-- 開く時（`…/exec?doc=<id>`）、端末のブラウザが目録とそのファイルを jsDelivr から読み、学習BASE の枠をそのページに置き換える（`gas/Platform.gs` の `docPage`）。GAS は外と通信しない
+- 開く時（`…/exec?doc=<id>`）、端末のブラウザが目録とそのファイルを jsDelivr から読み、学習BASE の枠をそのページに置き換える（`src/server/Platform.gs` の `docPage`）。GAS は外と通信しない
 - ページは外部と通信せず、1ファイルで動くこと（GAS の枠の中で動くので、全画面にできない場合がある。全画面のボタンは使えない時に隠す）
 - 教師だけが使う道具は `defaultOn: false`（児童のホームに出さない。先生の画面には「かくしている」で出て、開ける）
 - **目録の `ver` は自動で上がる。** 元のリポジトリの main でそのページのファイルが変わると、「教科の版を上げる」（2時間ごと）が `apps.lock.json` と同じ PR で `ver` を上げる（`tools/bump-pages.cjs`）。マージは人が押す

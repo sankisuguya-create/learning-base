@@ -4,7 +4,7 @@ LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
 var LB_APP_COMMIT = "6303db95e86c89215aba3299be9ab02e94469105";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
-// --- gas/Taiiku.js ---
+// --- server/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
 // apps.lock.json の files（taiiku/board・taiiku/vault など）を LB_FILES に入れて渡す。約束は learning-base の docs/add-app.md。
 //   …/exec?app=taiiku                         ラインポートボールの作戦ボード

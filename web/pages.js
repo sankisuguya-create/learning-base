@@ -1,4 +1,4 @@
-// 写し：正本は gas/Pages.gs（tools/build.cjs が作る。直接直さない）
+// 写し：正本は src/server/Pages.gs（tools/build.cjs が作る。直接直さない）
 /**
  * Pages.gs — 学習BASE の入口（学習BASE → 教科 → ページ）と「いまの学習」
  *

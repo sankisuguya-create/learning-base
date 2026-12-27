@@ -3,19 +3,22 @@
 //   node tools/bundle.cjs          作る
 //   node tools/bundle.cjs --check  作り直さずに、dist/ が今のソースと apps.lock.json の版に一致するかだけ見る
 //
-// dist/server.js  … 読み込み係が実行するサーバー側のコード：共通部品（gas/）＋ 各アプリ（関数の中に包む）＋ 振り分け
+// dist/server.js  … 読み込み係が実行するサーバー側のコード：共通部品（src/server/）＋ 各アプリ（関数の中に包む）＋ 振り分け
 // dist/html.json  … アプリの画面のファイル（{ 'tamath/index': '…' }）。アプリの画面を返す時だけ読む
 // dist/manifest.json … 版の確認用（各ファイルの指紋 SHA-256・大きさ・取り込んだアプリの版）
 //
 // アプリのファイルは、隣にあるクローン（../<リポジトリ名>）から apps.lock.json のコミットで取り出す（git show）。
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
+const { pick } = require('./lock-path.cjs');
 const R = path.resolve(__dirname, '..');
 const GAS_ORDER = ['Sheets.gs', 'Base.gs', 'Stores.gs', 'Move.gs', 'Pseudo.gs', 'Catalog.gs', 'LbSession.gs', 'Facts.gs', 'Alerts.gs', 'Directives.gs', 'Telemetry.gs', 'Tuning.gs', 'Export.gs', 'Pages.gs', 'Home.gs'];
 const lock = JSON.parse(fs.readFileSync(path.join(R, 'apps.lock.json'), 'utf8'));
 
-function gitShow(repo, commit, file) {
+function gitShow(a, name) {
+  const { repo, commit } = a;
   const dir = path.resolve(process.env.LB_APPS_DIR ? path.resolve(R, process.env.LB_APPS_DIR) : path.resolve(R, '..'), repo.split('/')[1]);   // GitHub Actions では LB_APPS_DIR に取り込む
   if (!fs.existsSync(dir)) throw new Error(`${repo} のクローンが ${dir} にありません`);
+  const file = pick(a, name, f => execFileSync('git', ['-C', dir, 'ls-tree', '--name-only', commit, '--', f], { encoding: 'utf8' }).trim() !== '');
   return execFileSync('git', ['-C', dir, 'show', `${commit}:${file}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
@@ -51,20 +54,20 @@ return {
 function build() {
   const head = ['var LB_MODULES = (typeof LB_MODULES !== "undefined" && LB_MODULES) || {};',
     'var LB_PLATFORM_TRIGGERS = true;   // 自動実行は読み込み係が置く（アプリは置かない）'];
-  const common = GAS_ORDER.map(f => `// ===== gas/${f} =====\n` + fs.readFileSync(path.join(R, 'gas', f), 'utf8'));
-  const platform = '// ===== gas/Platform.gs =====\n' + fs.readFileSync(path.join(R, 'gas', 'Platform.gs'), 'utf8');
+  const common = GAS_ORDER.map(f => `// ===== src/server/${f} =====\n` + fs.readFileSync(path.join(R, 'src', 'server', f), 'utf8'));
+  const platform = '// ===== src/server/Platform.gs =====\n' + fs.readFileSync(path.join(R, 'src', 'server', 'Platform.gs'), 'utf8');
   const out = {}, apps = {}, ids = [], ready = {}, htmlAll = {}, appCode = [];
   for (const [id, a] of Object.entries(lock)) {
     if (id === '_') continue;
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('アプリの名前が不正: ' + id);
     ids.push(id);
     if (a.readyProp) ready[id] = a.readyProp;
-    const code = a.server.map(f => `// --- ${f} ---\n` + gitShow(a.repo, a.commit, f)).join('\n');
+    const code = a.server.map(f => `// --- ${f} ---\n` + gitShow(a, f)).join('\n');
     const w = wrap(id, a, code);
     appCode.push(w);
     out[`dist/app-${id}.js`] = `// dist/app-${id}.js — 教科 ${id} のサーバーのコード（tools/bundle.cjs が作る。直接直さない）\n` + w;
     const html = {};
-    for (const [name, f] of Object.entries(a.files || {})) html[`${id}/${name}`] = htmlAll[`${id}/${name}`] = gitShow(a.repo, a.commit, f);
+    for (const [name, f] of Object.entries(a.files || {})) html[`${id}/${name}`] = htmlAll[`${id}/${name}`] = gitShow(a, f);
     out[`dist/html-${id}.json`] = JSON.stringify(html);
     apps[id] = { repo: a.repo, commit: a.commit };
   }

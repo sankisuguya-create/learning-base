@@ -1,4 +1,4 @@
-// 写し：正本は gas/Alerts.gs（tools/build.cjs が作る。直接直さない）。見本ページだけが使う
+// 写し：正本は src/server/Alerts.gs（tools/build.cjs が作る。直接直さない）。見本ページだけが使う
 window.LB_DEMO = {
  "kinds": {
   "names": {

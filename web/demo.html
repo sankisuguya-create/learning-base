@@ -31,7 +31,7 @@
     s.moves = mv.filter(function (x) { return x.lid !== lid; }).concat(o['in'] || o.out ? [o] : []); put(s);
     return { moves: s.moves, members: demoMembers() };
   }
-  // 見本の「閾値を見直す」：本物の項目（web/demo-data.js。gas/Alerts.gs から作る）と、値で動く架空の件数
+  // 見本の「閾値を見直す」：本物の項目（web/demo-data.js。src/server/Alerts.gs から作る）と、値で動く架空の件数
   function demoTuning(vals) {
     var spec = LB_DEMO.spec.map(function (a) { var has = vals[a.path] !== undefined && vals[a.path] !== '', o = {}; for (var k in a) o[k] = a[k];
       o.value = has ? Number(vals[a.path]) : a.def; o.changed = has && Number(vals[a.path]) !== a.def; return o; });

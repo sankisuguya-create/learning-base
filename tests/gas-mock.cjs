@@ -60,7 +60,7 @@ function load({ strict = false, owner_user = null, user = '', props = {}, active
     }
   };
   vm.createContext(ctx);
-  let src = fs.readFileSync(path.join(__dirname, '..', 'gas', 'Base.gs'), 'utf8');
+  let src = fs.readFileSync(path.join(__dirname, '..', 'src', 'server', 'Base.gs'), 'utf8');
   if (strict) {
     if (!src.includes('var STRICT_SCOPE = false;')) throw new Error('STRICT_SCOPE が見つからない');
     src = src.replace('var STRICT_SCOPE = false;', 'var STRICT_SCOPE = true;');
