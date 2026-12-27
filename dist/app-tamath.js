@@ -5,7 +5,7 @@ var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
 var LB_APP_COMMIT = "37cf3abf4196a6e2d210a10a9fea02728f126e2b";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
-// --- dist/multi/Core.gs ---
+// --- gas/Core.gs ---
 /**
  * Core.gs — 算数タイムアタック 共通エンジン
  *
@@ -5040,7 +5040,7 @@ function reviewPracticeCtx_(c, mail, mode) {
 }
 
 
-// --- dist/multi/AllUnits.gs ---
+// --- gas/AllUnits.gs ---
 // AllUnits.gs — 全単元の Unit.gs をつないだもの（tools/bundle/build.cjs が作る。直接直さない）
 // 単元: bai, bignum, bunsu, circle, decimal, divmod, factor, hiku, kakehissan, kuku, length, operation-choice, review3, tasu, volume, weight
 

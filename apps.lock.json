@@ -4,13 +4,13 @@
     "repo": "sankisuguya-create/arithmetic-timeattack",
     "commit": "37cf3abf4196a6e2d210a10a9fea02728f126e2b",
     "server": [
-      "dist/multi/Core.gs",
-      "dist/multi/AllUnits.gs"
+      "gas/Core.gs",
+      "gas/AllUnits.gs"
     ],
     "files": {
-      "index": "dist/multi/index.html",
-      "teacher": "dist/multi/teacher.html",
-      "coop_shared": "dist/multi/coop_shared.html"
+      "index": "gas/index.html",
+      "teacher": "gas/teacher.html",
+      "coop_shared": "gas/coop_shared.html"
     },
     "exports": {
       "doGet": "doGet",
@@ -28,6 +28,13 @@
     },
     "locals": {
       "LB_APP_QUERY": "app=tamath"
+    },
+    "was": {
+      "gas/Core.gs": "dist/multi/Core.gs",
+      "gas/AllUnits.gs": "dist/multi/AllUnits.gs",
+      "gas/index.html": "dist/multi/index.html",
+      "gas/teacher.html": "dist/multi/teacher.html",
+      "gas/coop_shared.html": "dist/multi/coop_shared.html"
     }
   },
   "kanzi": {
@@ -39,7 +46,7 @@
       "gas/Code.js"
     ],
     "files": {
-      "shell": "gas/shell.html"
+      "shell": "dist/shell.html"
     },
     "exports": {
       "doGet": "doGet",
@@ -51,13 +58,16 @@
       "Sched",
       "Genko"
     ],
-    "readyProp": "KANZI_SS_ID"
+    "readyProp": "KANZI_SS_ID",
+    "was": {
+      "dist/shell.html": "gas/shell.html"
+    }
   },
   "taiiku": {
     "repo": "sankisuguya-create/taiiku",
     "commit": "6303db95e86c89215aba3299be9ab02e94469105",
     "server": [
-      "gas/Taiiku.js"
+      "server/Taiiku.js"
     ],
     "files": {
       "board": "linepb/board/index.html",
@@ -71,6 +81,9 @@
     "exports": {
       "doGet": "doGet"
     },
-    "globals": []
+    "globals": [],
+    "was": {
+      "server/Taiiku.js": "gas/Taiiku.js"
+    }
   }
 }

@@ -4,7 +4,7 @@ var LB_PLATFORM_TRIGGERS = true;   // 自動実行は読み込み係が置く（
 var LB_APP_IDS = ["tamath","kanzi","taiiku"];   // 載っている教科（アプリ）
 var LB_APP_READY = {"kanzi":"KANZI_SS_ID"};   // 準備に要るスクリプトのプロパティ
 
-// ===== gas/Sheets.gs =====
+// ===== src/server/Sheets.gs =====
 /**
  * Sheets.gs — ハブのシートを読み書きする共通の部品（LbSheets）
  *
@@ -52,7 +52,7 @@ var LbSheets = (function () {
   return { TZ: TZ, isDate: isDate, day: day, clsCell: clsCell, ymd: ymd, textCol: textCol, sheet: sheet, rows: rows };
 })();
 
-// ===== gas/Base.gs =====
+// ===== src/server/Base.gs =====
 /**
  * Base.gs — 学習アプリの共通部品（learning-base）
  *
@@ -580,7 +580,7 @@ function baseSetHub(urlOrId) { baseOwnerOnly_(); return Base.setHub(urlOrId); }
 /** エディタから実行：名簿・担当の保存分を消す */
 function baseClearCache() { baseOwnerOnly_(); Base.clearCache(); }
 
-// ===== gas/Stores.gs =====
+// ===== src/server/Stores.gs =====
 /**
  * Stores.gs — 教科の記録のスプレッドシートの台帳（LbStores）
  *
@@ -748,7 +748,7 @@ var LbStores = (function () {
     syncLegacy: syncLegacy, ensure: ensure, forget: forget, idOf: idOf, urlOf: urlOf };
 })();
 
-// ===== gas/Move.gs =====
+// ===== src/server/Move.gs =====
 /**
  * Move.gs — 学習BASE を新しい BASEシートへ移す（LbMove。決定 2026-11-23：算数TA のハブを本体にせず、BASEシートを本体にする）
  *
@@ -937,7 +937,7 @@ var LbMove = (function () {
   return { KEEP: KEEP, keepSheet: keepSheet, out: out, take: take, pointOld: pointOld, moved: moved, TAKE: TAKE };
 })();
 
-// ===== gas/Pseudo.gs =====
+// ===== src/server/Pseudo.gs =====
 /**
  * Pseudo.gs — 名前を記号に置き換える（Gemini・NotebookLM に渡す前）
  *
@@ -1159,7 +1159,7 @@ var LbPseudo = (function () {
   return { table: table, replace: replace, restore: restore, riskyNames: riskyNames, _normalize: normalize };
 })();
 
-// ===== gas/Catalog.gs =====
+// ===== src/server/Catalog.gs =====
 /**
  * Catalog.gs — アプリが宣言する「技能の目録」
  *
@@ -1283,7 +1283,7 @@ var LbCatalog = (function () {
     mastery: mastery, rollupKey: rollupKey, publish: publish, readAll: readAll };
 })();
 
-// ===== gas/LbSession.gs =====
+// ===== src/server/LbSession.gs =====
 /**
  * LbSession.gs — 1回の取り組み（セッション）を1行で記録する
  *
@@ -1419,7 +1419,7 @@ var LbSession = (function () {
     toRow: toRow, fromRow: fromRow, sheetNames: sheetNames, write: write };
 })();
 
-// ===== gas/Facts.gs =====
+// ===== src/server/Facts.gs =====
 /**
  * Facts.gs — 全アプリのセッションを「児童 × 技能 × 週」に集計する（計算の方法はここに1つだけ）
  *
@@ -1674,7 +1674,7 @@ var LbFacts = (function () {
     mergeSessions: mergeSessions, markedIds: markedIds, resetCursor: resetCursor, marked: marked, mark: mark, firstSessionTs: firstSessionTs };
 })();
 
-// ===== gas/Alerts.gs =====
+// ===== src/server/Alerts.gs =====
 /**
  * Alerts.gs — 今週の3件（教師が次に手を打つ相手を、学級ごとに3件まで）
  *
@@ -1938,7 +1938,7 @@ var LbAlerts = (function () {
   return { RULES: RULES, SPEC: SPEC, KIND_NAME: KIND_NAME, specOf: specOf, getPath: getPath, setPath: setPath, withValues: withValues, savedValues: savedValues, active: active, saveValues: saveValues, refresh: refresh, LABEL: LABEL, KIND_RANK: KIND_RANK, compute: compute, candidates: candidates, index: index, classMap: classMap, weekOfDay: weekOfDay, sum: sum, weeksBack: weeksBack, describe: describe, store: store, read: read, decide: decide, decidedKeys: decidedKeys };
 })();
 
-// ===== gas/Directives.gs =====
+// ===== src/server/Directives.gs =====
 /**
  * Directives.gs — 指示（LbDirectives）：先生が今週の3件から「手を打つ」と、アプリの練習の出題が変わる
  *
@@ -2105,7 +2105,7 @@ var LbDirectives = (function () {
     forLearner: forLearner, measure: measure, evaluate: evaluate, describe: describe, results: results };
 })();
 
-// ===== gas/Telemetry.gs =====
+// ===== src/server/Telemetry.gs =====
 /**
  * Telemetry.gs — 観察では見えないものを自動で集める（LbTelemetry）
  *
@@ -2231,7 +2231,7 @@ var LbTelemetry = (function () {
     pending: pending, flush: flush, usage: usage };
 })();
 
-// ===== gas/Tuning.gs =====
+// ===== src/server/Tuning.gs =====
 /**
  * Tuning.gs — 閾値を見直す材料（LbTuning）。所有者の画面の中だけで見る（児童の学習状態なので、書き出しには入れない）
  *
@@ -2397,7 +2397,7 @@ var LbTuning = (function () {
     tryRules: tryRules, distributions: distributions, tuning: tuning };
 })();
 
-// ===== gas/Export.gs =====
+// ===== src/server/Export.gs =====
 /**
  * Export.gs — 先生の気づきと「失敗と速さ」の書き出し（LbExport）
  *
@@ -2548,7 +2548,7 @@ var LbExport = (function () {
   return { saveFeedback: saveFeedback, readFeedback: readFeedback, codes: codes, guard: guard, exportText: exportText };
 })();
 
-// ===== gas/Pages.gs =====
+// ===== src/server/Pages.gs =====
 /**
  * Pages.gs — 学習BASE の入口（学習BASE → 教科 → ページ）と「いまの学習」
  *
@@ -2880,7 +2880,7 @@ var LbPages = (function () {
     readSettings: readSettings, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow };
 })();
 
-// ===== gas/Home.gs =====
+// ===== src/server/Home.gs =====
 /**
  * Home.gs — 学習BASE のホーム（児童・教師）の窓口
  *
@@ -3260,7 +3260,7 @@ var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
 var LB_APP_COMMIT = "37cf3abf4196a6e2d210a10a9fea02728f126e2b";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
-// --- dist/multi/Core.gs ---
+// --- gas/Core.gs ---
 /**
  * Core.gs — 算数タイムアタック 共通エンジン
  *
@@ -8295,7 +8295,7 @@ function reviewPracticeCtx_(c, mail, mode) {
 }
 
 
-// --- dist/multi/AllUnits.gs ---
+// --- gas/AllUnits.gs ---
 // AllUnits.gs — 全単元の Unit.gs をつないだもの（tools/bundle/build.cjs が作る。直接直さない）
 // 単元: bai, bignum, bunsu, circle, decimal, divmod, factor, hiku, kakehissan, kuku, length, operation-choice, review3, tasu, volume, weight
 
@@ -13526,7 +13526,7 @@ LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
 var LB_APP_COMMIT = "6303db95e86c89215aba3299be9ab02e94469105";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
-// --- gas/Taiiku.js ---
+// --- server/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
 // apps.lock.json の files（taiiku/board・taiiku/vault など）を LB_FILES に入れて渡す。約束は learning-base の docs/add-app.md。
 //   …/exec?app=taiiku                         ラインポートボールの作戦ボード
@@ -13578,7 +13578,7 @@ return {
 };
 })(); } catch (e) { console.error("アプリ taiiku を読み込めません: " + (e && e.message || e)); return { broken: String(e && e.message || e) }; } })();
 
-// ===== gas/Platform.gs =====
+// ===== src/server/Platform.gs =====
 /**
  * Platform.gs — 学習BASE の入口の振り分け（読み込み係 Loader.gs が jsDelivr から取ってきて実行する）
  *

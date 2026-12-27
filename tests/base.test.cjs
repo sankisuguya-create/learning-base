@@ -271,7 +271,7 @@ t('組の正規化', () => {
 /* 校務盤（homeroom-tools/apps/homeroom-hub）は、名簿を見出しの名前で直接読み書きする。links.json の _sheets は、その約束 */
 t('校務盤との約束：links.json の見出しの名簿を、全部の列とも読める', () => {
   const head = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../links.json'), 'utf8'))._sheets.roster;
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../gas/Base.gs'), 'utf8').match(/var ROSTER_HEAD = (\{[\s\S]*?\n  \});/)[1], real = require('vm').runInNewContext('(' + src + ')');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/server/Base.gs'), 'utf8').match(/var ROSTER_HEAD = (\{[\s\S]*?\n  \});/)[1], real = require('vm').runInNewContext('(' + src + ')');
   const known = Object.values(real).map(a => a[0]), lost = head.filter(h => known.indexOf(h) < 0);
   assert.strictEqual(lost.join(), '', '名簿の見出しが変わっています。先に校務盤を両方の形に対応させてから直してください');
 });

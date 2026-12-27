@@ -29,7 +29,7 @@ BASEシート（GAS が付いている）
 
 | シート | 中身 |
 |---|---|
-| `app_sheets` | 台帳：アプリ・単元・記録のスプレッドシート（URL）・状態・作成。行が無い教科・単元は学習BASE が作って足す（`gas/Stores.gs`）。**状態に「止める」＝そのシートを使わない（集計にも入れない）／行を消す＝次にその教科・単元が使われた時に新しいシートを作る**（古いシートの記録は残るが、つながらなくなる）。手で直したら `lbReload` |
+| `app_sheets` | 台帳：アプリ・単元・記録のスプレッドシート（URL）・状態・作成。行が無い教科・単元は学習BASE が作って足す（`src/server/Stores.gs`）。**状態に「止める」＝そのシートを使わない（集計にも入れない）／行を消す＝次にその教科・単元が使われた時に新しいシートを作る**（古いシートの記録は残るが、つながらなくなる）。手で直したら `lbReload` |
 
 | `roster`・`teachers` | 名簿・先生の担当（全教科がここだけを使う） |
 | `pages` | ページの設定（開く先の URL・既定の色・補足）。移る間は算数TA の `links` も読む（書かない） |
@@ -38,6 +38,8 @@ BASEシート（GAS が付いている）
 | `now3`・`now3_log`・`decisions`・`rules`・`directives` | 今週の3件・判断・閾値・指示 |
 | `usage`・`feedback`・`pseudo_<年度>` | 失敗と速さ・先生の気づき・記号表 |
 | `platform`・`platform_code` | 版の固定・中身の写し（読み込み係）。移転した後の旧ハブでは「移転先シート」「移転先URL」も |
+
+`gas/` には貼るものだけを置く。サーバー側の元のコードは `src/server/`（`dist/` にまとめられ、自動で読まれる）。
 
 ## 学習BASE を動かす（GAS に貼るのは `gas/Loader.gs` の1枚だけ）
 
@@ -118,7 +120,7 @@ BASEシート（GAS が付いている）
 - アプリのサーバー側のコードは関数の中に包んで実行する（アプリの `doGet` などが読み込み係の入口を上書きしないように）。
   包んだ中で動くための口（`LB_FILES`・`LB_APP_QUERY`・`LB_RESOLVE_`・`LB_PLATFORM_TRIGGERS`）を、アプリ側が使う（算数TA の Core.gs の「学習BASE の中で動く時」）
 
-## gas/Base.gs（段階1）
+## src/server/Base.gs（段階1）
 
 各アプリの GAS に、このファイルを `Base.gs` としてそのまま貼る。名前はすべて `Base.` の下にあり、アプリの大域名とぶつからない。
 
@@ -180,15 +182,15 @@ BASEシート（GAS が付いている）
 
 | ファイル | 名前 | 役割 |
 |---|---|---|
-| `gas/Catalog.gs` | `LbCatalog` | アプリが宣言する技能の目録（技能のキー・到達の基準・誤答の型・受け取れる指示）。ハブの `catalog` シートに書く |
-| `gas/LbSession.gs` | `LbSession` | 1回の取り組みを1行で記録する（全問を JSON で1セルに＋技能ごとの統計）。アプリの `sessions_<年度>` シートに書く |
-| `gas/Facts.gs` | `LbFacts` | 全アプリのセッションを「児童×技能×週」に集計する（毎晩、新しい行だけ読む）。状態（未着手・練習中・到達）を目録の基準で判定する |
-| `gas/Pseudo.gs` | `LbPseudo` | 名前を記号に置き換える・戻す（Gemini・NotebookLM に渡す前） |
-| `gas/Alerts.gs` | `LbAlerts` | 今週の3件（初期値は `RULES`、変えられる項目は `SPEC`。所有者が変えた値はハブの `rules`）。ハブの `now3`・`decisions` |
-| `gas/Directives.gs` | `LbDirectives` | 指示：先生が今週の3件から「手を打つ」と、アプリの練習の「ぜんぶ」で指示した技能を半分出す（本番は変えない）。「★ おすすめ」は先生が選んだ時だけ。期間が終わった翌朝、本番の記録で同じ学年のほかの児童と比べた結果を出す（ハブの `directives`） |
-| `gas/Telemetry.gs` | `LbTelemetry` | 観察では見えないものを集める：失敗（エラー文つき）・実機の速さ（端末別）・始めるまで（ハブの `usage`） |
-| `gas/Tuning.gs` | `LbTuning` | 閾値を見直す材料（所有者の画面の中だけ）：出た記録（`now3_log`）・閾値を変えた時の候補の数・分布 |
-| `gas/Export.gs` | `LbExport` | 先生の気づき（`feedback`）・記号表（`pseudo_<年度>`）・「失敗と速さ」の書き出し（学習状態は入れない）。手順は `docs/tuning-log.md` |
+| `src/server/Catalog.gs` | `LbCatalog` | アプリが宣言する技能の目録（技能のキー・到達の基準・誤答の型・受け取れる指示）。ハブの `catalog` シートに書く |
+| `src/server/LbSession.gs` | `LbSession` | 1回の取り組みを1行で記録する（全問を JSON で1セルに＋技能ごとの統計）。アプリの `sessions_<年度>` シートに書く |
+| `src/server/Facts.gs` | `LbFacts` | 全アプリのセッションを「児童×技能×週」に集計する（毎晩、新しい行だけ読む）。状態（未着手・練習中・到達）を目録の基準で判定する |
+| `src/server/Pseudo.gs` | `LbPseudo` | 名前を記号に置き換える・戻す（Gemini・NotebookLM に渡す前） |
+| `src/server/Alerts.gs` | `LbAlerts` | 今週の3件（初期値は `RULES`、変えられる項目は `SPEC`。所有者が変えた値はハブの `rules`）。ハブの `now3`・`decisions` |
+| `src/server/Directives.gs` | `LbDirectives` | 指示：先生が今週の3件から「手を打つ」と、アプリの練習の「ぜんぶ」で指示した技能を半分出す（本番は変えない）。「★ おすすめ」は先生が選んだ時だけ。期間が終わった翌朝、本番の記録で同じ学年のほかの児童と比べた結果を出す（ハブの `directives`） |
+| `src/server/Telemetry.gs` | `LbTelemetry` | 観察では見えないものを集める：失敗（エラー文つき）・実機の速さ（端末別）・始めるまで（ハブの `usage`） |
+| `src/server/Tuning.gs` | `LbTuning` | 閾値を見直す材料（所有者の画面の中だけ）：出た記録（`now3_log`）・閾値を変えた時の候補の数・分布 |
+| `src/server/Export.gs` | `LbExport` | 先生の気づき（`feedback`）・記号表（`pseudo_<年度>`）・「失敗と速さ」の書き出し（学習状態は入れない）。手順は `docs/tuning-log.md` |
 
 - GAS には組み込みの `Session` があるので、名前はすべて `Lb` で始める
 - アプリが書くのは「出題と画面」と「目録」だけ。記録・集計・状態の判定は共通の部品が行う
@@ -201,11 +203,11 @@ BASEシート（GAS が付いている）
 | ファイル | 役割 |
 |---|---|
 | `catalog/pages.json` | ページの目録（教科・学年・単元・題・読み・種類・読み込み先）。**Claude が足す。教師は編集しない** |
-| `gas/Pages.gs`（`LbPages`） | 児童に見せるページ・いまの学習の判定（学年・公開・期間・最大3件）と、学級の設定の保存（ハブの `class_pages`・`now_learning`） |
-| `gas/Home.gs`（`LbHome`） | 画面から呼ぶ窓口。呼べる関数は `LbHome.API` の表だけ（ここが唯一の登録場所。画面は `LB_PLATFORM.call('homeXxx')` で `xxx` を呼ぶ）。教師は担当の学級だけ変えられる |
-| `gas/Sheets.gs`（`LbSheets`） | ハブのシートの共通部品：表を用意する・文字の書式・日付に化けた学級（3-1）と日付を戻す。共通部品の一番先に読み込む |
+| `src/server/Pages.gs`（`LbPages`） | 児童に見せるページ・いまの学習の判定（学年・公開・期間・最大3件）と、学級の設定の保存（ハブの `class_pages`・`now_learning`） |
+| `src/server/Home.gs`（`LbHome`） | 画面から呼ぶ窓口。呼べる関数は `LbHome.API` の表だけ（ここが唯一の登録場所。画面は `LB_PLATFORM.call('homeXxx')` で `xxx` を呼ぶ）。教師は担当の学級だけ変えられる |
+| `src/server/Sheets.gs`（`LbSheets`） | ハブのシートの共通部品：表を用意する・文字の書式・日付に化けた学級（3-1）と日付を戻す。共通部品の一番先に読み込む |
 | `web/home.js`・`web/home.css` | 画面（jsDelivr から読み込む）。学習BASE → 教科 → ページ。教師は同じ画面で先生モード（✓ みせる／✕ かくす、★ いまの学習）と、代わりに取り組む児童を選べる |
-| `web/pages.js` | `gas/Pages.gs` の写し（`npm run build` が作る）。判定の規則を画面とサーバーで1つにする |
+| `web/pages.js` | `src/server/Pages.gs` の写し（`npm run build` が作る）。判定の規則を画面とサーバーで1つにする |
 | `web/demo.html` | 見本（GAS なし）。`?role=child3`・`child1`・`teacher`・`guest` |
 
 - 教科は色で見分けない（教科は13あり、色で区別できるのは4つまで。color-coding スキル）。絵と名前で見分け、色は「いまの学習」を目立たせることにだけ使う

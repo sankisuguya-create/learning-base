@@ -94,7 +94,7 @@ t('教科は使う時だけ読む：算数の児童のページで app-tamath.js
   const got = jsd(S).map(u => u.split('/dist/')[1]);
   assert.ok(got.includes('app-tamath.js') && !got.includes('html-tamath.json'), got.join());
   const lock = JSON.parse(fs.readFileSync(path.join(R, 'apps.lock.json'), 'utf8')).tamath;
-  assert.ok(page.includes(`https://cdn.jsdelivr.net/gh/${lock.repo}@${lock.commit}/dist/multi/web/index.js`), '画面のプログラムは算数TA の版で固定した jsDelivr');
+  assert.ok(['dist/web/index.js', 'dist/multi/web/index.js'].some(f => page.includes(`https://cdn.jsdelivr.net/gh/${lock.repo}@${lock.commit}/${f}`)), '画面のプログラムは算数TA の版で固定した jsDelivr');
   assert.match(page, /window\.LB_APP_ID="kuku"/); assert.match(page, /r\.apiCall\(KEY/, '差し替え（画面からサーバーを呼ぶ）が入っている');
   assert.ok(page.length < 6000, '枠は小さい（' + page.length + '字）');
   assert.ok(Object.keys(S.props).some(k => /^tel/.test(k) || /page:tamath:読込:/.test(S.props[k])) && Object.values(S.props).some(v => /page:tamath:読込:.*page:tamath:作成:|page:tamath:作成:.*page:tamath:読込:/.test(String(v))), '速さ（読込・作成）を記録する');
