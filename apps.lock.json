@@ -39,7 +39,7 @@
   },
   "kanzi": {
     "repo": "sankisuguya-create/kanzi",
-    "commit": "d2fd0a2e27c49f52936f5bb4f09f0da4eed3dc5f",
+    "commit": "655f37a0929d60ccc8376ab43f68825fded539cc",
     "server": [
       "gas/Scheduler.js",
       "gas/Genko.js",
