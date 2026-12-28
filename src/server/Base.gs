@@ -469,30 +469,45 @@ var Base = (function () {
   }
   function cell(row, i) { return i < 0 || row[i] == null ? '' : String(row[i]).trim(); }
 
+  /**
+   * 1回の実行の中では、名簿・担当を一度だけ読む（kept）。名前を引くたびに一時保存（数百KB）を取り直して解いていて、
+   * 先生のホーム1回で往復64回・3MB だった（tests/speed.test.cjs が数を見張る）。
+   * 返す配列は使い回すので、呼ぶ側は書き換えない（並べ替える時は filter・map・slice で写してから）
+   */
+  var kept = {};
+  var PARTS = 4;   // 個数と中身を1回の往復で取る。これより多く分かれている時だけ、残りをもう1回取る
   /** CacheService に分けて置く（1件100KBの上限を越える名簿のため） */
   function cachePut(key, obj) {
+    kept[key] = obj;
     var c = CacheService.getScriptCache(), s = JSON.stringify(obj), n = Math.ceil(s.length / CHUNK) || 1, m = {};
     for (var i = 0; i < n; i++) m[PREFIX + key + ':' + i] = s.slice(i * CHUNK, (i + 1) * CHUNK);
     m[PREFIX + key] = String(n);
     try { c.putAll(m, TTL); } catch (e) { /* 保存できなくても動く（毎回読むだけ） */ }
   }
   function cacheGet(key) {
-    var c = CacheService.getScriptCache(), n = Number(c.get(PREFIX + key));
+    if (kept[key]) return kept[key];
+    var c = CacheService.getScriptCache(), at = function (i) { return PREFIX + key + ':' + i; }, keys = [PREFIX + key], i;
+    for (i = 0; i < PARTS; i++) keys.push(at(i));
+    var got = c.getAll(keys), n = Number(got[PREFIX + key]), s = '';
     if (!n) return null;
-    var keys = [];
-    for (var i = 0; i < n; i++) keys.push(PREFIX + key + ':' + i);
-    var got = c.getAll(keys), s = '';
-    for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
-    try { return JSON.parse(s); } catch (e) { return null; }
+    if (n > PARTS) {
+      keys = [];
+      for (i = PARTS; i < n; i++) keys.push(at(i));
+      var rest = c.getAll(keys);
+      keys.forEach(function (k) { got[k] = rest[k]; });
+    }
+    for (i = 0; i < n; i++) { if (got[at(i)] == null) return null; s += got[at(i)]; }
+    try { return (kept[key] = JSON.parse(s)); } catch (e) { return null; }
   }
   /** 名簿・担当を直した後に実行する（6時間待たずに反映させる） */
   function clearCache() {
     var c = CacheService.getScriptCache(), cur = fy(), keys = ['teachers'];
     for (var y = cur - 6; y <= cur; y++) keys.push('roster:' + y);
     keys.forEach(dropCache);
-    c.remove(PREFIX + 'roster-reload');
+    c.removeAll([PREFIX + 'roster-reload', 'lbset:ver']);   // lbset:ver：ホームの開く先・学級の設定の控え（Home.gs）
   }
   function dropCache(k) {
+    delete kept[k];
     var c = CacheService.getScriptCache(), n = Number(c.get(PREFIX + k)) || 0, del = [PREFIX + k];
     for (var i = 0; i < n; i++) del.push(PREFIX + k + ':' + i);
     c.removeAll(del);

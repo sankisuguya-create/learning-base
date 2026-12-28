@@ -524,30 +524,45 @@ var Base = (function () {
   }
   function cell(row, i) { return i < 0 || row[i] == null ? '' : String(row[i]).trim(); }
 
+  /**
+   * 1回の実行の中では、名簿・担当を一度だけ読む（kept）。名前を引くたびに一時保存（数百KB）を取り直して解いていて、
+   * 先生のホーム1回で往復64回・3MB だった（tests/speed.test.cjs が数を見張る）。
+   * 返す配列は使い回すので、呼ぶ側は書き換えない（並べ替える時は filter・map・slice で写してから）
+   */
+  var kept = {};
+  var PARTS = 4;   // 個数と中身を1回の往復で取る。これより多く分かれている時だけ、残りをもう1回取る
   /** CacheService に分けて置く（1件100KBの上限を越える名簿のため） */
   function cachePut(key, obj) {
+    kept[key] = obj;
     var c = CacheService.getScriptCache(), s = JSON.stringify(obj), n = Math.ceil(s.length / CHUNK) || 1, m = {};
     for (var i = 0; i < n; i++) m[PREFIX + key + ':' + i] = s.slice(i * CHUNK, (i + 1) * CHUNK);
     m[PREFIX + key] = String(n);
     try { c.putAll(m, TTL); } catch (e) { /* 保存できなくても動く（毎回読むだけ） */ }
   }
   function cacheGet(key) {
-    var c = CacheService.getScriptCache(), n = Number(c.get(PREFIX + key));
+    if (kept[key]) return kept[key];
+    var c = CacheService.getScriptCache(), at = function (i) { return PREFIX + key + ':' + i; }, keys = [PREFIX + key], i;
+    for (i = 0; i < PARTS; i++) keys.push(at(i));
+    var got = c.getAll(keys), n = Number(got[PREFIX + key]), s = '';
     if (!n) return null;
-    var keys = [];
-    for (var i = 0; i < n; i++) keys.push(PREFIX + key + ':' + i);
-    var got = c.getAll(keys), s = '';
-    for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
-    try { return JSON.parse(s); } catch (e) { return null; }
+    if (n > PARTS) {
+      keys = [];
+      for (i = PARTS; i < n; i++) keys.push(at(i));
+      var rest = c.getAll(keys);
+      keys.forEach(function (k) { got[k] = rest[k]; });
+    }
+    for (i = 0; i < n; i++) { if (got[at(i)] == null) return null; s += got[at(i)]; }
+    try { return (kept[key] = JSON.parse(s)); } catch (e) { return null; }
   }
   /** 名簿・担当を直した後に実行する（6時間待たずに反映させる） */
   function clearCache() {
     var c = CacheService.getScriptCache(), cur = fy(), keys = ['teachers'];
     for (var y = cur - 6; y <= cur; y++) keys.push('roster:' + y);
     keys.forEach(dropCache);
-    c.remove(PREFIX + 'roster-reload');
+    c.removeAll([PREFIX + 'roster-reload', 'lbset:ver']);   // lbset:ver：ホームの開く先・学級の設定の控え（Home.gs）
   }
   function dropCache(k) {
+    delete kept[k];
     var c = CacheService.getScriptCache(), n = Number(c.get(PREFIX + k)) || 0, del = [PREFIX + k];
     for (var i = 0; i < n; i++) del.push(PREFIX + k + ':' + i);
     c.removeAll(del);
@@ -1827,11 +1842,11 @@ var LbAlerts = (function () {
     sh.getRange(1, 1, rows.length, HEAD.length).setValues(rows);
     return rows.length - 1;
   }
-  /** その学級の候補（判断済み・見たものを除く） */
-  function read(hubSs, classKey) {
+  /** その学級の候補（判断済み・見たものを除く）。dismissed：もう読んである decidedKeys（省略すると読む） */
+  function read(hubSs, classKey, dismissed) {
     var sh = hubSs.getSheetByName(SHEET);
     if (!sh || sh.getLastRow() < 2) return [];
-    var done = decidedKeys(hubSs);
+    var done = dismissed || decidedKeys(hubSs);
     return sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues().filter(function (r) { return clsCell(r[0]) === classKey && !done[r[2]]; })
       .sort(function (a, b) { return a[1] - b[1]; }).map(function (r) {
         var ev = {}; try { ev = JSON.parse(String(r[7])); } catch (e) {}
@@ -2963,7 +2978,43 @@ var LbHome = (function () {
     if (i >= 0) { sh.getRange(i + 2, 2).setValue(url); sh.getRange(i + 2, 5).setValue(new Date()); }
     else sh.appendRow([linkId, url, '', '', new Date()]);
     void title;
-    return hubLinks();
+    var links = hubLinks();
+    changed();
+    return links;
+  }
+
+  /* ---------- 開く先と学級の設定の控え ---------- */
+
+  /**
+   * ホームに出す「開く先」と「学級の設定」は、シート8枚を読む。授業の始めに学級の全員が同時に開くと、全員が同じ8枚を読んでいた。
+   * そこで一時保存に控える（SET_SEC 秒）。画面で変えた時は印（ver）を変えるので、次に開いた人から新しい設定になる。
+   * シートを手で直した時だけ、最大5分前の内容のまま（lbReload か lbSetup ですぐ反映）。
+   * 控えには読み始めた時の印を付ける：読んでいる間に誰かが変えたら印が合わず、古い内容の控えは使われない
+   */
+  var SET_VER = 'lbset:ver', SET_SEC = 300;   // SET_VER は Base.clearCache も消す
+  function settingsFor(classKey) {
+    var c = CacheService.getScriptCache(), kl = 'lbset:links', ks = 'lbset:c:' + classKey, got = {}, put = {}, out = {};
+    try { got = c.getAll([SET_VER, kl, ks]) || {}; } catch (e) {}
+    var ver = got[SET_VER];
+    if (!ver) { ver = Utilities.getUuid(); try { c.put(SET_VER, ver, 21600); } catch (e) {} }
+    function use(key, read) {
+      try { var o = JSON.parse(got[key] || 'null'); if (o && o.ver === ver) return o.v; } catch (e) {}
+      var v = read();
+      put[key] = JSON.stringify({ ver: ver, v: v });
+      return v;
+    }
+    try { out.links = use(kl, hubLinks); } catch (e) { out.links = {}; }
+    if (classKey) out.settings = use(ks, function () { return LbPages.readSettings(Base.hub(), classKey); });
+    if (Object.keys(put).length) try { c.putAll(put, SET_SEC); } catch (e) { /* 控えられなくても動く（毎回読むだけ） */ }
+    return out;
+  }
+  /** 控えを使わせない（書いた内容がシートに届いた後に呼ぶ） */
+  function changed() { try { CacheService.getScriptCache().put(SET_VER, Utilities.getUuid(), 21600); } catch (e) {} }
+  /** 学級の設定を書いた後：シートから読み直して返す（読むと、書いた分が先にシートに届く） */
+  function saved(classKey) {
+    var s = LbPages.readSettings(Base.hub(), classKey);
+    changed();
+    return s;
   }
 
   /**
@@ -2981,14 +3032,13 @@ var LbHome = (function () {
   }
   function bootInner(opt) {
     var m = Base.me(), out = { role: m.role, today: today(), pagesUrl: pagesUrl(), subjects: LbPages.SUBJECTS };
-    try { out.links = hubLinks(); } catch (e) { out.links = {}; }
     // アプリが使える状態か（まだ準備ができていないアプリのページは、目録の linkId の開く先があればそちらを開く）
     try { out.apps = typeof LbPlatform !== 'undefined' ? LbPlatform.appsReady() : {}; } catch (e) { out.apps = {}; }
     if (m.role === 'child') {
       var c = m.child;
       out.learner = { name: c.name, mei: c.mei, grade: c.grade, cls: c.cls };
       out.classKey = Base.classKey(c.grade, c.cls);
-      out.settings = LbPages.readSettings(Base.hub(), out.classKey);
+      put(out, settingsFor(out.classKey));
       return out;
     }
     if (m.role === 'teacher') {
@@ -3001,18 +3051,22 @@ var LbHome = (function () {
       var pick = cls.filter(function (x) { return x.key === want; })[0] || cls[0];
       if (pick) {
         out.classKey = pick.key;
-        out.settings = LbPages.readSettings(Base.hub(), pick.key);
+        put(out, settingsFor(pick.key));
         out.members = Base.members(pick.grade, pick.cls).map(memberView);
         try { out.moves = moves(pick.key); } catch (e) { out.moves = []; console.error('転入・転出を読めません: ' + e.message); }
-        try { out.now3 = now3(pick.key); } catch (e) { out.now3 = []; console.error('今週の3件を読めません: ' + e.message); }
-        try { var dv = directiveView(pick.key); out.directives = dv.directives; out.results = dv.results; }
+        var seen = seenOnce();   // 技能の目録と判断の記録は、今週の3件と指示の両方が使う。1回だけ読む
+        try { out.now3 = now3(pick.key, seen); } catch (e) { out.now3 = []; console.error('今週の3件を読めません: ' + e.message); }
+        try { var dv = directiveView(pick.key, seen); out.directives = dv.directives; out.results = dv.results; }
         catch (e) { out.directives = []; out.results = []; console.error('指示を読めません: ' + e.message); }
-      }
+      } else put(out, settingsFor(''));
       return out;
     }
+    put(out, settingsFor(''));
     out.message = m.role === 'none' ? '学校のアカウントで ひらいてください' : 'なまえが まだ とうろく されていません。せんせいに つたえてね';
     return out;
   }
+
+  function put(out, o) { for (var k in o) out[k] = o[k]; }
 
   /**
    * その先生が開いた時の学級。teachers シートの、その先生の行を上から見て、最初に名簿にある学級。
@@ -3060,11 +3114,18 @@ var LbHome = (function () {
     return afterMove(classKey);
   }
 
-  /** 今週の3件（名前・技能の名前・根拠の一文を付ける）。名前は教師にだけ渡す */
-  function now3(classKey) {
-    var hub = Base.hub(), cats = LbCatalog.readAll(hub);
+  /** 技能の目録（cats）と判断済みのキー（done）を、使う時に1回だけ読む */
+  function seenOnce() {
+    var hub = Base.hub(), cats = null, done = null;
+    return { cats: function () { return cats || (cats = LbCatalog.readAll(hub)); }, done: function () { return done || (done = LbAlerts.decidedKeys(hub)); } };
+  }
+
+  /** 今週の3件（名前・技能の名前・根拠の一文を付ける）。名前は教師にだけ渡す。seen：seenOnce()（省略すると読む） */
+  function now3(classKey, seen) {
+    seen = seen || seenOnce();
+    var hub = Base.hub(), cats = seen.cats();
     // 計算（毎晩）の後に転出した児童だけの項目は、出さない
-    return LbAlerts.read(hub, classKey).filter(function (x) { return !x.lids.length || x.lids.some(function (l) { var r = Base.learner(l); return !r || Base.isHere(r); }); }).map(function (x) {
+    return LbAlerts.read(hub, classKey, seen.done()).filter(function (x) { return !x.lids.length || x.lids.some(function (l) { var r = Base.learner(l); return !r || Base.isHere(r); }); }).map(function (x) {
       var cat = cats[x.app], sk = cat ? LbCatalog.index(cat)[x.skill] : null;
       return { key: x.key, kind: x.kind, label: LbAlerts.LABEL[x.kind] || x.kind, skill: sk ? sk.label : x.skill, app: cat ? cat.title : x.app,
         names: x.lids.map(function (l) { var r = Base.learner(l); return r ? r.name : '（名簿にない）'; }), text: LbAlerts.describe(x),
@@ -3075,17 +3136,18 @@ var LbHome = (function () {
   /* ---------- 指示（Directives.gs） ---------- */
 
   /** その学級の、いま効いている指示と、まだ見ていない結果（名前・技能の名前を付ける。名前は教師にだけ） */
-  function directiveView(classKey) {
-    var hub = Base.hub(), cats = LbCatalog.readAll(hub), t = today();
+  function directiveView(classKey, seen) {
+    seen = seen || seenOnce();
+    var hub = Base.hub(), cats = seen.cats(), t = today();
     function dress(d) {
       var cat = cats[d.app], sk = cat ? LbCatalog.index(cat)[d.skill] : null;
       return { id: d.id, skill: sk ? sk.label : d.skill, app: cat ? cat.title : d.app, from: d.from, to: d.to, show: d.show,
         names: d.lids.map(function (l) { var r = Base.learner(l); return r ? r.name : '（名簿にない）'; }), text: LbDirectives.describe(d.result) };
     }
     return { directives: LbDirectives.active(hub, classKey, t).map(dress),
-      results: LbDirectives.results(hub, classKey, t, LbAlerts.decidedKeys(hub)).map(dress) };
+      results: LbDirectives.results(hub, classKey, t, seen.done()).map(dress) };
   }
-  function afterDirective(classKey) { var dv = directiveView(classKey); return { now3: now3(classKey), directives: dv.directives, results: dv.results }; }
+  function afterDirective(classKey) { var seen = seenOnce(), dv = directiveView(classKey, seen); return { now3: now3(classKey, seen), directives: dv.directives, results: dv.results }; }
   /**
    * 今週の3件の項目から指示を作る（手を打つ）。days：7 か 14、show：児童に「★ おすすめ」を見せるか。
    * 作ると、その項目には「判断が変わった」も記録する（2回押させない）
@@ -3126,36 +3188,36 @@ var LbHome = (function () {
     var m = requireClass(classKey);
     if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(pageId))) throw new Error('ページの名前が不正です');
     LbPages.setPublish(Base.hub(), classKey, String(pageId), !!on, m.email);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
   /** 教科の中の並び（先生モードでドラッグ）。ids が空なら目録の順に戻す */
   function setOrder(classKey, subject, ids) {
     var m = requireClass(classKey);
     LbPages.setOrder(Base.hub(), classKey, String(subject), Array.isArray(ids) ? ids : [], m.email);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
   /** タイルの色（学級ごと）。color が空ならハブの links の色に戻す */
   function setColor(classKey, pageId, color) {
     var m = requireClass(classKey);
     LbPages.setColor(Base.hub(), classKey, String(pageId), String(color || ''), m.email);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
   /** 教科のページのボタンの並びの改行（学級ごと）：このページの前で行を改める／取り消す */
   function setRowBreak(classKey, pageId, on) {
     var m = requireClass(classKey);
     LbPages.setRowBreak(Base.hub(), classKey, String(pageId), !!on, m.email);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
   /** 単元ボタンの文字（学級ごと）：大きさ（s／m／l／xl、空＝一括に従う）と改行の位置。pageId '*' は学級の一括の大きさ */
   function setStyle(classKey, pageId, size, br) {
     var m = requireClass(classKey);
     LbPages.setStyle(Base.hub(), classKey, String(pageId), String(size || ''), br, m.email);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
   function resetPublish(classKey) {
     requireClass(classKey);
     LbPages.resetPublish(Base.hub(), classKey);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
   function setNow(classKey, list) {
     var m = requireClass(classKey);
@@ -3163,7 +3225,7 @@ var LbHome = (function () {
       return { page: String(n.page || ''), from: /^\d{4}-\d{2}-\d{2}$/.test(n.from || '') ? n.from : '', to: /^\d{4}-\d{2}-\d{2}$/.test(n.to || '') ? n.to : '', scene: /^[a-z0-9][a-z0-9-]{0,31}$/.test(n.scene || '') ? n.scene : '' };
     }).filter(function (n) { return /^[a-z0-9][a-z0-9-]*$/.test(n.page); });
     LbPages.setNow(Base.hub(), classKey, clean, m.email);
-    return LbPages.readSettings(Base.hub(), classKey);
+    return saved(classKey);
   }
 
   /* ---------- 直すための材料（Telemetry.gs・Tuning.gs・Export.gs） ---------- */

@@ -150,11 +150,11 @@ var LbAlerts = (function () {
     sh.getRange(1, 1, rows.length, HEAD.length).setValues(rows);
     return rows.length - 1;
   }
-  /** その学級の候補（判断済み・見たものを除く） */
-  function read(hubSs, classKey) {
+  /** その学級の候補（判断済み・見たものを除く）。dismissed：もう読んである decidedKeys（省略すると読む） */
+  function read(hubSs, classKey, dismissed) {
     var sh = hubSs.getSheetByName(SHEET);
     if (!sh || sh.getLastRow() < 2) return [];
-    var done = decidedKeys(hubSs);
+    var done = dismissed || decidedKeys(hubSs);
     return sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getValues().filter(function (r) { return clsCell(r[0]) === classKey && !done[r[2]]; })
       .sort(function (a, b) { return a[1] - b[1]; }).map(function (r) {
         var ev = {}; try { ev = JSON.parse(String(r[7])); } catch (e) {}
