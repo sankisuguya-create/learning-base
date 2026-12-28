@@ -1,8 +1,8 @@
 // dist/app-kanzi.js — 教科 kanzi のサーバーのコード（tools/bundle.cjs が作る。直接直さない）
-// ===== アプリ kanzi（sankisuguya-create/kanzi@d2fd0a2） =====
+// ===== アプリ kanzi（sankisuguya-create/kanzi@655f37a） =====
 LB_MODULES["kanzi"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/kanzi";
-var LB_APP_COMMIT = "d2fd0a2e27c49f52936f5bb4f09f0da4eed3dc5f";
+var LB_APP_COMMIT = "655f37a0929d60ccc8376ab43f68825fded539cc";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Scheduler.js ---
 // 自動生成（tools/build-gas.mjs）。正本は src/scheduler.js
@@ -486,7 +486,7 @@ var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval(
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 // GAS 版ずれ検知の版（tools/build-gas.mjs が埋め込む）
-Sched.VER = "2efbfdb";
+Sched.VER = "a152d13";
 
 // --- gas/Genko.js ---
 // 自動生成（tools/build-gas.mjs）。正本は src/genko.js（作文の形をそろえる normWork をサーバーでも使う）
@@ -823,7 +823,7 @@ function doGet() {
 // ---- 学習BASE の中で動く時（learning-base の tools/bundle.cjs が、このファイルを関数に包んで LB_APP_COMMIT などを渡す）。
 // 単体の GAS（このスプレッドシートに付けたもの）では今まで通り。約束は learning-base の docs/add-app.md
 function inBase_() { return typeof LB_APP_COMMIT !== 'undefined'; }
-// データのスプレッドシート：単体では付いているもの。学習BASE の中では、BASEシートの台帳 app_sheets の kanzi の行（learning-base gas/Stores.gs）。
+// データのスプレッドシート：単体では付いているもの。学習BASE の中では、BASEシートの台帳 app_sheets の kanzi の行（learning-base src/server/Stores.gs）。
 // 台帳に無ければ前の形のスクリプトのプロパティ KANZI_SS_ID を読み、台帳に写す
 var SS_ = null;
 function kanziSheetId_(peek) {
@@ -844,7 +844,7 @@ function cache_() {
   if (!inBase_()) return c;
   return { get: function (k) { return c.get('kanzi:' + k); }, put: function (k, v, t) { return c.put('kanzi:' + k, v, t); }, remove: function (k) { return c.remove('kanzi:' + k); } };
 }
-// 画面：枠（gas/shell.html。tools/build-gas.mjs が作る）だけを返し、プログラム（src/*.js。約130万字）は jsDelivr から版（コミット）で固定して読む。
+// 画面：枠（dist/shell.html。tools/build-gas.mjs が作る）だけを返し、プログラム（src/*.js。約130万字）は jsDelivr から版（コミット）で固定して読む。
 // 2回目からはブラウザに保存した分を使う。画面からの呼び出しは、学習BASE の lbCall('app:kanzi', 名前, 引数) を通す
 function lbPage_() {
   var base = 'https://cdn.jsdelivr.net/gh/' + LB_APP_REPO + '@' + LB_APP_COMMIT + '/';
@@ -983,8 +983,8 @@ function klassKey_(grade, cls) {
 // 名簿と担当の出どころ：学習BASE の中で、所有者が切り替えた後（スクリプトのプロパティ KANZI_ROSTER が base）は学習BASE の名簿と担当。
 // それまでは今まで通り、このスプレッドシートの「名簿」「教師」。切り替える前に api_lbRosterCheck で照らし合わせる
 function baseRoster_() { return inBase_() && String(PropertiesService.getScriptProperties().getProperty('KANZI_ROSTER') || '') === 'base'; }
-function rosterFromBase_() {
-  return Base.roster().filter(function (r) { return r.mail && r.name; }).map(function (r) {
+function rosterFromBase_(year) {   // year を渡すと、その年度の名簿（学習BASE の roster_<年度>。無ければ空）
+  return (year ? Base.roster(year) : Base.roster()).filter(function (r) { return r.mail && r.name; }).map(function (r) {
     return { email: String(r.mail).toLowerCase(), grade: Number(r.grade) || 0, klass: Base.classKey(r.grade, r.cls), no: r.no || '', name: r.name };
   });
 }
@@ -1344,8 +1344,8 @@ function api_archiveSave(year) {
   year = archYear_(year);
   var ss = ss_();
   if (ss.getSheetByName('名簿' + year) || ss.getSheetByName('進捗' + year)) throw new Error(year + '年度は すでに残してあります');
-  if (baseRoster_()) {   // 名簿は学習BASE のもの：その時点の名簿を 名簿YYYY に書く（このスプレッドシートの「名簿」は古いので写さない）
-    var rows = [['メール', '学年', '組', '番号', '名前']].concat(roster_().map(function (x) { var i = x.klass.indexOf('-'); return [x.email, x.grade, x.klass.slice(i + 1), x.no, x.name]; }));
+  if (baseRoster_()) {   // 名簿は学習BASE のもの：その年度の名簿を 名簿YYYY に書く（このスプレッドシートの「名簿」は古いので写さない）
+    var rows = [['メール', '学年', '組', '番号', '名前']].concat(archRoster_(year).map(function (x) { var i = x.klass.indexOf('-'); return [x.email, x.grade, x.klass.slice(i + 1), x.no, x.name]; }));
     var rd = ss.insertSheet('名簿' + year); rd.getRange(1, 1, rows.length, 5).setValues(rows); rd.setFrozenRows(1);
   }
   ['名簿', '進捗', '作文'].forEach(function (name) {
@@ -1357,6 +1357,14 @@ function api_archiveSave(year) {
     dst.setFrozenRows(1);
   });
   return year;
+}
+// 残す年度の名簿（学習BASE の名簿を使う時）。4月に名簿が入れ替わった後は、いまの名簿ではなく 学習BASE が残した前の年度の名簿から写す。
+// 前の年度の名簿が見つからない時は、新しい組で残してしまわないように止める（同じ年度は1回しか残せないため）
+function archRoster_(year) {
+  if (Number(year) === Base.fy()) return roster_();
+  var list = rosterFromBase_(Number(year));
+  if (!list.length) throw new Error(year + '年度の名簿が 学習BASE に見つからないので、残していません。校務盤で 新しい名簿を配ってから、もう一度押してください（配ってすぐは、読めるまで長くて6時間かかります）');
+  return list;
 }
 // 過年度の集計: クラスごとに 人数・おぼえた字の合計・まちがいのおおかった字（上位10字。児童名は出さない）
 // 返すのは その先生の担当学級だけ（クラス担任は他クラスのデータに干渉できない）。
