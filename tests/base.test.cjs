@@ -275,5 +275,11 @@ t('校務盤との約束：links.json の見出しの名簿を、全部の列と
   const known = Object.values(real).map(a => a[0]), lost = head.filter(h => known.indexOf(h) < 0);
   assert.strictEqual(lost.join(), '', '名簿の見出しが変わっています。先に校務盤を両方の形に対応させてから直してください');
 });
+t('校務盤との約束：グループ分けが読む集計（facts_<年度>）と目録（catalog）の見出しが、本物にある', () => {
+  const fs = require('fs'), path = require('path'), at = f => path.join(__dirname, '..', f), want = JSON.parse(fs.readFileSync(at('links.json'), 'utf8'))._sheets;
+  const head = f => eval(fs.readFileSync(at('src/server/' + f), 'utf8').match(/var HEAD = (\[.*?\]);/)[1]);
+  const facts = head('Facts.gs'); assert.strictEqual(want.facts.filter(h => facts.indexOf(h) < 0).join(), '', '集計の見出しが変わっています。先に校務盤（src/server/mate.gs）を両方の形に対応させてから直してください');
+  assert.deepStrictEqual(head('Catalog.gs').slice(0, 5), want.catalog, '目録は、列の場所で読まれています');
+});
 
 console.log(`\n${n} 件 すべて通過`);
