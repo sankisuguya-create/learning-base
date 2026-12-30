@@ -1,19 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- submit.js の見本（GAS なし・架空のデータ）。?s=yet|done|none ・ ?home=1 ＝ホームとして開く -->
+<!-- submit.js の見本（GAS なし・架空のデータ）。?s=yet|done|none|many ・ ?home=1 ＝ホームとして開く -->
 <meta name="ui-layout" content="target=56; unit=8; reader=child"><title>提出の見本</title>
 <style>body{margin:0;background:#fff;font:20px "BIZ UDPGothic","Noto Sans CJK JP","IPAGothic",sans-serif}#q{height:70vh;display:grid;place-content:center;font-size:72px}#k{position:fixed;left:0;bottom:16px;width:160px;height:80px}</style></head>
 <body><div id="q">7 × 8 ＝</div>
-<script>
-(function () {
-  var q = new URLSearchParams(location.search), s = q.get('s') || 'yet', D = function (n) { return new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10); };
-  var L = [['漢字ドリル', 'h', 0, 1], ['計算ドリル', 'h', 0, 0], ['連絡帳', 'h', 0, 1], ['保健カード', 'f', -3, 0], ['読書カード', 'f', 2, 1], ['めあてカード', 'f', null, 1], ['社会のプリント', 'f', 3, 0], ['懇談の希望', 'f', -1, 1]];
-  if (q.get('home')) window.LB_HOME = 1;
-  window.LB_SUBMIT_WAIT = 0; window.CALLS = 0;
-  if (q.get('key')) { var b = document.createElement('button'); b.id = 'k'; b.textContent = '答え'; document.body.appendChild(b); }
-  var v = s === 'none' ? null : { t: D(0), name: 'はなこ', list: L.map(function (x) { return { n: x[0], k: x[1], d: x[2] == null ? '' : D(x[2]), left: x[2], ok: s === 'done' || !!x[3], c: 1 }; }), todo: s === 'done' ? [] : [{ id: 'demotodo1', n: '音読を 3回', d: D(1), ok: false }, { id: 'demotodo2', n: '図書の本を かえす', d: '', ok: true }] };
-  if (s === 'done' && q.get('empty')) v.list = [];
-  var run = { withSuccessHandler: function (f) { run.f = f; return run; }, withFailureHandler: function (g) { run.g = g; return run; }, lbCall: function (m, f, a) { window.CALLS++; var ok = run.f, ng = run.g; if (f === 'submitTodo') { (window.SENT = window.SENT || []).push(a); setTimeout(function () { if (window.FAIL) ng(new Error('x')); else ok([]); }, 50); return; } setTimeout(function () { ok(v); }, 50); } };
-  window.google = { script: { run: run } };
-})();
+<script src="submit-demo.js"></script><script>
+(function () { var q = new URLSearchParams(location.search); window.LB_SUBMIT_WAIT = 0; if (q.get('home')) window.LB_HOME = 1;
+  if (q.get('key')) { var b = document.createElement('button'); b.id = 'k'; b.textContent = '答え'; document.body.appendChild(b); } })();
 </script><script src="submit.js"></script></body></html>

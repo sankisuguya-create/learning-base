@@ -57,6 +57,9 @@
 .lb-tile .lb-count{font-size:14px;color:var(--ink-sub-on-tint)}
 .lb-direct{font-size:14px;font-weight:700;color:var(--ink);text-align:center;line-height:1.3}
 .lb-tile .lb-rb rt,.lb-shead .lb-rb rt,.lb-page .lb-reading{color:var(--ink-sub-on-tint)}
+/* 提出の面を開くボタン（児童のホームの下）。右下のテレビに重ならない幅 */
+.lb .lb-submit{display:block;width:min(100%,520px);height:72px;margin:24px 0 0;border:2px solid var(--ink-link);border-radius:var(--radius);background:#fff;font-size:20px;font-weight:700;cursor:pointer}
+.lb-submit:active{background:var(--fill-a)}
 .lb-ico{width:44px;height:44px;flex:none;color:var(--ink)}
 
 /* 教科の中 */

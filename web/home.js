@@ -486,6 +486,8 @@
       return '<button class="lb-tile' + (s.hidden ? ' is-off' : '') + '" data-act="subject" data-subject="' + esc(s.id) + '" data-id="' + esc(s.id) + '">' + icon(s.id) +
         '<span class="lb-name">' + subjectName(s) + '</span><span class="lb-count">' + s.count + (S.grade <= 2 ? ' こ' : '件') + '</span></button>';
     }).join('') + '</div>';
+    // 提出の面（web/submit.js）を開く。場所は初めから取っておき、後から割り込ませない
+    if (S.boot.role === 'child' && S.boot.submit) html += '<button class="lb-submit" data-act="submit">' + (S.grade <= 2 ? 'ていしゅつぶつを 見る' : '<span class="lb-rb"><ruby>提出物<rt>ていしゅつぶつ</rt></ruby></span>を 見る') + '</button>';
     return html + movesView() + feedbackView();
   }
   function allOn() { var o = {}; (S.cat.pages || []).forEach(function (p) { o[p.id] = true; }); return o; }
@@ -620,6 +622,7 @@
     var b = ev.target.closest('[data-act]');
     if (!b) return;
     var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+    if (act === 'submit') { window.LB_SUBMIT_WANT = 1; window.dispatchEvent(new Event('lb-submit-open')); return; }   // 部品がまだ来ていなければ、来た時に開く
     if (act === 'subject') { S.view = 'subject'; S.subject = id; S.opened = false; S.sel = ''; S.palette = false; S.typo = false; histPush('subject', id); render(); window.scrollTo(0, 0); return; }
     if (act === 'back') { histBack(); return; }
     if (act === 'edit') { S.edit = !S.edit; S.sel = ''; S.palette = false; S.typo = false; render(); return; }

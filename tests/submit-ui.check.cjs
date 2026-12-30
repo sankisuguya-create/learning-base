@@ -1,8 +1,8 @@
 // node tests/submit-ui.check.cjs — 提出の面とお知らせ（web/submit.js）をブラウザで動かす
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
-const R = path.join(__dirname, '..', 'web'), SH = process.env.SHOT;
+const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'catalog'), SH = process.env.SHOT;
 (async () => {
-  const srv = http.createServer((q, r) => { try { const f = path.join(R, path.basename(new URL(q.url, 'http://x').pathname)); r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch (e) { r.statusCode = 404; r.end(); } }).listen(0);
+  const srv = http.createServer((q, r) => { try { const u = new URL(q.url, 'http://x').pathname, f = u.startsWith('/catalog/') ? path.join(CAT, path.basename(u)) : path.join(R, path.basename(u)); r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8'); r.end(fs.readFileSync(f)); } catch (e) { r.statusCode = 404; r.end(); } }).listen(0);
   const U = `http://localhost:${srv.address().port}/submit-demo.html`, b = await chromium.launch(), errs = [];
   const fresh = async (q, init) => { const c = await b.newContext({ viewport: { width: 1366, height: 768 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); if (init) await p.addInitScript(init); await p.goto(U + q); await p.waitForTimeout(350); return p; };
   const vis = (p, s) => p.locator('#lb-submit ' + s).isVisible(), shot = async (p, n) => { if (SH) { await p.waitForTimeout(600); await p.screenshot({ path: `${SH}/${n}.png` }); } };
@@ -15,26 +15,41 @@ const R = path.join(__dirname, '..', 'web'), SH = process.env.SHOT;
   const back = h => p.evaluate(h => { const o = JSON.parse(localStorage.getItem('lbhw-open')); o.at -= h * 3600e3; localStorage.setItem('lbhw-open', JSON.stringify(o)); }, h);
   await back(4); await p.reload(); await p.waitForTimeout(350); assert.ok(await vis(p, '#w'), '3時間より後は2回目が開く');
   await back(4); await p.reload(); await p.waitForTimeout(350); assert.ok(!(await vis(p, '#w')), '3回目は開かない');
-  await p.click('#lb-submit #t'); await p.click('#lb-submit [data-a=sheet]'); assert.ok(await vis(p, '#s')); await shot(p, 's3');
-  assert.strictEqual(await p.locator('#lb-submit .yet li').count(), 4); assert.strictEqual(await p.locator('#lb-submit .in').count(), 6);
+  // 面：マスの場所が、できた・戻す・けす・足す・つぎ のどれでも動かず、スクロールも要らない
+  const S = s => p.locator('#lb-submit #s ' + s), sent = () => p.evaluate(() => (window.SENT || []).map(a => a[0] + ':' + (a[1].n || '')));
+  const spots = () => p.evaluate(() => { const r = document.querySelector('#lb-submit').shadowRoot.getElementById('s'); return [...r.querySelectorAll('.sheet,header,.bk,.pic,.col,.col h2,.ft,.add,.pg,.c')].map(e => { const b = e.getBoundingClientRect(); return (e.className || e.tagName) .toString().replace(/ (ok|new|gone)/g, '') + ':' + [b.x, b.y, b.width, b.height].map(Math.round); }); });
+  const still = async (was, why) => { await p.waitForTimeout(550); const now = await spots(); assert.deepStrictEqual(now.slice(0, 0).concat(was.filter(x => !now.includes(x))), [], why); };
+  const noScroll = async why => assert.ok(await p.evaluate(() => { const s = document.querySelector('#lb-submit').shadowRoot.getElementById('s'); return s.scrollHeight <= s.clientHeight && s.scrollWidth <= s.clientWidth && [...s.querySelectorAll('.col ul,.c,.mn,.fm')].every(e => e.scrollHeight <= e.clientHeight + 1); }), 'はみ出し：' + why);
+  for (const [w, h] of [[1366, 768], [1366, 600], [1366, 540], [768, 1200]]) {
+    for (const q of ['?s=yet&home=1', '?s=many&home=1', '?s=done&home=1']) {
+      p = await fresh(q); await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); await p.waitForTimeout(500);
+      await noScroll(q + w + 'x' + h); await S('[data-a=new]').click(); await p.waitForTimeout(50); await noScroll('足す欄 ' + q + w + 'x' + h);
+    }
+  }
+  p = await fresh('?s=yet&home=1'); await p.click('#lb-submit [data-a=sheet]'); await p.waitForTimeout(500); await shot(p, 's3'); let at = await spots();
+  assert.strictEqual(await S('.c').count(), 9); assert.strictEqual(await S('.c.ok').count(), 5);
+  await S('[data-a=done]').first().click(); await still(at, 'できた'); assert.strictEqual(await S('.c.ok').count(), 6);
+  await S('[data-id=demotodo1][data-a=undo]').click(); await still(at, '戻す');
+  await S('[data-id=demotodo1][data-a=del]').click(); await still(at.filter(x => !/^[xc]/.test(x)), 'けす'); assert.strictEqual(await S('.gone').count(), 1); await shot(p, 's8');
+  await S('[data-a=back2]').click(); await still(at, 'けした物を戻す');
+  await S('[data-a=new]').click(); await still(at.filter(x => !/^c t/.test(x)), '足す欄'); await S('#n').fill('<b>そうじ</b>'); await S('[data-v="1"]').click(); assert.strictEqual(await S('#n').inputValue(), '<b>そうじ</b>', '日を選んでも、書いた字が残る'); await shot(p, 's6');
+  await S('#n').press('Enter'); await still(at, '足した後'); assert.strictEqual(await S('.c.t').count(), 3); assert.strictEqual(await S('strong b').count(), 0, 'タグにならない');
+  assert.deepStrictEqual(await sent(), ['done:音読を 3回', 'undo:音読を 3回', 'del:音読を 3回', 'add:音読を 3回', 'add:<b>そうじ</b>']);
+  await p.evaluate(() => { window.FAIL = 1; }); await S('[data-id=demotodo1][data-a=done]').click(); assert.strictEqual(await S('.c.ok').count(), 6, '先に変わる');
+  await p.waitForFunction(() => /ほぞん/.test(document.querySelector('#lb-submit').shadowRoot.querySelector('.err').textContent), null, { timeout: 9000 }); assert.strictEqual(await S('.c.ok').count(), 5, '届かなければ元に戻る'); await still(at, '失敗の知らせ');
   await p.keyboard.press('Escape'); assert.ok(!(await vis(p, '#s')) && await vis(p, '#t'), 'もどると元の画面');
-
+  p = await fresh('?s=many&home=1'); await p.setViewportSize({ width: 1366, height: 600 }); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); await p.waitForTimeout(500); await shot(p, 's9');
+  const n1 = await S('.c.f').count(); at = (await spots()).filter(x => !/^c/.test(x)); await S('.pg[data-id=f]').click(); await still(at, 'つぎ'); assert.ok(n1 >= 3 && await S('.c.f').count() >= 1);
+  // ホームの下のボタン：部品が届く前に押しても開く。読めない時は、そう出す
+  p = await fresh('?s=yet&home=1&slow=900', () => { window.LB_SUBMIT_WANT = 1; }); assert.match(await S('.msg').innerText(), /よみこみ中/); await p.waitForTimeout(1000); assert.strictEqual(await S('.c').count(), 9);
+  p = await fresh('?s=none&home=1', () => { window.LB_SUBMIT_WANT = 1; }); assert.match(await S('.msg').innerText(), /見られません/);
+  p = await fresh('?s=yet&err=1', () => { window.LB_SUBMIT_WANT = 1; }); assert.match(await S('.msg').innerText(), /いま 見られません/);
+  { const c = await b.newContext({ viewport: { width: 1366, height: 768 } }); p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(U.replace('submit-demo', 'demo') + '?role=child3&submit=1&s=done'); await p.waitForTimeout(700);
+    await p.locator('[data-act=submit]').scrollIntoViewIfNeeded(); await shot(p, 's10'); await p.click('[data-act=submit]'); await p.waitForTimeout(500); assert.ok(await vis(p, '.clean'), 'ホームの下のボタンで開く'); }
   p = await fresh('?s=yet&key=1'); await p.click('#lb-submit [data-a=fold]'); assert.ok(!(await vis(p, '#t')), 'アプリの押す所に重なる時は隠れる');
   p = await fresh('?s=yet', () => addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown')))); assert.ok(!(await vis(p, '#w')), '触り始めた後は開かない');
   p = await fresh('?s=done'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), 'アプリでは、まだが無ければ何も出さない');
-  p = await fresh('?s=done&home=1'); assert.ok(await vis(p, '#t'), 'ホームには入口が残る'); await p.click('#lb-submit #t'); assert.ok(await vis(p, '.clean'), '光る床の絵'); assert.strictEqual(await p.locator('#lb-submit .yet').count(), 0); await shot(p, 's4');
-  // やることを足す・できた・戻す・けす・届かない時
-  p = await fresh('?s=yet&home=1'); if (await vis(p, '#w')) await p.click('#lb-submit [data-a=sheet]');
-  const S = s => p.locator('#lb-submit ' + s), sent = () => p.evaluate(() => (window.SENT || []).map(a => a[0] + ':' + (a[1].n || '')));
-  await S('[data-a=new]').click(); await S('#n').fill('<b>そうじ</b>'); await S('[data-v="1"]').click(); assert.strictEqual(await S('#n').inputValue(), '<b>そうじ</b>', '日を選んでも、書いた字が残る'); await shot(p, 's6');
-  await S('#n').press('Enter'); assert.strictEqual(await S('.yet li').count(), 5); assert.strictEqual(await S('.yet strong b').count(), 0, 'タグにならない'); await p.waitForTimeout(100);
-  assert.deepStrictEqual(await sent(), ['add:<b>そうじ</b>']);
-  await S('[data-a=done]').first().click(); assert.strictEqual(await S('.yet li').count(), 4); assert.strictEqual(await S('.in').count(), 7); await shot(p, 's7');
-  await S('[data-a=undo]').first().click(); assert.strictEqual(await S('.in').count(), 6);
-  await S('[data-a=del]').first().click(); await p.waitForTimeout(300); assert.strictEqual((await sent()).length, 4);
-  await p.evaluate(() => { window.FAIL = 1; }); const n0 = await S('.yet li').count(); await S('[data-a=done]').first().click(); assert.strictEqual(await S('.yet li').count(), n0 - 1, '先に変わる');
-  await S('.err').waitFor({ timeout: 9000 }); assert.strictEqual(await S('.yet li').count(), n0, '届かなければ元に戻る');
-  p = await fresh('?s=done&home=1&empty=1'); assert.ok(await vis(p, '#t'), '記録が無くても、ホームからやることを足せる');
-  p = await fresh('?s=none&home=1'); assert.strictEqual(await p.locator('#lb-submit').count(), 0, '登録が無い・先生には出さない');
+  p = await fresh('?s=done&home=1'); assert.ok(!(await vis(p, '#t')), '全部終わったら、つまみは出さない（ホームにはボタンがある）'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.ok(await vis(p, '.clean'), '光る床'); await shot(p, 's4');
+  p = await fresh('?s=none&home=1'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), '名簿にいない・先生には出さない');
   assert.deepStrictEqual(errs, []); await b.close(); srv.close(); console.log('submit ui ok');
 })().catch(e => { console.error(e); process.exit(1); });

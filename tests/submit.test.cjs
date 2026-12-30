@@ -21,9 +21,10 @@ function world(sh, who, list) {
     CacheService: { getScriptCache: () => ({ get: k => store[k] ?? null, put: (k, v) => { store[k] = v; } }) }, SpreadsheetApp: { openById: () => ss }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     LbStores: { ofApp: () => list || [{ app: 'homework', unit: '', id: 'X'.repeat(30) }] },
     Base: { me: () => who || { role: 'child', email: ME, child: { grade: 3, cls: '1', no: 2, mei: 'はなこ', lid: 'L2' } }, hub: () => hub, classKey: (g, c) => g + '-' + c },
-    Utilities: { formatDate: d => (d.getTime() > Date.now() - 5000 ? T : new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10)) }, LB_LOADER: { repo: 'x/y', ver: () => 'v1' }
+    Utilities: { formatDate: d => (d.getTime() > Date.now() - 5000 ? T : new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10)) }, PropertiesService: { getScriptProperties: () => ({ getProperty: k => world.props[k] ?? null, setProperty: (k, v) => { world.props[k] = v; } }) }, LB_LOADER: { repo: 'x/y', ver: () => 'v1' }
   }).LbSubmit;
 }
+world.props = {};
 const names = r => Array.from(r.list).map(x => x.n + (x.ok ? '○' : '−') + (x.left == null ? '' : x.left));
 t('宿題は一番新しい日の分。前の分がまだなら、まだのまま。〆切から7日まで。裏方・対象外・昨年度は出さない', () => {
   assert.deepStrictEqual(names(world(sheets()).submitMine()), ['漢字ドリル○0', '計算ドリル−-3', '保健カード−-3', '読書カード○3', 'ぎりぎり−-7', '〆切なし−']);
@@ -57,6 +58,10 @@ t('登録が無ければページに何も足さない。あれば版を固定�
   const out = () => { const o = { h: '', append(x) { o.h += x; return o; } }; return o; };
   assert.strictEqual(world(sheets(), null, []).attach(out()).h, '');
   assert.match(world(sheets()).attach(out()).h, /^<script async charset="utf-8" src="https:\/\/cdn\.jsdelivr\.net\/gh\/x\/y@v1\/web\/submit\.js"><\/script>$/);
+});
+t('ホームのボタンは、宿題チェックの名簿にある学級だけ。シートは開かずに決める', () => {
+  world.props = {}; const L = world(sheets()); assert.ok(L.onFor('5-2'), '一度も読んでいなければ出す'); L.submitMine(); const a = reads; assert.ok(L.onFor('3-1') && !L.onFor('5-2')); assert.strictEqual(reads, a);
+  assert.ok(!world(sheets(), null, []).onFor('3-1')); const W = world(sheets(), null, [{ unit: '5-2', id: 'Y' }]); assert.ok(W.onFor('5-2') && !W.onFor('3-1'));
 });
 t('やること：足す・できた・戻す・けす。書いた字は日付や数式に化けない。送り直しても1件', () => {
   hub = null; const L = world(sheets()), v = () => Array.from(L.submitMine().todo).map(x => x.n + '|' + x.d + '|' + x.ok), id = 'abcd12345';

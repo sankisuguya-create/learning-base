@@ -783,6 +783,28 @@ var LbSubmit = (function () {
 
   function on() { try { return LbStores.ofApp(APP).length > 0; } catch (e) { return false; } }
 
+  /**
+   * その学級の児童に出すか（ホームの下のボタンを、使わない学級に出さない）。シートは開かない：
+   * 単元に学級を書いた行はそのまま、単元が空の行は、前に読んだ宿題チェックの名簿の学級（KEYS）で決める。まだ一度も読んでいなければ出す
+   */
+  var KEYS = 'LB_HW_KEYS';
+  function onFor(key) {
+    try {
+      var list = LbStores.ofApp(APP);
+      if (!list.length || list.some(function (r) { return r.unit === key; })) return list.length > 0;
+      var seen = JSON.parse(PropertiesService.getScriptProperties().getProperty(KEYS) || '{}');
+      return list.some(function (r) { return !r.unit && (!seen[r.id] || seen[r.id].indexOf(key) >= 0); });
+    } catch (e) { return false; }
+  }
+  function learn(id, v) {
+    try {
+      var P = PropertiesService.getScriptProperties(), now = P.getProperty(KEYS) || '{}', o = JSON.parse(now), ks = {};
+      v.kids.forEach(function (k) { ks[Base.classKey(Number(k[1].split('-')[0]), k[1].split('-').slice(1).join('-'))] = 1; });
+      if (v.kids.length) o[id] = Object.keys(ks).sort();
+      if (JSON.stringify(o) !== now) P.setProperty(KEYS, JSON.stringify(o));
+    } catch (e) { /* 控えられなくても動く */ }
+  }
+
   /** シートの日付（日付型・'2026-12-18'・'2026/12/18'）を 'YYYY-MM-DD' に。読めなければ '' */
   function day(v) {
     var s = LbSheets.ymd(v), m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(s);
@@ -843,6 +865,7 @@ var LbSubmit = (function () {
     }
     try {
       var v = read(SpreadsheetApp.openById(id), t);
+      learn(id, v);
       try { c.put(key, JSON.stringify({ at: now, v: v }), TTL); } catch (e) { /* 控えられなくても動く */ }
       return v;
     } catch (e) { if (old) return old.v; throw e; }
@@ -947,7 +970,7 @@ var LbSubmit = (function () {
     var list = LbStores.ofApp(APP);
     if (!list.length) return '';
     return list.map(function (r) {
-      try { var v = read(SpreadsheetApp.openById(r.id), LbSheets.day()); return '宿題チェック' + (r.unit ? '（' + r.unit + '）' : '') + '：名簿 ' + v.kids.length + '人・いまの宿題 ' + v.home.length + '件・提出物 ' + v.forms.length + '件'; }
+      try { var v = read(SpreadsheetApp.openById(r.id), LbSheets.day()); learn(r.id, v); return '宿題チェック' + (r.unit ? '（' + r.unit + '）' : '') + '：名簿 ' + v.kids.length + '人・いまの宿題 ' + v.home.length + '件・提出物 ' + v.forms.length + '件'; }
       catch (e) { return '宿題チェック：× 開けません（' + e.message + '）'; }
     }).join('\n');
   }
@@ -960,7 +983,7 @@ var LbSubmit = (function () {
     return out;
   }
 
-  return { on: on, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, check: check, attach: attach, tag: tag };
+  return { on: on, onFor: onFor, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, check: check, attach: attach, tag: tag };
 })();
 
 // ===== src/server/Move.gs =====
@@ -3239,6 +3262,7 @@ var LbHome = (function () {
       out.learner = { name: c.name, mei: c.mei, grade: c.grade, cls: c.cls };
       out.classKey = Base.classKey(c.grade, c.cls);
       put(out, settingsFor(out.classKey));
+      if (typeof LbSubmit !== 'undefined' && LbSubmit.onFor(out.classKey)) out.submit = true;   // ホームの下に「提出物を見る」を置く
       return out;
     }
     if (m.role === 'teacher') {
@@ -3821,7 +3845,7 @@ var LbPlatform = (function () {
       '<script src="' + base + 'pages.js" onerror="lbLoadFail()"><\/script>' +
       '<script src="' + base + 'home.js" onerror="lbLoadFail()"><\/script></body></html>';
     var page = withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
-    return boot && boot.role === 'child' ? LbSubmit.attach(page, true) : page;
+    return boot && boot.submit ? LbSubmit.attach(page, true) : page;
   }
   /**
    * 教材・授業ページ（目録の kind: page）。1ファイルで完結した HTML（外部と通信しない道具など）を、目録に書いた版で開く。

@@ -52,7 +52,7 @@
         'toi-board': { url: 'https://example.com/toi-board', color: 'lavender' }, kanzi: { url: 'https://example.com/kanzi', color: 'green' } };
       b.apps = { tamath: true, kanzi: !!store().kanziReady };   // 見本：漢字の森は準備の前（開く先のリンクを開く）。store().kanziReady で準備ができた後
       var ov = store().links || {}; for (var lk in ov) b.links[lk] = Object.assign({}, b.links[lk] || {}, { url: ov[lk] });   // 見本：所有者が入れた URL
-      if (b.role === 'child') { var g = role === 'child1' ? 1 : 3; b.learner = { name: 'たなか はなこ', mei: 'はなこ', grade: g, cls: '1' }; b.classKey = g + '-1'; b.settings = settings(b.classKey); }
+      if (b.role === 'child') { var g = role === 'child1' ? 1 : 3; b.learner = { name: 'たなか はなこ', mei: 'はなこ', grade: g, cls: '1' }; b.classKey = g + '-1'; if (new URLSearchParams(location.search).get('submit')) b.submit = true; b.settings = settings(b.classKey); }
       if (role === 'teacher') b.now3 = store().now3 || [
         { key: 'k1', kind: 'drop', canDirect: true, label: LB_DEMO.kinds.labels.drop, app: '算数タイムアタック', skill: '九九：7の段', names: ['いとう はな'], text: '正答率 90% → 62%・時間 1.5秒 → 2.1秒（今週 14問・前の4週と比べて）' },
         { key: 'k2', kind: 'klass', label: LB_DEMO.kinds.labels.klass, app: '算数タイムアタック', skill: '長さ：km→m', names: ['あおき そら', 'いとう はな', 'うえだ けん'], text: '取り組んだ 9人のうち 5人が正答率70%未満（直近2週）' },
@@ -111,5 +111,9 @@
 <script>// ?embed=1：本番と同じく、ホームの情報をページの枠に入れて渡す（画面は homeBoot を呼ばない）
 if (new URLSearchParams(location.search).get('embed')) window.LB_BOOT = JSON.parse(JSON.stringify(window.LB_DEMO_API.homeBoot()));</script>
 <script src="home.js"></script>
+<script>
+// ?submit=1：提出の面も動かす（GAS の代わりに架空のデータ）
+if (new URLSearchParams(location.search).get('submit')) { window.LB_HOME = 1; window.LB_SUBMIT_WAIT = 0; document.write('<script src="submit-demo.js"><\/script><script src="submit.js"><\/script>'); }
+</script>
 </body>
 </html>

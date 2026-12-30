@@ -141,6 +141,7 @@ var LbHome = (function () {
       out.learner = { name: c.name, mei: c.mei, grade: c.grade, cls: c.cls };
       out.classKey = Base.classKey(c.grade, c.cls);
       put(out, settingsFor(out.classKey));
+      if (typeof LbSubmit !== 'undefined' && LbSubmit.onFor(out.classKey)) out.submit = true;   // ホームの下に「提出物を見る」を置く
       return out;
     }
     if (m.role === 'teacher') {
