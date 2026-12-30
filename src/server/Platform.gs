@@ -61,7 +61,7 @@ var LbPlatform = (function () {
         var out = withIcon(m.doGet(e), app, String(p.page || '')), t2 = Date.now();
         // 速さ（どこに時間がかかるか）：アプリのコードを読む・ページを作る（GAS の中だけ。起動と通信は入らない）。usage に区分ごとの回数で。役割は調べない（名簿を読む往復を増やさない）
         try { LbTelemetry.count('-', ['page:' + app + ':読込:' + LbTelemetry.bucketOf('page', t1 - t0), 'page:' + app + ':作成:' + LbTelemetry.bucketOf('page', t2 - t1)]); } catch (eT) {}
-        return out;
+        return p.page === 'teacher' ? out : LbSubmit.attach(out);
       } catch (err) { LbTelemetry.count(roleNow(), LbTelemetry.err(app + '.doGet', err)); throw err; }
     }
     return homePage();
@@ -273,6 +273,7 @@ var LbPlatform = (function () {
     } catch (e) { pre.push('先生の担当 teachers：× ' + e.message); }
     try { var lh = LbStores.linkFromHub(); if (lh) pre.push(lh); } catch (e) { pre.push('ハブから単元のシートをつなぐ：× ' + e.message); }
     try { LbStores.forget(); LbStores.ensure(); pre.push('台帳 app_sheets：前の形から写した ' + LbStores.syncLegacy() + ' 件・登録 ' + LbStores.list().length + ' 件'); } catch (e) { pre.push('台帳 app_sheets：× ' + e.message); }
+    try { var hw = LbSubmit.check(); if (hw) pre.push(hw); } catch (e) { pre.push('宿題チェック：× ' + e.message); }
     try { var po = LbMove.pointOld(); if (po) pre.push(po); } catch (e) { pre.push('旧URL の案内：× ' + e.message); }
     return pre.concat(appIds().map(function (k) {
       var m = appMod(k) || { broken: '見つかりません' };
@@ -300,7 +301,8 @@ var LbPlatform = (function () {
       '<script>' + platformScript(url) + (boot ? 'window.LB_BOOT=' + safeJson(boot) + ';' : '') + '<\/script>' +
       '<script src="' + base + 'pages.js" onerror="lbLoadFail()"><\/script>' +
       '<script src="' + base + 'home.js" onerror="lbLoadFail()"><\/script></body></html>';
-    return withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
+    var page = withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
+    return boot && boot.role === 'child' ? LbSubmit.attach(page, true) : page;
   }
   /**
    * 教材・授業ページ（目録の kind: page）。1ファイルで完結した HTML（外部と通信しない道具など）を、目録に書いた版で開く。
@@ -313,11 +315,11 @@ var LbPlatform = (function () {
     try { cat = LbHome.pagesUrl(); } catch (e) { return message('いまは ひらけません（目録の版が決まりません）'); }
     var html = '<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"></head><body style="margin:0;background:#FBF9F4">' +
       '<div id="lbdoc" lang="ja" style="font-family:\'BIZ UDPGothic\',\'Noto Sans CJK JP\',sans-serif;font-size:20px;padding:24px">よみこみ中…</div>' +
-      '<script>(' + DOC_LOADER + ')(' + safeJson(cat) + ',' + safeJson(String(id)) + ');<\/script></body></html>';
+      '<script>(' + DOC_LOADER + ')(' + safeJson(cat) + ',' + safeJson(String(id)) + ',' + safeJson(LbSubmit.on() ? LbSubmit.tag() : '') + ');<\/script></body></html>';
     return withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
   }
   /** 教材ページの枠で動く（ブラウザ）。目録 → ページの src → jsDelivr（版で固定）→ この文書をそのページに置き換える */
-  var DOC_LOADER = 'function(cat,id){' +
+  var DOC_LOADER = 'function(cat,id,tail){' +
     'function fail(t){var d=document.getElementById("lbdoc");if(d)d.textContent=t;try{google.script.run.lbCall("home","report",["docfail"]);}catch(e){}}' +
     'function get(u,j){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return j?r.json():r.text();});}' +
     'get(cat,1).then(function(c){' +
@@ -325,7 +327,7 @@ var LbPlatform = (function () {
       'if(!p)throw new Error("none");' +
       'if(!/^sankisuguya-create\\/[\\w.-]+$/.test(s.repo||"")||!/^[\\w-]+(\\/[\\w-]+)*\\.html$/.test(s.path||"")||!/^[0-9a-f]{7,40}$|^v[\\w.-]+$/.test(String(s.ver||"")))throw new Error("src");' +
       'return get("https://cdn.jsdelivr.net/gh/"+s.repo+"@"+s.ver+"/"+s.path);' +
-    '}).then(function(h){document.open();document.write(h);document.close();})' +
+    '}).then(function(h){document.open();document.write(h+tail);document.close();})' +
     '.catch(function(e){fail(e&&e.message==="none"?"このページは ありません":"いま ひらけません。すこし まってから、ページを ひらきなおしてね。");});}';
   /** <script> の中に置く JSON（名前などに </script> や行区切りの文字があっても、そこで終わらないように） */
   function safeJson(o) { return JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }

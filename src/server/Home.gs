@@ -413,7 +413,7 @@ var LbHome = (function () {
    */
   var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
     saveMove: saveMove, addLearner: addLearner, feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
-    direct: direct, endDirective: endDirective, seeResult: seeResult };
+    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); } };
 
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();

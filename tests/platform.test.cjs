@@ -62,12 +62,12 @@ function run(S, user = 'owner@edu.nishi.or.jp', loader = LOADER) {
         onWeekDay: () => ({ atHour: () => ({ nearMinute: () => ({ create: () => S.triggers.push(fn) }) }) }) }) }) },
     MailApp: { sendEmail: m => { (S.mails = S.mails || []).push(m); }, getRemainingDailyQuota: () => 100 },
     HtmlService: {
-      createHtmlOutput: h => ({ html: h, setTitle() { return this; }, addMetaTag() { return this; }, setFaviconUrl(u) { this.icon = u; return this; } }),
+      createHtmlOutput: h => ({ html: h, setTitle() { return this; }, addMetaTag() { return this; }, setFaviconUrl(u) { this.icon = u; return this; }, append(x) { this.html += x; return this; } }),
       // 本物の GAS と同じく、<?!= ?> の中で見えるのはテンプレートに渡した名前と組み込みだけ（関数の中に包んだアプリの名前は見えない）
       createTemplate: src => { const t = { evaluate() {
         const names = Object.keys(t).filter(k => k !== 'evaluate'), vals = names.map(k => t[k]);
         const html = src.replace(/<\?!=([\s\S]*?)\?>/g, (m, expr) => String(new Function(...names, 'return (' + expr + ');')(...vals)));
-        return { html, setTitle() { return this; }, addMetaTag() { return this; } }; } }; return t; },
+        return { html, setTitle() { return this; }, addMetaTag() { return this; }, append(x) { this.html += x; return this; } }; } }; return t; },
       createTemplateFromFile: () => { throw new Error('GAS のファイルは無い（学習BASE の中）'); },
       createHtmlOutputFromFile: () => { throw new Error('GAS のファイルは無い（学習BASE の中）'); }
     }
@@ -691,6 +691,22 @@ t('速さ：一時保存への往復はふだん（温まった状態）算数�
   assert.ok(a <= 2, '算数の呼び出し：' + a + '回'); assert.ok(b <= 4, '算数のページ：' + b + '回');
 });
 const ID_A = 'AAAAAAAAAAAAAAAAAAAAAAAA', ID_K = 'KKKKKKKKKKKKKKKKKKKKKKKK';
+t('提出のお知らせ：台帳に homework の行がある時だけ、児童のホーム・教科のアプリ・教材ページに足す。先生のホームには足さない', () => {
+  const kid = '11111111@kyoiku.edu.nishi.or.jp', tag = new RegExp(`learning-base@${VER}/web/submit\\.js`), app = { parameter: { app: 'tamath', unit: 'kuku' } };
+  const S0 = school(); assert.ok(!tag.test(run(S0, kid).doGet({ parameter: {} }).html) && !tag.test(run(S0, kid).doGet(app).html), '行が無ければ今まで通り');
+  const S = school(), ID = 'H'.repeat(30);
+  S.hub.insertSheet('app_sheets').v.push(['アプリ', '単元', 'スプレッドシート', '状態', '作成'], ['homework', '', 'https://docs.google.com/spreadsheets/d/' + ID + '/edit', '', '']);
+  const hw = makeSS(ID); S.units = { [ID]: hw };
+  hw.insertSheet('名簿').v.push(['メールアドレス', '学年', '組', '番号', '氏名'], [kid, 3, 1, 5, '田中']);
+  hw.insertSheet('一回の提出物').v.push(['ID', '名前', '締切', 'タグ', '作成日', '完了日', '通知の確認', '提出済みの番号', '対象外の番号'], ['f1', 'カード', '', '', new Date(), '', '', '5', '']);
+  assert.match(run(S, kid).doGet({ parameter: {} }).html, /LB_HOME=1/); assert.match(run(S, kid).doGet({ parameter: {} }).html, tag);
+  assert.match(run(S, kid).doGet(app).html, tag); assert.match(run(S, kid).doGet({ parameter: { doc: 'x' } }).html, tag);
+  assert.ok(!tag.test(run(S, 'a@edu.nishi.or.jp').doGet({ parameter: {} }).html), '先生のホーム');
+  const r = run(S, kid).lbCall('home', 'submitMine', []);
+  assert.strictEqual(r.list.length, 1); assert.strictEqual(r.list[0].ok, true);
+  assert.strictEqual(run(S, 'a@edu.nishi.or.jp').lbCall('home', 'submitMine', []), null);
+  S.units = {}; S.cache = {}; assert.match(run(S, kid).doGet(app).html, tag, 'シートが開けなくても、アプリは開く');
+});
 t('台帳 app_sheets：前の形のプロパティは台帳に写して使う。無ければ作って BASEシートのフォルダへ。「止める」の行は使わない', () => {
   const S = school(); S.props['unit_sheet:kuku'] = ID_A;
   const c = run(S); c.lbStatus();

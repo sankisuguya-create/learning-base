@@ -11,7 +11,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const { pick } = require('./lock-path.cjs');
 const R = path.resolve(__dirname, '..');
-const GAS_ORDER = ['Sheets.gs', 'Base.gs', 'Stores.gs', 'Move.gs', 'Pseudo.gs', 'Catalog.gs', 'LbSession.gs', 'Facts.gs', 'Alerts.gs', 'Directives.gs', 'Telemetry.gs', 'Tuning.gs', 'Export.gs', 'Pages.gs', 'Home.gs'];
+const GAS_ORDER = ['Sheets.gs', 'Base.gs', 'Stores.gs', 'Submit.gs', 'Move.gs', 'Pseudo.gs', 'Catalog.gs', 'LbSession.gs', 'Facts.gs', 'Alerts.gs', 'Directives.gs', 'Telemetry.gs', 'Tuning.gs', 'Export.gs', 'Pages.gs', 'Home.gs'];
 const lock = JSON.parse(fs.readFileSync(path.join(R, 'apps.lock.json'), 'utf8'));
 
 function gitShow(a, name) {

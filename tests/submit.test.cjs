@@ -1,0 +1,61 @@
+// node tests/submit.test.cjs — 宿題チェックの記録から、本人の分だけを返す（src/server/Submit.gs）。データは架空
+const assert = require('assert'), { loadPure } = require('./lb-load.cjs');
+const T = '2026-12-21', ME = '00000002@kyoiku.edu.nishi.or.jp';
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+function sheets(over) {
+  return Object.assign({
+    名簿: [['メールアドレス', '学年', '組', '番号', '氏名'], ['00000001@kyoiku.edu.nishi.or.jp', 3, 1, 1, 'あ'], [ME, 3, 1, 2, 'い'], ['', 3, 1, 3, 'う'], ['00000004@kyoiku.edu.nishi.or.jp', 3, 1, 4, 'え']],
+    日の品目: [['日付', '枠', '名前'], ['2026-12-10', 1, '漢字ドリル'], ['2026-12-18', 1, '漢字ドリル'], ['2026-12-18', 2, '計算ドリル'], ['2026-12-21', 1, '漢字ドリル'], ['2026-12-21', 2, '計算ドリル'], ['2026-12-22', 1, '漢字ドリル']],
+    記録: [['日付', '番号'], ['2026-12-10', 1, '○ 8:01'], ['2026-12-10', 3, '○'], ['2026-12-10', 4, '○'],
+      ['2026-12-18', 1, '○ 8:01', '○ 8:01'], ['2026-12-18', 2, '○ 8:01', '忘'], ['2026-12-18', 3, '○', '○'], ['2026-12-21', 1, '○ 8:01', ''], ['2026-12-21', 2, '*○', ''], ['2026-12-21', 3, '○', '○']],
+    未チェック: [['日付']], 欠席: [['日付', '番号']], 免除: [['開始日', '終了日', '番号', '枠', 'メモ']],
+    一回の提出物: [['ID'], ['a', '保健カード', '2026-12-18', '', '2026-12-01', '', '', '1,3', ''], ['b', '読書カード', '2026-12-24', '', '2026-12-01', '', '', '1,2', ''], ['c', '裏方', '2026-12-18', '', '2026-12-01', '2026-12-19', '', '1', ''],
+      ['d', '古い', '2026-12-13', '', '2026-12-01', '', '', '1', ''], ['e', 'ぎりぎり', '2026-12-14', '', '2026-12-01', '', '', '1', ''], ['f', '対象外', '2026-12-24', '', '2026-12-01', '', '', '1', '2'], ['g', '去年度', '', '', '2026-03-01', '', '', '', ''], ['h', '〆切なし', '', '', '2026-12-01', '', '', '', '']]
+  }, over || {});
+}
+let reads = 0;
+function world(sh, who, list) {
+  const store = world.store = {}; reads = 0;
+  const ss = { getSheetByName: k => sh[k] && { getLastRow: () => sh[k].length, getRange: (r, c, nr, nc) => (reads++, { getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (sh[k][r - 1 + i] || [])[c - 1 + j] ?? '')) }) } };
+  return loadPure(['Submit.gs'], {
+    CacheService: { getScriptCache: () => ({ get: k => store[k] ?? null, put: (k, v) => { store[k] = v; } }) }, SpreadsheetApp: { openById: () => ss },
+    LbStores: { ofApp: () => list || [{ app: 'homework', unit: '', id: 'X'.repeat(30) }] },
+    Base: { me: () => who || { role: 'child', email: ME, child: { grade: 3, cls: '1', no: 2, mei: 'はなこ' } }, classKey: (g, c) => g + '-' + c },
+    Utilities: { formatDate: d => (d.getTime() > Date.now() - 5000 ? T : new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10)) }, LB_LOADER: { repo: 'x/y', ver: () => 'v1' }
+  }).LbSubmit;
+}
+const names = r => Array.from(r.list).map(x => x.n + (x.ok ? '○' : '−') + (x.left == null ? '' : x.left));
+t('宿題は一番新しい日の分。前の分がまだなら、まだのまま。〆切から7日まで。裏方・対象外・昨年度は出さない', () => {
+  assert.deepStrictEqual(names(world(sheets()).submitMine()), ['漢字ドリル○0', '計算ドリル−-3', '保健カード−-3', '読書カード○3', 'ぎりぎり−-7', '〆切なし−']);
+});
+t('学級の半分にチェックが付くまで、その日の宿題は「まだ」にしない', () => {
+  const s = sheets(); s.記録 = s.記録.filter(r => r[0] !== '2026-12-21').concat([['2026-12-21', 1, '○', '○']]);
+  assert.ok(names(world(s).submitMine()).includes('漢字ドリル○-3'));
+});
+t('欠席・免除・チェックできなかった日・転入の前は出さない', () => {
+  const calc = s => names(world(s).submitMine()).some(x => x.startsWith('計算'));
+  assert.ok(calc(sheets()));
+  const rest = sheets(); rest.記録.find(r => r[0] === '2026-12-18' && r[1] === 2)[3] = '休'; assert.ok(!calc(rest));
+  assert.ok(!calc(sheets({ 免除: [[''], ['', '', 2, 2, '']] })));
+  assert.ok(!calc(sheets({ 未チェック: [[''], [new Date('2026-12-18T00:00:00+09:00')]] })));
+  assert.ok(!names(world(sheets(), { role: 'child', email: ME, child: { grade: 3, cls: '1', no: 2, moveIn: '2026-12-19' } }).submitMine()).some(x => x.startsWith('計算')));
+});
+t('本人の分だけ：引数で番号を渡しても無視し、返す中に番号・メール・ほかの児童の名前が無い', () => {
+  const r = world(sheets()).submitMine(4), j = JSON.stringify(r);
+  assert.strictEqual(r.list[0].ok, true); assert.ok(!/00000|"no"|"na"|"kids"/.test(j), j);
+});
+t('先生・名簿にいない児童・登録なしには null。メールの無い行は、学年・組・番号が同じ時だけ当てる', () => {
+  const kid = (o, e) => ({ role: 'child', email: e || 'z@z', child: Object.assign({ grade: 3, cls: '1', no: 9 }, o) });
+  assert.strictEqual(world(sheets(), { role: 'teacher' }).submitMine(), null);
+  assert.strictEqual(world(sheets(), kid({ no: 4 })).submitMine(), null, '番号だけ同じで、メールが違う児童には出さない');
+  assert.strictEqual(world(sheets(), kid({ no: 3, cls: '2' })).submitMine(), null);
+  assert.ok(world(sheets(), kid({ no: 3 })).submitMine());
+  assert.strictEqual(world(sheets(), null, []).submitMine(), null);
+});
+t('学級で1回だけ読む：2人目は一時保存から', () => { const L = world(sheets()); L.submitMine(); const a = reads; assert.ok(a <= 7, String(a)); L.submitMine(); assert.strictEqual(reads, a); });
+t('登録が無ければページに何も足さない。あれば版を固定した1行だけ', () => {
+  const out = () => { const o = { h: '', append(x) { o.h += x; return o; } }; return o; };
+  assert.strictEqual(world(sheets(), null, []).attach(out()).h, '');
+  assert.match(world(sheets()).attach(out()).h, /^<script async charset="utf-8" src="https:\/\/cdn\.jsdelivr\.net\/gh\/x\/y@v1\/web\/submit\.js"><\/script>$/);
+});
+console.log(n + ' 件 ok');
