@@ -64,7 +64,7 @@
     /* 縦の画面：3つの列を縦に積む */
     '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt{grid-template:56px/auto auto;gap:16px;justify-content:center;align-items:center;padding:0}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
 
-  /* 達成率：まだの物1つ＝段ボール1つ。出すと運び出され、空になれば100%。箱は窓の前に積むので、多いほど日差しがさえぎられて部屋が暗い。
+  /* 達成率：まだの物1つ＝段ボール1つ。出すと運び出され、空になれば100%。箱が多いほど部屋が暗い。
      数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど率が下がる）。見せる箱は9こまで、残りは「＋3」。
      言葉は、前半は出した数・後半は残りの数（小さい方の数を見せると続けやすい。Koo & Fishbach 2012）。率は切り捨てて、全部出すまで100にしない */
   var PH = 300, MAX = 9;
@@ -80,19 +80,18 @@
   function dark(r) { return r ? Math.min(.62, .1 + r * .058) : 0; }
   function room(q, was) {
     var left = D.list.filter(function (d) { return !d.ok; }), gone = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }), pile = left.slice(0, MAX), out = gone.slice(0, MAX - pile.length);
-    var base = PH - 12, u = Math.round(Math.max(48, Math.min(76, PH * .148))), fl = base - Math.round(u * 1.4), wb = fl - 12, wt = base - Math.round(u * 2.95), wh = wb - wt, dk = dark(q.r), s = '';
+    var base = PH - 12, u = Math.round(Math.max(48, Math.min(76, PH * .148))), fl = base - Math.round(u * 1.4), wt = base - 288, wh = 90, dk = dark(q.r), s = '';
     var star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
     s += '<path fill="#f3ead8" d="M0 0h200v' + fl + 'H0z"/><path fill="#d9b98c" d="M0 ' + fl + 'h200v' + (PH - fl) + 'H0z"/><path fill="#c2a06f" d="M0 ' + fl + 'h200v5H0z"/>' +
-      '<path fill="#ffe58a" opacity="' + Math.max(0, .5 - q.r * .07) + '" d="M58 ' + wt + 'h94l36 ' + (PH - wt) + 'H22z"/>' +
       '<g transform="translate(0 ' + (base - 380) + ')"><ellipse cx="100" cy="350" rx="86" ry="24" fill="#5b9bd1"/><ellipse cx="100" cy="350" rx="70" ry="17" fill="none" stroke="#fff" stroke-width="3"/>' +
       '<g fill="#5a5148"><path d="M70 346q0-34 36-34 34 0 34 34z"/><circle cx="76" cy="328" r="18"/><path d="m61 319 1-17 13 9zM78 311l12-9 2 17z"/><path fill="none" stroke="#5a5148" stroke-width="8" stroke-linecap="round" d="M138 342q22 0 16-18"/></g><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M65 328q4 4 8 0M80 328q4 4 8 0"/></g>' +
       '<g transform="translate(-6 ' + (fl - 290) + ')"><path fill="#c0683a" d="M18 268h32l-5 36H23z"/><path fill="#3c8f4e" d="M34 268q-26-14-20-46 18 10 20 34 2-32 20-42 6 38-20 54z"/></g>' +
-      /* 日差し → 猫 → 暗さ → 窓 → 箱 の順に重ねる。窓だけは明るいまま（光のもと） */
+      /* 猫 → 暗さ → 窓 → 箱 の順に重ねる。窓だけは明るいまま（光のもと） */
       '<path class="dk" style="--from:' + dark(q.r + out.length) + ';opacity:' + dk + '" fill="#1b2638" d="M0 0h200v' + PH + 'H0z"/>' +
       '<g stroke="#8a5a1c" stroke-width="5"><path fill="#bfe3fa" d="M58 ' + wt + 'h94v' + wh + 'H58z"/><path fill="none" d="M105 ' + wt + 'v' + wh + 'M58 ' + (wt + wh / 2) + 'h94"/></g><circle cx="129" cy="' + (wt + wh * .27) + '" r="' + Math.min(12, wh * .15) + '" fill="#ffcf33"/>';
     pile.concat(out).forEach(function (d, i) { s += box(i, u, base, d, i >= pile.length, dk); });
-    if (q.r > MAX) s += '<g><rect x="70" y="' + (base - u * 3 - 34) + '" width="60" height="28" rx="14" fill="#fff"/><text x="100" y="' + (base - u * 3 - 14) + '" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">＋' + (q.r - MAX) + '</text></g>';
-    if (q.n && !q.r) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(28, wt - 6, 13) + star(176, wt + 14, 16) + star(174, fl - 6, 11) + '</g>';
+    if (q.r > MAX) s += '<g><rect x="70" y="' + (base - u * 2 - 28) + '" width="60" height="24" rx="12" fill="#fff"/><text x="100" y="' + (base - u * 2 - 10) + '" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">＋' + (q.r - MAX) + '</text></g>';
+    if (q.n && !q.r) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(28, wt + 14, 13) + star(176, wt + 34, 16) + star(174, fl - 6, 11) + '</g>';
     return '<svg class="room' + (q.n && !q.r ? ' clean' : '') + (out.length ? ' up' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
   }
   function goal(was) {
