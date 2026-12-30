@@ -35,7 +35,8 @@
     '.bk{height:56px;border:1px solid var(--edge);border-radius:16px;background:#fff}.msg{grid-column:1/-1;align-self:center;text-align:center;font-size:20px}' +
     'h2{font-size:18px;line-height:24px;color:var(--ink)}' +
     '.pic{min-height:0;border-radius:16px;overflow:hidden;background:#f1f4f7;display:grid;grid-template-rows:104px minmax(0,1fr)}.room{display:block;width:100%;height:100%;min-height:0;font-family:inherit}' +
-    '.rt{display:grid;grid-template-rows:60px 32px;padding-top:8px;text-align:center}.rt b{font-size:52px;line-height:60px;font-variant-numeric:tabular-nums}.rt small{font-size:26px}.rt span{justify-self:center;min-width:168px;line-height:32px;border-radius:16px;font-size:17px;font-weight:700}.rt.near span{background:var(--sun)}.rt.full b{color:var(--green)}.rt.full span{background:var(--green);color:#fff}' +
+    '.rt{display:grid;grid-template-columns:32px 116px;gap:12px;justify-content:center;align-items:center}.rt b{display:block;font-size:52px;line-height:56px;white-space:nowrap;font-variant-numeric:tabular-nums}.rt small{font-size:26px}.rt i{display:block;font-style:normal;font-size:15px;line-height:20px;color:var(--sub)}.rt.zero b{color:var(--green)}' +
+    '.bar{position:relative;height:80px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}.bar u{position:absolute;inset:0;background:#c8741a;transform-origin:bottom}.zero .bar{border-color:var(--green)}.up .bar u{animation:bar .5s ease-out}@keyframes bar{from{transform:scaleY(var(--from))}}' +
     '.col{position:relative;min-height:0;padding:8px 12px 12px;border-radius:16px;background:#e6eaee;display:grid;grid-template-rows:24px minmax(0,1fr) 56px;gap:8px}' +
     '.col ul{display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:8px;min-height:0}.ft{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center}' +
     /* マス。地の色＝種類（毎日は白・1回きりはピンク・自分は薄い青。見出しの語と二重）。浮く＝まだ、平ら＝終わった */
@@ -49,8 +50,8 @@
     '.day small{height:100%;font-size:12px;line-height:15px;border-bottom:2px solid var(--ink)}.day b{font-size:20px}.day.now{background:var(--sun)}.day.one{grid-template-rows:1fr}.day.one b{font-size:17px}' +
     '.day.ok{display:grid;grid-template-rows:1fr;place-items:center;border-color:transparent;background:none}.day svg{width:36px;height:36px;fill:none;stroke:var(--green);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}' +
     '.new{animation:fit .4s cubic-bezier(.3,.7,.3,1) both}@keyframes fit{0%{transform:translateY(-6px) scale(1.03)}55%{transform:translateY(3px) scale(.98)}to{transform:none}}' +
-    '.k{transform-box:fill-box;transform-origin:center}.clean.up .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}30%{transform:translateY(-12px);opacity:1}to{transform:translate(150px,-12px);opacity:0}}.up .dk{animation:dk .5s ease-out}@keyframes dk{from{opacity:var(--from)}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
-    '@media(prefers-reduced-motion:reduce){.new,.go,.up .dk,.clean.up .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
+    '.k{transform-box:fill-box;transform-origin:center}.up .clean .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}30%{transform:translateY(-12px);opacity:1}to{transform:translate(150px,-12px);opacity:0}}.up .dk{animation:dk .5s ease-out}@keyframes dk{from{opacity:var(--from)}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
+    '@media(prefers-reduced-motion:reduce){.new,.go,.up .dk,.up .bar u,.up .clean .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
     '.tell{font-size:14px;color:#474e55}.add,.pg,.fm button,.two button{height:56px;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff}.add{font-weight:700;color:var(--blue)}.add:disabled{color:var(--sub);background:none}.pg{font-size:16px}' +
     /* 足す欄は、自分の列の上に重ねる（ほかの物を押しのけない） */
     '.fm{position:absolute;inset:0;padding:8px 12px 12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--blue);display:grid;align-content:start;gap:8px;overflow:auto}.fm input{width:100%;height:56px;padding:0 16px;border:2px solid var(--sub);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:20px}.fm input:focus{outline:3px solid var(--blue);outline-offset:1px}' +
@@ -62,15 +63,15 @@
     '#t i{display:block;width:24px;height:16px;margin:0 auto 8px;border-radius:4px;background:var(--sun);border:2px solid var(--ink)}' +
     'button:active{background:#d7e8f8}.two .go:active{background:#0a4680}' +
     /* 縦の画面：3つの列を縦に積む */
-    '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt{grid-template:56px/auto auto;gap:16px;justify-content:center;align-items:center;padding:0}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
+    '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt div{display:flex;align-items:center;gap:8px}.rt{grid-template-columns:32px auto}.bar{height:48px}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
 
-  /* 達成率：まだの物1つ＝段ボール1つ。出すと運び出され、空になれば100%。箱が多いほど部屋が暗い。
-     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど率が下がる）。箱は全部積む。入りきらない時だけ、箱を低くする（高さは全部の数で決め、出しても変えない）。
-     言葉は、前半は出した数・後半は残りの数（小さい方の数を見せると続けやすい。Koo & Fishbach 2012）。率は切り捨てて、全部出すまで100にしない */
+  /* のこりの割合：100%から0%へ減らしていく。まだの物1つ＝段ボール1つ。出すと運び出され、無くなれば0%。箱が多いほど部屋が暗い。
+     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど割合が動く）。箱は全部積む。入りきらない時だけ、箱を低くする（高さは全部の数で決め、出しても変えない）。
+     縦の棒は箱の山と同じ向きに減る。区切らない1本（児童には、区切った形より割合が読みやすい）。割合は切り上げて、全部出すまで0にしない */
   var PH = 300;
   function rate() {
-    var l = D.list, n = l.length, k = l.filter(function (d) { return d.ok; }).length, r = n - k;
-    return { n: n, k: k, r: r, p: n ? Math.floor(k / n * 100) : 0, near: r > 0 && k >= r, say: !n ? '' : !r ? 'からっぽ！' : k >= r ? 'あと ' + r + 'つで 100%' : k ? k + 'つ 出した' : 'まず 1つ' };
+    var l = D.list, n = l.length, r = l.filter(function (d) { return !d.ok; }).length;
+    return { n: n, r: r, p: n ? Math.ceil(r / n * 100) : 0 };
   }
   function box(i, u, base, d, go, dim) {
     var w = 61, x = 132 - i % 3 * 62 - [0, 4, 1][Math.floor(i / 3) % 3], y = base - (Math.floor(i / 3) + 1) * u, at = 'x="' + x + '" y="' + y + '" width="' + w + '" height="' + u + '" rx="3"';
@@ -91,11 +92,11 @@
       '<g stroke="#8a5a1c" stroke-width="5"><path fill="#bfe3fa" d="M58 ' + wt + 'h94v' + wh + 'H58z"/><path fill="none" d="M105 ' + wt + 'v' + wh + 'M58 ' + (wt + wh / 2) + 'h94"/></g><circle cx="129" cy="' + (wt + wh * .27) + '" r="' + Math.min(12, wh * .15) + '" fill="#ffcf33"/>';
     pile.concat(out).forEach(function (d, i) { s += box(i, bh, base, d, i >= pile.length, dk); });
     if (q.n && !q.r) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(28, wt + 14, 13) + star(176, wt + 34, 16) + star(174, fl - 6, 11) + '</g>';
-    return '<svg class="room' + (q.n && !q.r ? ' clean' : '') + (out.length ? ' up' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
+    return '<svg class="room' + (q.n && !q.r ? ' clean' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
   }
   function goal(was) {
-    var q = rate();
-    return '<div class="pic"><div class="rt' + (q.near ? ' near' : q.n && !q.r ? ' full' : '') + '" role="img" aria-label="' + (q.n ? q.n + 'この うち ' + q.k + 'こ 出した。' + q.p + 'パーセント' : '') + '"><b>' + (q.n ? q.p + '<small>%</small>' : '') + '</b><span>' + q.say + '</span></div>' + room(q, was) + '</div>';
+    var q = rate(), out = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }).length;
+    return '<div class="pic' + (out ? ' up' : '') + '"><div class="rt' + (q.n && !q.r ? ' zero' : '') + '"' + (q.n ? ' role="img" aria-label="' + q.n + 'この うち、のこり ' + q.r + 'こ。' + q.p + 'パーセント"><span class="bar"><u style="transform:scaleY(' + q.r / q.n + ');--from:' + (q.r + out) / q.n + '"></u></span><div><i>のこり</i><b>' + q.p + '<small>%</small></b></div>' : '>') + '</div>' + room(q, was) + '</div>';
   }
   var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
   var NAME = { h: '毎日の もの', f: '1回きりの もの', t: '自分の やること' };
