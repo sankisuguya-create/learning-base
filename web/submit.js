@@ -34,7 +34,7 @@
     'header{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr 144px;align-items:center;gap:16px}h1{font-size:28px;line-height:1.6}header span{color:var(--sub);font-size:16px}.err{color:#c0330a;text-align:center}' +
     '.bk{height:56px;border:1px solid var(--edge);border-radius:16px;background:#fff}.msg{grid-column:1/-1;align-self:center;text-align:center;font-size:20px}' +
     'h2{font-size:18px;line-height:24px;color:var(--ink)}' +
-    '.pic{min-height:0;border-radius:16px;overflow:hidden;background:#f1f4f7;display:grid;grid-template-rows:104px minmax(0,1fr)}.tower{display:block;width:100%;height:100%;min-height:0;font-family:inherit}' +
+    '.pic{min-height:0;border-radius:16px;overflow:hidden;background:#f1f4f7;display:grid;grid-template-rows:104px minmax(0,1fr)}.room{display:block;width:100%;height:100%;min-height:0;font-family:inherit}' +
     '.rt{display:grid;grid-template-rows:60px 32px;padding-top:8px;text-align:center}.rt b{font-size:52px;line-height:60px;font-variant-numeric:tabular-nums}.rt small{font-size:26px}.rt span{justify-self:center;min-width:168px;line-height:32px;border-radius:16px;font-size:17px;font-weight:700}.rt.near span{background:var(--sun)}.rt.full b{color:var(--green)}.rt.full span{background:var(--green);color:#fff}' +
     '.col{position:relative;min-height:0;padding:8px 12px 12px;border-radius:16px;background:#e6eaee;display:grid;grid-template-rows:24px minmax(0,1fr) 56px;gap:8px}' +
     '.col ul{display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:8px;min-height:0}.ft{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center}' +
@@ -49,8 +49,8 @@
     '.day small{height:100%;font-size:12px;line-height:15px;border-bottom:2px solid var(--ink)}.day b{font-size:20px}.day.now{background:var(--sun)}.day.one{grid-template-rows:1fr}.day.one b{font-size:17px}' +
     '.day.ok{display:grid;grid-template-rows:1fr;place-items:center;border-color:transparent;background:none}.day svg{width:36px;height:36px;fill:none;stroke:var(--green);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}' +
     '.new{animation:fit .4s cubic-bezier(.3,.7,.3,1) both}@keyframes fit{0%{transform:translateY(-6px) scale(1.03)}55%{transform:translateY(3px) scale(.98)}to{transform:none}}' +
-    '.k{transform-box:fill-box;transform-origin:center}.clean.up .k{animation:kira .45s ease-out both}.drop{animation:drop .4s cubic-bezier(.4,0,.6,1) both}@keyframes drop{0%{transform:translateY(-70px);opacity:0}65%{transform:none;opacity:1}80%{transform:translateY(-5px)}to{transform:none}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
-    '@media(prefers-reduced-motion:reduce){.new,.drop,.clean.up .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
+    '.k{transform-box:fill-box;transform-origin:center}.clean.up .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}30%{transform:translateY(-12px);opacity:1}to{transform:translate(150px,-12px);opacity:0}}.up .dk{animation:dk .5s ease-out}@keyframes dk{from{opacity:var(--from)}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
+    '@media(prefers-reduced-motion:reduce){.new,.go,.up .dk,.clean.up .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
     '.tell{font-size:14px;color:#474e55}.add,.pg,.fm button,.two button{height:56px;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff}.add{font-weight:700;color:var(--blue)}.add:disabled{color:var(--sub);background:none}.pg{font-size:16px}' +
     /* 足す欄は、自分の列の上に重ねる（ほかの物を押しのけない） */
     '.fm{position:absolute;inset:0;padding:8px 12px 12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--blue);display:grid;align-content:start;gap:8px;overflow:auto}.fm input{width:100%;height:56px;padding:0 16px;border:2px solid var(--sub);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:20px}.fm input:focus{outline:3px solid var(--blue);outline-offset:1px}' +
@@ -62,36 +62,42 @@
     '#t i{display:block;width:24px;height:16px;margin:0 auto 8px;border-radius:4px;background:var(--sun);border:2px solid var(--ink)}' +
     'button:active{background:#d7e8f8}.two .go:active{background:#0a4680}' +
     /* 縦の画面：3つの列を縦に積む */
-    '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.tower{display:none}.fm{top:auto;height:388px;z-index:1}.rt{grid-template:56px/auto auto;gap:16px;justify-content:center;align-items:center;padding:0}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
+    '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt{grid-template:56px/auto auto;gap:16px;justify-content:center;align-items:center;padding:0}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
 
-  /* 達成率：段ボールの塔がメーターになる。出した物1つ＝箱1つ、残りは点線の空き枠、いちばん上が100%の線。
-     数えるのは先生が集める物だけ（自分のやることを入れると、足すほど率が下がり、予定を書かない方が得になる）。
+  /* 達成率：まだの物1つ＝段ボール1つ。出すと運び出され、空になれば100%。箱は窓の前に積むので、多いほど日差しがさえぎられて部屋が暗い。
+     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど率が下がる）。見せる箱は9こまで、残りは「＋3」。
      言葉は、前半は出した数・後半は残りの数（小さい方の数を見せると続けやすい。Koo & Fishbach 2012）。率は切り捨てて、全部出すまで100にしない */
-  var PH = 300;
+  var PH = 300, MAX = 9;
   function rate() {
     var l = D.list, n = l.length, k = l.filter(function (d) { return d.ok; }).length, r = n - k;
-    return { n: n, k: k, r: r, p: n ? Math.floor(k / n * 100) : 0, near: r > 0 && k >= r, say: !n ? '' : !r ? 'ぜんぶ 出した！' : k >= r ? 'あと ' + r + 'つで 100%' : k ? k + 'つ 出した' : 'まず 1つ' };
+    return { n: n, k: k, r: r, p: n ? Math.floor(k / n * 100) : 0, near: r > 0 && k >= r, say: !n ? '' : !r ? 'からっぽ！' : k >= r ? 'あと ' + r + 'つで 100%' : k ? k + 'つ 出した' : 'まず 1つ' };
   }
-  function box(x, y, w, h, d, fresh) {
-    var m = x + w / 2, t = Math.max(10, w * .16);
-    return '<g' + (fresh ? ' class="drop"' : '') + '><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="#d9a866"/><path fill="#c08c48" d="M' + (x + w - 10) + ' ' + y + 'h7q3 0 3 3v' + (h - 6) + 'q0 3-3 3h-7z"/><path fill="#e8c08a" d="M' + (x + 2) + ' ' + (y + 2) + 'h' + (w - 4) + 'v5h-' + (w - 4) + 'z"/>' +
-      '<path fill="' + (d.k === 'h' ? '#fff' : '#f7b3c8') + '" d="M' + (m - t / 2) + ' ' + y + 'h' + t + 'v' + h * .55 + 'h-' + t + 'z"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="none" stroke="#6e4310" stroke-width="2"/></g>';
+  function box(i, u, base, d, go, dim) {
+    var w = 61, x = 132 - i % 3 * 62 - [0, 4, 1][Math.floor(i / 3)], y = base - (Math.floor(i / 3) + 1) * u, at = 'x="' + x + '" y="' + y + '" width="' + w + '" height="' + u + '" rx="3"';
+    return '<g class="bx' + (go ? ' go' : '') + '"><rect ' + at + ' fill="#d9a866"/><path fill="#c08c48" d="M' + (x + w - 9) + ' ' + y + 'h9v' + u + 'h-9z"/><path fill="#e8c08a" d="M' + x + ' ' + (y + 1) + 'h' + w + 'v6h-' + w + 'z"/>' +
+      '<path fill="' + (d.k === 'h' ? '#fff' : '#f7b3c8') + '" d="M' + (x + w / 2 - 6) + ' ' + y + 'h12v' + u * .55 + 'h-12z"/><rect ' + at + ' fill="#1b2638" opacity="' + dim * .55 + '"/><rect ' + at + ' fill="none" stroke="#5a360c" stroke-width="2"/></g>';
   }
-  function tower(q, was) {
-    var on = D.list.filter(function (d) { return d.ok; }), c = q.n <= 6 ? 1 : q.n <= 16 ? 2 : 3, rows = Math.max(1, Math.ceil(q.n / c)), w = [128, 80, 56][c - 1], base = PH - 10, h = Math.min(64, Math.floor((base - 34) / rows)), top = base - rows * h, s = '', add = false;
-    for (var i = 0; i < q.n; i++) {
-      var r = Math.floor(i / c), m = Math.min(c, q.n - r * c), x = 100 - m * w / 2 + (i % c) * w + [0, 4, -3, 2, -4, 3][r % 6], y = base - (r + 1) * h, f = on[i] && was.indexOf(key(on[i])) < 0;
-      add = add || f;
-      s += on[i] ? box(x, y, w, h, on[i], f) : '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="3" fill="' + (i === q.k ? '#fbe3b4' : '#fff') + '" stroke="' + (i === q.k ? '#0f5ea8' : '#8b959f') + '" stroke-width="' + (i === q.k ? 3 : 2) + '" stroke-dasharray="7 5"/>';
-    }
-    var full = q.n && !q.r, col = full ? '#1b7a3d' : '#5a626a', star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
-    return '<svg class="tower' + (full ? ' clean' : '') + (add ? ' up' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true"><path fill="#8a5a1c" d="M8 ' + base + 'h184v6H8z"/>' + s +
-      (q.n ? '<path stroke="' + col + '" stroke-width="3"' + (full ? '' : ' stroke-dasharray="3 5"') + ' d="M8 ' + (top - 6) + 'h184"/><text x="192" y="' + (top - 13) + '" text-anchor="end" font-size="15" font-weight="700" fill="' + col + '">100%</text>' : '') +
-      (full ? '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(24, top + 24, 15) + star(178, top + 44, 18) + star(28, base - 32, 12) + '</g>' : '') + '</svg>';
+  function dark(r) { return r ? Math.min(.62, .1 + r * .058) : 0; }
+  function room(q, was) {
+    var left = D.list.filter(function (d) { return !d.ok; }), gone = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }), pile = left.slice(0, MAX), out = gone.slice(0, MAX - pile.length);
+    var base = PH - 12, u = Math.round(Math.max(48, Math.min(76, PH * .148))), fl = base - Math.round(u * 1.4), wb = fl - 12, wt = base - Math.round(u * 2.95), wh = wb - wt, dk = dark(q.r), s = '';
+    var star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
+    s += '<path fill="#f3ead8" d="M0 0h200v' + fl + 'H0z"/><path fill="#d9b98c" d="M0 ' + fl + 'h200v' + (PH - fl) + 'H0z"/><path fill="#c2a06f" d="M0 ' + fl + 'h200v5H0z"/>' +
+      '<path fill="#ffe58a" opacity="' + Math.max(0, .5 - q.r * .07) + '" d="M58 ' + wt + 'h94l36 ' + (PH - wt) + 'H22z"/>' +
+      '<g transform="translate(0 ' + (base - 380) + ')"><ellipse cx="100" cy="350" rx="86" ry="24" fill="#5b9bd1"/><ellipse cx="100" cy="350" rx="70" ry="17" fill="none" stroke="#fff" stroke-width="3"/>' +
+      '<g fill="#5a5148"><path d="M70 346q0-34 36-34 34 0 34 34z"/><circle cx="76" cy="328" r="18"/><path d="m61 319 1-17 13 9zM78 311l12-9 2 17z"/><path fill="none" stroke="#5a5148" stroke-width="8" stroke-linecap="round" d="M138 342q22 0 16-18"/></g><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M65 328q4 4 8 0M80 328q4 4 8 0"/></g>' +
+      '<g transform="translate(-6 ' + (fl - 290) + ')"><path fill="#c0683a" d="M18 268h32l-5 36H23z"/><path fill="#3c8f4e" d="M34 268q-26-14-20-46 18 10 20 34 2-32 20-42 6 38-20 54z"/></g>' +
+      /* 日差し → 猫 → 暗さ → 窓 → 箱 の順に重ねる。窓だけは明るいまま（光のもと） */
+      '<path class="dk" style="--from:' + dark(q.r + out.length) + ';opacity:' + dk + '" fill="#1b2638" d="M0 0h200v' + PH + 'H0z"/>' +
+      '<g stroke="#8a5a1c" stroke-width="5"><path fill="#bfe3fa" d="M58 ' + wt + 'h94v' + wh + 'H58z"/><path fill="none" d="M105 ' + wt + 'v' + wh + 'M58 ' + (wt + wh / 2) + 'h94"/></g><circle cx="129" cy="' + (wt + wh * .27) + '" r="' + Math.min(12, wh * .15) + '" fill="#ffcf33"/>';
+    pile.concat(out).forEach(function (d, i) { s += box(i, u, base, d, i >= pile.length, dk); });
+    if (q.r > MAX) s += '<g><rect x="70" y="' + (base - u * 3 - 34) + '" width="60" height="28" rx="14" fill="#fff"/><text x="100" y="' + (base - u * 3 - 14) + '" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">＋' + (q.r - MAX) + '</text></g>';
+    if (q.n && !q.r) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(28, wt - 6, 13) + star(176, wt + 14, 16) + star(174, fl - 6, 11) + '</g>';
+    return '<svg class="room' + (q.n && !q.r ? ' clean' : '') + (out.length ? ' up' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
   }
   function goal(was) {
     var q = rate();
-    return '<div class="pic"><div class="rt' + (q.near ? ' near' : q.n && !q.r ? ' full' : '') + '" role="img" aria-label="' + (q.n ? q.n + 'この うち ' + q.k + 'こ 出した。' + q.p + 'パーセント' : '') + '"><b>' + (q.n ? q.p + '<small>%</small>' : '') + '</b><span>' + q.say + '</span></div>' + tower(q, was) + '</div>';
+    return '<div class="pic"><div class="rt' + (q.near ? ' near' : q.n && !q.r ? ' full' : '') + '" role="img" aria-label="' + (q.n ? q.n + 'この うち ' + q.k + 'こ 出した。' + q.p + 'パーセント' : '') + '"><b>' + (q.n ? q.p + '<small>%</small>' : '') + '</b><span>' + q.say + '</span></div>' + room(q, was) + '</div>';
   }
   var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
   var NAME = { h: '毎日の もの', f: '1回きりの もの', t: '自分の やること' };
@@ -129,7 +135,7 @@
   function measure() {
     var H = window.innerHeight, wide = window.innerWidth > 900;
     ROWS = wide ? Math.max(3, Math.min(6, Math.floor((H - 236) / 72))) : Math.max(2, Math.min(6, Math.floor(((H - 172) / 3 - 128) / 72)));
-    PH = Math.min(H - 16, 760) - 2 - 32 - 56 - 16 - 104;   // 塔の高さ＝面から、枠・見出し・数字の分を引いた残り
+    PH = Math.min(H - 16, 760) - 2 - 32 - 56 - 16 - 104;   // 部屋の絵の高さ＝面から、枠・見出し・数字の分を引いた残り
     $('s').style.setProperty('--rows', ROWS); $('s').style.setProperty('--h', (wide ? Math.min(H - 16, 760) : H - 16) + 'px');
   }
   function arrange() {
