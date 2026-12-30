@@ -17,7 +17,7 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
   await back(4); await p.reload(); await p.waitForTimeout(350); assert.ok(!(await vis(p, '#w')), '3回目は開かない');
   // 面：マスの場所が、できた・戻す・けす・足す・つぎ のどれでも動かず、スクロールも要らない
   const S = s => p.locator('#lb-submit #s ' + s), sent = () => p.evaluate(() => (window.SENT || []).map(a => a[0] + ':' + (a[1].n || '')));
-  const spots = () => p.evaluate(() => { const r = document.querySelector('#lb-submit').shadowRoot.getElementById('s'); return [...r.querySelectorAll('.sheet,header,.bk,.pic,.col,.col h2,.ft,.add,.pg,.c')].map(e => { const b = e.getBoundingClientRect(); return (e.className || e.tagName) .toString().replace(/ (ok|new|gone)/g, '') + ':' + [b.x, b.y, b.width, b.height].map(Math.round); }); });
+  const spots = () => p.evaluate(() => { const r = document.querySelector('#lb-submit').shadowRoot.getElementById('s'); return [...r.querySelectorAll('.sheet,header,.bk,.pic,.rt,.tower,.col,.col h2,.ft,.add,.pg,.c')].map(e => { const b = e.getBoundingClientRect(); return (e.className || e.tagName) .toString().replace(/ (ok|new|gone)/g, '') + ':' + [b.x, b.y, b.width, b.height].map(Math.round); }); });
   const still = async (was, why) => { await p.waitForTimeout(550); const now = await spots(); assert.deepStrictEqual(now.slice(0, 0).concat(was.filter(x => !now.includes(x))), [], why); };
   const noScroll = async why => assert.ok(await p.evaluate(() => { const s = document.querySelector('#lb-submit').shadowRoot.getElementById('s'); return s.scrollHeight <= s.clientHeight && s.scrollWidth <= s.clientWidth && [...s.querySelectorAll('.col ul,.c,.mn,.fm')].every(e => e.scrollHeight <= e.clientHeight + 1); }), 'はみ出し：' + why);
   for (const [w, h] of [[1366, 768], [1366, 600], [1366, 540], [768, 1200]]) {
@@ -28,7 +28,8 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
   }
   p = await fresh('?s=yet&home=1'); await p.click('#lb-submit [data-a=sheet]'); await p.waitForTimeout(500); await shot(p, 's3'); let at = await spots();
   assert.strictEqual(await S('.c').count(), 9); assert.strictEqual(await S('.c.ok').count(), 5);
-  await S('[data-a=done]').first().click(); await still(at, 'できた'); assert.strictEqual(await S('.c.ok').count(), 6);
+  const rt = () => S('.rt').innerText().then(x => x.replace(/\s+/g, ' ')); assert.strictEqual(await rt(), '57% あと 3つで 100%'); assert.strictEqual(await S('.tower g').count(), 4, '箱は出した物の数');
+  await S('[data-a=done]').first().click(); assert.strictEqual(await rt(), '57% あと 3つで 100%', '自分のやることでは変わらない'); await still(at, 'できた'); assert.strictEqual(await S('.c.ok').count(), 6);
   await S('[data-id=demotodo1][data-a=undo]').click(); await still(at, '戻す');
   await S('[data-id=demotodo1][data-a=del]').click(); await still(at.filter(x => !/^[xc]/.test(x)), 'けす'); assert.strictEqual(await S('.gone').count(), 1); await shot(p, 's8');
   await S('[data-a=back2]').click(); await still(at, 'けした物を戻す');
@@ -49,7 +50,10 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
   p = await fresh('?s=yet&key=1'); await p.click('#lb-submit [data-a=fold]'); assert.ok(!(await vis(p, '#t')), 'アプリの押す所に重なる時は隠れる');
   p = await fresh('?s=yet', () => addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown')))); assert.ok(!(await vis(p, '#w')), '触り始めた後は開かない');
   p = await fresh('?s=done'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), 'アプリでは、まだが無ければ何も出さない');
-  p = await fresh('?s=done&home=1'); assert.ok(!(await vis(p, '#t')), '全部終わったら、つまみは出さない（ホームにはボタンがある）'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.ok(await vis(p, '.clean'), '光る床'); await shot(p, 's4');
+  p = await fresh('?s=done&home=1'); assert.ok(!(await vis(p, '#t')), '全部終わったら、つまみは出さない（ホームにはボタンがある）'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.ok(await vis(p, '.clean'), '全部の箱が積み上がる'); assert.match(await S('.rt').innerText(), /100/); await p.waitForTimeout(500); await shot(p, 's4');
+  p = await fresh('?s=few&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.match(await S('.rt').innerText(), /1つ 出した/, '前半は、出した数を言う'); await shot(p, 's11');
+  p = await fresh('?s=near&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.match(await S('.rt').innerText(), /あと 1つで/); await p.waitForTimeout(500); await shot(p, 's12');
+  p = await fresh('?s=yet&empty=1&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.strictEqual((await S('.rt').innerText()).trim(), '', '集める物が無い日は、率を出さない');
   p = await fresh('?s=none&home=1'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), '名簿にいない・先生には出さない');
   assert.deepStrictEqual(errs, []); await b.close(); srv.close(); console.log('submit ui ok');
 })().catch(e => { console.error(e); process.exit(1); });
