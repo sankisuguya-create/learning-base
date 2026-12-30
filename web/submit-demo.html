@@ -11,8 +11,9 @@
   if (q.get('home')) window.LB_HOME = 1;
   window.LB_SUBMIT_WAIT = 0; window.CALLS = 0;
   if (q.get('key')) { var b = document.createElement('button'); b.id = 'k'; b.textContent = '答え'; document.body.appendChild(b); }
-  var v = s === 'none' ? null : { t: D(0), name: 'はなこ', list: L.map(function (x) { return { n: x[0], k: x[1], d: x[2] == null ? '' : D(x[2]), left: x[2], ok: s === 'done' || !!x[3], c: 1 }; }) };
-  var run = { withSuccessHandler: function (f) { run.f = f; return run; }, withFailureHandler: function () { return run; }, lbCall: function () { window.CALLS++; setTimeout(function () { run.f(v); }, 50); } };
+  var v = s === 'none' ? null : { t: D(0), name: 'はなこ', list: L.map(function (x) { return { n: x[0], k: x[1], d: x[2] == null ? '' : D(x[2]), left: x[2], ok: s === 'done' || !!x[3], c: 1 }; }), todo: s === 'done' ? [] : [{ id: 'demotodo1', n: '音読を 3回', d: D(1), ok: false }, { id: 'demotodo2', n: '図書の本を かえす', d: '', ok: true }] };
+  if (s === 'done' && q.get('empty')) v.list = [];
+  var run = { withSuccessHandler: function (f) { run.f = f; return run; }, withFailureHandler: function (g) { run.g = g; return run; }, lbCall: function (m, f, a) { window.CALLS++; var ok = run.f, ng = run.g; if (f === 'submitTodo') { (window.SENT = window.SENT || []).push(a); setTimeout(function () { if (window.FAIL) ng(new Error('x')); else ok([]); }, 50); return; } setTimeout(function () { ok(v); }, 50); } };
   window.google = { script: { run: run } };
 })();
 </script><script src="submit.js"></script></body></html>

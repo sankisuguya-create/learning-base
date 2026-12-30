@@ -13,14 +13,14 @@ function sheets(over) {
       ['d', '古い', '2026-12-13', '', '2026-12-01', '', '', '1', ''], ['e', 'ぎりぎり', '2026-12-14', '', '2026-12-01', '', '', '1', ''], ['f', '対象外', '2026-12-24', '', '2026-12-01', '', '', '1', '2'], ['g', '去年度', '', '', '2026-03-01', '', '', '', ''], ['h', '〆切なし', '', '', '2026-12-01', '', '', '', '']]
   }, over || {});
 }
-let reads = 0;
+let reads = 0, hub = null; const { makeSS } = require('./sheet-mock.cjs');
 function world(sh, who, list) {
-  const store = world.store = {}; reads = 0;
+  const store = world.store = {}; reads = 0; hub = hub || makeSS('hub');
   const ss = { getSheetByName: k => sh[k] && { getLastRow: () => sh[k].length, getRange: (r, c, nr, nc) => (reads++, { getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => (sh[k][r - 1 + i] || [])[c - 1 + j] ?? '')) }) } };
   return loadPure(['Submit.gs'], {
-    CacheService: { getScriptCache: () => ({ get: k => store[k] ?? null, put: (k, v) => { store[k] = v; } }) }, SpreadsheetApp: { openById: () => ss },
+    CacheService: { getScriptCache: () => ({ get: k => store[k] ?? null, put: (k, v) => { store[k] = v; } }) }, SpreadsheetApp: { openById: () => ss }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     LbStores: { ofApp: () => list || [{ app: 'homework', unit: '', id: 'X'.repeat(30) }] },
-    Base: { me: () => who || { role: 'child', email: ME, child: { grade: 3, cls: '1', no: 2, mei: 'はなこ' } }, classKey: (g, c) => g + '-' + c },
+    Base: { me: () => who || { role: 'child', email: ME, child: { grade: 3, cls: '1', no: 2, mei: 'はなこ', lid: 'L2' } }, hub: () => hub, classKey: (g, c) => g + '-' + c },
     Utilities: { formatDate: d => (d.getTime() > Date.now() - 5000 ? T : new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10)) }, LB_LOADER: { repo: 'x/y', ver: () => 'v1' }
   }).LbSubmit;
 }
@@ -57,5 +57,23 @@ t('登録が無ければページに何も足さない。あれば版を固定�
   const out = () => { const o = { h: '', append(x) { o.h += x; return o; } }; return o; };
   assert.strictEqual(world(sheets(), null, []).attach(out()).h, '');
   assert.match(world(sheets()).attach(out()).h, /^<script async charset="utf-8" src="https:\/\/cdn\.jsdelivr\.net\/gh\/x\/y@v1\/web\/submit\.js"><\/script>$/);
+});
+t('やること：足す・できた・戻す・けす。書いた字は日付や数式に化けない。送り直しても1件', () => {
+  hub = null; const L = world(sheets()), v = () => Array.from(L.submitMine().todo).map(x => x.n + '|' + x.d + '|' + x.ok), id = 'abcd12345';
+  L.submitTodo('add', { id, n: ' 3-1 ', d: '2026-12-22' }); L.submitTodo('add', { id, n: '3-1', d: '2026-12-22' });
+  assert.deepStrictEqual(v(), ['3-1|2026-12-22|false']); assert.strictEqual(hub.sheets.child_todo.v[1][1], '3-1');
+  L.submitTodo('add', { id: 'efgh12345', n: '=1+1', d: '2020-01-01' }); assert.deepStrictEqual(v()[1], '1+1||false', '式にしない・昔の日は無し');
+  L.submitTodo('done', { id }); assert.ok(v()[0].endsWith('true')); L.submitTodo('undo', { id }); assert.ok(v()[0].endsWith('false'));
+  L.submitTodo('del', { id }); assert.strictEqual(v().length, 1); world.store = {};
+  assert.throws(() => L.submitTodo('add', { id: 'zzzz12345', n: '  ' })); assert.throws(() => L.submitTodo('drop', { id }));
+});
+t('やること：ほかの児童の物は見えず、変えられない。先生からは書けない。1人20件まで。古い物は次に書いた時に消える', () => {
+  hub = null; const me = world(sheets()), kid = { role: 'child', email: '00000001@kyoiku.edu.nishi.or.jp', child: { grade: 3, cls: '1', no: 1, lid: 'L1' } };
+  me.submitTodo('add', { id: 'mine12345', n: 'ひみつ' }); const other = world(sheets(), kid);
+  assert.strictEqual(other.submitMine().todo.length, 0); ['done', 'del', 'add'].forEach(op => assert.throws(() => other.submitTodo(op, { id: 'mine12345', n: 'x' })));
+  assert.throws(() => world(sheets(), { role: 'teacher' }).submitTodo('add', { id: 'aaaa12345', n: 'x' }));
+  hub.sheets.child_todo.v.push(['old123456', '3-1', 1, 'L1', 'ふるい', '2026-12-10', '2026-12-01', ''], ['old223456', '3-1', 1, 'L1', 'すんだ', '', '2026-12-01', '2026-12-12']);
+  for (let i = 0; i < 20; i++) other.submitTodo('add', { id: 'many' + (10000 + i), n: 'や' + i }); assert.throws(() => other.submitTodo('add', { id: 'many99999', n: 'x' }), /いっぱい/);
+  assert.ok(!JSON.stringify(hub.sheets.child_todo.v).includes('ふるい') && !JSON.stringify(hub.sheets.child_todo.v).includes('すんだ')); assert.ok(JSON.stringify(hub.sheets.child_todo.v).includes('ひみつ'));
 });
 console.log(n + ' 件 ok');

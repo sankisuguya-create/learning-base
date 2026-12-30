@@ -883,9 +883,63 @@ var LbSubmit = (function () {
     list.sort(function (a, b) { return (b.unit ? 1 : 0) - (a.unit ? 1 : 0); });
     for (var i = 0; i < list.length; i++) {
       var v = snapshot(list[i].id, t), no = noOf(v, m.child, m.email);
-      if (no) return { t: t, name: m.child.mei || m.child.name, list: mine(v, no, t, m.child.moveIn || '') };
+      if (no) return { t: t, name: m.child.mei || m.child.name, list: mine(v, no, t, m.child.moveIn || ''), todo: m.child.lid ? todos(m.child.lid, t) : null };
     }
     return null;
+  }
+
+  /* ---------- 児童が自分で足す「やること」 ----------
+     BASEシートの child_todo に1件1行（別の端末でも見られる。先生もシートで読める）。
+     書けるのは本人の行だけ。できた物は7日、〆切を過ぎた物も7日、日にちの無い物は半年で、次に誰かが書いた時に消す（ためない）。 */
+  var TODO = 'child_todo', TODO_HEAD = ['ID', '学級', '番号', '学習者ID', 'やること', 'いつまで', '書いた日', 'できた日'], TODO_MAX = 20;
+  function live(r, t) {
+    var due = day(r[5]), made = day(r[6]), done = day(r[7]);
+    return !!r[0] && (done ? gap(done, t) <= KEEP : due ? gap(due, t) <= KEEP : !made || gap(made, t) <= 180);
+  }
+  function own(list, lid, t) {
+    return list.filter(function (r) { return String(r[3]) === lid && live(r, t); }).map(function (r) { return { id: String(r[0]), n: String(r[4]), d: day(r[5]), ok: !!day(r[7]) }; });
+  }
+  function todoKey(lid, t) { return 'lbtodo:' + lid + ':' + t; }
+  function todos(lid, t) {
+    var c = CacheService.getScriptCache(), hit = null;
+    try { hit = JSON.parse(c.get(todoKey(lid, t)) || 'null'); } catch (e) {}
+    if (hit) return hit;
+    var out = own(rows(Base.hub(), TODO, TODO_HEAD.length), lid, t);
+    try { c.put(todoKey(lid, t), JSON.stringify(out), TTL); } catch (e) {}
+    return out;
+  }
+  /**
+   * 画面から呼ぶ。op＝add（足す）・done（できた）・undo（まだに戻す）・del（けす）。返す：本人の新しい一覧。
+   * ID は画面が決める：届いたか分からず送り直しても、2件にならない。だれの行かは、ログインから決める（引数で渡せない）
+   */
+  function submitTodo(op, x) {
+    var m = Base.me(), t = LbSheets.day(), lid = m.child && m.child.lid;
+    x = x || {};
+    if (m.role !== 'child' || !lid || !on()) throw new Error('つかえません');
+    var id = String(x.id || ''), name = String(x.n == null ? '' : x.n).replace(/\s+/g, ' ').trim().replace(/^[=+\-@]+/, '').slice(0, 30), due = day(x.d);
+    if (!/^[a-z0-9]{8,24}$/.test(id) || ['add', 'done', 'undo', 'del'].indexOf(op) < 0 || (op === 'add' && !name)) throw new Error('よめません');
+    if (due && (gap(t, due) > 366 || gap(due, t) > 0)) due = '';
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var sh = LbSheets.sheet(Base.hub(), TODO, TODO_HEAD, [1, 2, 4, 5, 6, 7, 8]), W = TODO_HEAD.length, all = rows(Base.hub(), TODO, W);
+      var keep = all.filter(function (r) { return live(r, t); }), at = -1;
+      keep.forEach(function (r, i) { if (String(r[0]) === id) at = i; });
+      if (at >= 0 && String(keep[at][3]) !== lid) throw new Error('つかえません');
+      if (op === 'add' && at < 0) {
+        if (own(keep, lid, t).length >= TODO_MAX) throw new Error('いっぱいです');
+        keep.push([id, Base.classKey(m.child.grade, m.child.cls), m.child.no, lid, name, due, t, '']);
+      } else if (at >= 0 && op === 'done') keep[at][7] = t;
+      else if (at >= 0 && op === 'undo') keep[at][7] = '';
+      else if (at >= 0 && op === 'del') keep.splice(at, 1);
+      var put = keep.map(function (r) { return [String(r[0]), LbSheets.clsCell(r[1]), r[2], String(r[3]), String(r[4]), day(r[5]), day(r[6]), day(r[7])]; });
+      while (put.length < all.length) put.push(['', '', '', '', '', '', '', '']);
+      if (put.length) { sh.getRange(2, 1, put.length, W).setNumberFormat('@'); sh.getRange(2, 1, put.length, W).setValues(put); }
+      if (typeof SpreadsheetApp.flush === 'function') SpreadsheetApp.flush();
+      var out = own(keep, lid, t);
+      try { CacheService.getScriptCache().put(todoKey(lid, t), JSON.stringify(out), TTL); } catch (e) {}
+      return out;
+    } finally { lock.releaseLock(); }
   }
 
   /** lbSetup の報告：つながっているか（人数と件数だけ） */
@@ -906,7 +960,7 @@ var LbSubmit = (function () {
     return out;
   }
 
-  return { on: on, read: read, mine: mine, submitMine: submitMine, check: check, attach: attach, tag: tag };
+  return { on: on, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, check: check, attach: attach, tag: tag };
 })();
 
 // ===== src/server/Move.gs =====
@@ -3457,7 +3511,7 @@ var LbHome = (function () {
    */
   var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
     saveMove: saveMove, addLearner: addLearner, feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
-    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); } };
+    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); }, submitTodo: function (op, x) { return LbSubmit.submitTodo(op, x); } };
 
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
