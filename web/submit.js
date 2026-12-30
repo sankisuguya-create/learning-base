@@ -65,22 +65,22 @@
     '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt{grid-template:56px/auto auto;gap:16px;justify-content:center;align-items:center;padding:0}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
 
   /* 達成率：まだの物1つ＝段ボール1つ。出すと運び出され、空になれば100%。箱が多いほど部屋が暗い。
-     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど率が下がる）。見せる箱は9こまで、残りは「＋3」。
+     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど率が下がる）。箱は全部積む。入りきらない時だけ、箱を低くする（高さは全部の数で決め、出しても変えない）。
      言葉は、前半は出した数・後半は残りの数（小さい方の数を見せると続けやすい。Koo & Fishbach 2012）。率は切り捨てて、全部出すまで100にしない */
-  var PH = 300, MAX = 9;
+  var PH = 300;
   function rate() {
     var l = D.list, n = l.length, k = l.filter(function (d) { return d.ok; }).length, r = n - k;
     return { n: n, k: k, r: r, p: n ? Math.floor(k / n * 100) : 0, near: r > 0 && k >= r, say: !n ? '' : !r ? 'からっぽ！' : k >= r ? 'あと ' + r + 'つで 100%' : k ? k + 'つ 出した' : 'まず 1つ' };
   }
   function box(i, u, base, d, go, dim) {
-    var w = 61, x = 132 - i % 3 * 62 - [0, 4, 1][Math.floor(i / 3)], y = base - (Math.floor(i / 3) + 1) * u, at = 'x="' + x + '" y="' + y + '" width="' + w + '" height="' + u + '" rx="3"';
+    var w = 61, x = 132 - i % 3 * 62 - [0, 4, 1][Math.floor(i / 3) % 3], y = base - (Math.floor(i / 3) + 1) * u, at = 'x="' + x + '" y="' + y + '" width="' + w + '" height="' + u + '" rx="3"';
     return '<g class="bx' + (go ? ' go' : '') + '"><rect ' + at + ' fill="#d9a866"/><path fill="#c08c48" d="M' + (x + w - 9) + ' ' + y + 'h9v' + u + 'h-9z"/><path fill="#e8c08a" d="M' + x + ' ' + (y + 1) + 'h' + w + 'v6h-' + w + 'z"/>' +
       '<path fill="' + (d.k === 'h' ? '#fff' : '#f7b3c8') + '" d="M' + (x + w / 2 - 6) + ' ' + y + 'h12v' + u * .55 + 'h-12z"/><rect ' + at + ' fill="#1b2638" opacity="' + dim * .55 + '"/><rect ' + at + ' fill="none" stroke="#5a360c" stroke-width="2"/></g>';
   }
-  function dark(r) { return r ? Math.min(.62, .1 + r * .058) : 0; }
+  function dark(r) { return r ? Math.min(.7, .1 + r * .058) : 0; }
   function room(q, was) {
-    var left = D.list.filter(function (d) { return !d.ok; }), gone = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }), pile = left.slice(0, MAX), out = gone.slice(0, MAX - pile.length);
-    var base = PH - 12, u = Math.round(Math.max(48, Math.min(76, PH * .148))), fl = base - Math.round(u * 1.4), wt = base - 288, wh = 90, dk = dark(q.r), s = '';
+    var left = D.list.filter(function (d) { return !d.ok; }), gone = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }), pile = left, out = gone;
+    var base = PH - 12, u = Math.round(Math.max(48, Math.min(76, PH * .148))), fl = base - Math.round(u * 1.4), bh = Math.min(u, Math.floor((base - 8) / Math.max(1, Math.ceil(q.n / 3)))), wt = base - 288, wh = 90, dk = dark(q.r), s = '';
     var star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
     s += '<path fill="#f3ead8" d="M0 0h200v' + fl + 'H0z"/><path fill="#d9b98c" d="M0 ' + fl + 'h200v' + (PH - fl) + 'H0z"/><path fill="#c2a06f" d="M0 ' + fl + 'h200v5H0z"/>' +
       '<g transform="translate(0 ' + (base - 380) + ')"><ellipse cx="100" cy="350" rx="86" ry="24" fill="#5b9bd1"/><ellipse cx="100" cy="350" rx="70" ry="17" fill="none" stroke="#fff" stroke-width="3"/>' +
@@ -89,8 +89,7 @@
       /* 猫 → 暗さ → 窓 → 箱 の順に重ねる。窓だけは明るいまま（光のもと） */
       '<path class="dk" style="--from:' + dark(q.r + out.length) + ';opacity:' + dk + '" fill="#1b2638" d="M0 0h200v' + PH + 'H0z"/>' +
       '<g stroke="#8a5a1c" stroke-width="5"><path fill="#bfe3fa" d="M58 ' + wt + 'h94v' + wh + 'H58z"/><path fill="none" d="M105 ' + wt + 'v' + wh + 'M58 ' + (wt + wh / 2) + 'h94"/></g><circle cx="129" cy="' + (wt + wh * .27) + '" r="' + Math.min(12, wh * .15) + '" fill="#ffcf33"/>';
-    pile.concat(out).forEach(function (d, i) { s += box(i, u, base, d, i >= pile.length, dk); });
-    if (q.r > MAX) s += '<g><rect x="70" y="' + (base - u * 2 - 28) + '" width="60" height="24" rx="12" fill="#fff"/><text x="100" y="' + (base - u * 2 - 10) + '" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">＋' + (q.r - MAX) + '</text></g>';
+    pile.concat(out).forEach(function (d, i) { s += box(i, bh, base, d, i >= pile.length, dk); });
     if (q.n && !q.r) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(28, wt + 14, 13) + star(176, wt + 34, 16) + star(174, fl - 6, 11) + '</g>';
     return '<svg class="room' + (q.n && !q.r ? ' clean' : '') + (out.length ? ' up' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
   }
