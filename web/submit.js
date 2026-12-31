@@ -50,8 +50,8 @@
     '.day small{height:100%;font-size:12px;line-height:15px;border-bottom:2px solid var(--ink)}.day b{font-size:20px}.day.now{background:#ffb74a}.day.one{grid-template-rows:1fr}.day.one b{font-size:17px}' +
     '.day.ok{display:grid;grid-template-rows:1fr;place-items:center;border-color:transparent;background:none}.day svg{width:36px;height:36px;fill:none;stroke:var(--green);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}' +
     '.new{animation:fit .4s cubic-bezier(.3,.7,.3,1) both}@keyframes fit{0%{transform:translateY(-6px) scale(1.03)}55%{transform:translateY(3px) scale(.98)}to{transform:none}}' +
-    '.k{transform-box:fill-box;transform-origin:center}.up .clean .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}to{transform:translateY(-150px);opacity:0}}.in{animation:in .45s ease-out .1s both}@keyframes in{from{transform:translateY(34px);opacity:0}to{transform:none}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
-    '@media(prefers-reduced-motion:reduce){.new,.go,.in,.up .clean .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
+    '.k{transform-box:fill-box;transform-origin:center}.up .clean .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}to{transform:translateY(-150px);opacity:0}}.in{animation:in .45s ease-out .1s both}@keyframes in{from{transform:translateY(34px);opacity:0}to{transform:none}}.up .gl{animation:gl .45s ease-out both}@keyframes gl{from{opacity:0}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
+    '@media(prefers-reduced-motion:reduce){.new,.go,.in,.up .gl,.up .clean .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
     '.tell{font-size:14px;color:#474e55}.add,.pg,.fm button,.two button{height:56px;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff}.add{font-weight:700;color:var(--blue)}.add:disabled{color:var(--sub);background:none}.pg{font-size:16px}' +
     /* 足す欄は、自分の列の上に重ねる（ほかの物を押しのけない） */
     '.fm{position:absolute;inset:0;padding:8px 12px 12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--blue);display:grid;align-content:start;gap:8px;overflow:auto}.fm input{width:100%;height:56px;padding:0 16px;border:2px solid var(--sub);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:20px}.fm input:focus{outline:3px solid var(--blue);outline-offset:1px}' +
@@ -91,7 +91,7 @@
   }
   function room(q, was) {
     var left = D.list.filter(function (d) { return !d.ok; }), done = D.list.filter(function (d) { return d.ok; }), out = done.filter(function (d) { return was.indexOf(key(d)) < 0; });
-    /* 教卓も児童机も、同じ斜め上から見る。全体は写さず、教卓は左右、児童机は右と手前が画面の外へ続く */
+    /* 教卓も児童机も、同じ斜め上から見る。全体は写さず、教卓は左右、児童机は左右と手前が画面の外へ続く */
     var Y = function (f) { return Math.round(PH * f); }, s = '', full = q.n && !q.r;
     var cf = Y(.03), cb = Y(.27), tb = Y(.155), tf = Y(.305), tp = Y(.4), dt = Y(.5), db = PH, z = Math.max(.62, Math.min(1.08, (db - dt) / 245));
     s += '<path fill="#e9e1d3" d="M0 0h200v' + PH + 'H0z"/><path fill="none" stroke="#d8cdb9" stroke-width="1.500" d="M46 0 34 ' + PH + 'M82 0 78 ' + PH + 'M118 0l4 ' + PH + 'M154 0l12 ' + PH + '"/>';
@@ -111,10 +111,13 @@
       });
       s += '<path fill="#dfe5ea" stroke="#59626b" stroke-width="1.500" d="M43 ' + (top + h - lh) + 'h114v' + lh + 'H43z"/><rect x="68" y="' + (top + h - lh + 2) + '" width="64" height="' + (lh - 4) + '" rx="2" fill="' + (k === 'h' ? '#fff' : '#fdf0a8') + '"/><text x="100" y="' + (top + h - lh / 2 + (lh > 14 ? 4.3 : 3.500)) + '" text-anchor="middle" font-size="' + (lh > 14 ? 12 : 9.500) + '" font-weight="700" fill="#1a1a1a">' + (k === 'h' ? '毎日' : '1回きり') + '</text>';
     });
-    /* 児童机：木の天板（左の丸い角だけ見せる） */
-    s += '<g transform="matrix(-1 0 0 1 200 0)"><path fill="#3a4148" opacity=".16" d="M-10 ' + (dt + 8) + 'h198q8 0 9 9l9 ' + (PH - dt) + 'H-10z"/><path fill="#a9743a" stroke="#59626b" stroke-width="2" d="M-10 ' + (dt + 5) + 'h188q9 0 10 9l9 ' + (PH - dt) + 'H-10z"/>' +
-      '<path fill="#e2b87c" stroke="#59626b" stroke-width="2" d="M-10 ' + dt + 'h183q10 0 11 10l8 ' + (PH - dt) + 'H-10z"/>' +
-      '<path fill="none" stroke="#d3a566" stroke-width="1.500" d="M-5 ' + (dt + 36) + 'q90-7 191 0M-5 ' + (dt + (db - dt) * .5) + 'q100 8 192 0M-5 ' + (dt + (db - dt) * .8) + 'q90-7 196 0"/></g>';
+    /* 児童机：木の天板（左右も手前も画面の外へ続く）。全部出したら、つやが出る */
+    s += '<path fill="#e2b87c" stroke="#59626b" stroke-width="2" d="M-5 ' + dt + 'h210v' + (PH - dt + 5) + 'H-5z"/><path stroke="#f0d2a2" stroke-width="3" d="M-5 ' + (dt + 3) + 'h210"/>' +
+      '<path fill="none" stroke="#d3a566" stroke-width="1.500" d="M-5 ' + (dt + 36) + 'q100-7 210 0M-5 ' + (dt + (db - dt) * .5) + 'q110 8 210 0M-5 ' + (dt + (db - dt) * .8) + 'q100-7 210 0"/>';
+    if (full) {
+      var g = PH - dt, sl = function (x, w, o) { return '<path fill="#fff" opacity="' + o + '" d="M' + x + ' ' + (dt + 1) + 'h' + w + 'l-' + g * .55 + ' ' + g + 'h-' + w + 'z"/>'; };
+      s += '<g class="gl"><path fill="#fff3d6" opacity=".4" d="M-5 ' + (dt + 1) + 'h210v' + g + 'H-5z"/>' + sl(96, 52, .5) + sl(162, 14, .5) + sl(260, 40, .28) + '</g>';
+    }
     /* 手前：散らばったプリント（上の物から片づく） */
     var y0 = dt + 18 + 32 * z, yh = db - 4 - 38 * z - y0;
     left.sort(function (a, b) { return (a.k === 'h') - (b.k === 'h'); });   // ノートはプリントの上に重ねる（色が見えるように）
@@ -124,6 +127,9 @@
     });
     var star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
     if (full) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(58, dt + (db - dt) * .42, 14) + star(136, dt + (db - dt) * .55, 18) + star(84, dt + (db - dt) * .8, 11) + '</g>';
+    /* まだの物が多いほど、少しずつ暗くする（2こまでは暗くしない） */
+    var dim = Math.min(.3, Math.max(0, q.r - 2) * .04);
+    if (dim) s += '<path class="dk" fill="#1c2733" opacity="' + dim.toFixed(2) + '" d="M0 0h200v' + PH + 'H0z"/>';
     return '<svg class="room' + (full ? ' clean' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
   }
   function goal(was) {
