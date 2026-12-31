@@ -13,7 +13,7 @@
  * 速さ：学級1つ分を読んで一時保存に置き、全員がそれを使う。古くなったら1人だけが読み直し、ほかの人は前の内容を見る
  */
 var LbSubmit = (function () {
-  var APP = 'homework', KEEP = 7, FRESH = 90, TTL = 900, TAIL = 1500, SLOTS = 9, VER = 1;
+  var APP = 'homework', KEEP = 7, FRESH = 90, TTL = 900, TAIL = 1500, SLOTS = 9, VER = 2;
 
   function on() { try { return LbStores.ofApp(APP).length > 0; } catch (e) { return false; } }
 
@@ -73,15 +73,16 @@ var LbSubmit = (function () {
     Object.keys(byDay).sort().forEach(function (d) {
       if (skip[d]) return;
       byDay[d].sort(function (a, b) { return a[0] - b[0]; }).forEach(function (it) {
-        var ok = [], na = [], seen = 0;
+        var ok = [], na = [], fg = [], seen = 0;
         kids.forEach(function (k) {
           var n = k[2], m = marks[d + ':' + it[0] + ':' + n] || (absent[d + ':' + n] ? '休' : '');
           if (m && m !== '消') seen++;
           if (exempt.some(function (x) { return x[2] === n && (!x[3] || x[3] === it[0]) && (!x[0] || d >= x[0]) && (!x[1] || d <= x[1]); })) na.push(n);
           else if (m === '○') ok.push(n);
           else if (m === '休') na.push(n);
+          else if (m === '忘') fg.push(n);
         });
-        if (kids.length && seen * 2 >= kids.length) home.push({ d: d, n: it[1], ok: ok, na: na });
+        if (kids.length && seen * 2 >= kids.length) home.push({ d: d, n: it[1], ok: ok, na: na, fg: fg });
       });
     });
     var forms = rows(ss, '一回の提出物', 9).filter(function (r) { var made = day(r[4]); return r[0] && !day(r[5]) && made >= fy && made <= t; }).map(function (r) {
@@ -105,20 +106,20 @@ var LbSubmit = (function () {
     } catch (e) { if (old) return old.v; throw e; }
   }
 
-  /** 1人分。[{ n:名前, k:'h'宿題|'f'提出物, d:〆切（''＝決まりなし）, left:残りの日数, ok:出したか, c:宿題の日の数 }] 箱の並びの順 */
+  /** 1人分。[{ n:名前, k:'h'宿題|'f'提出物, d:〆切（''＝決まりなし）, left:残りの日数, ok:出したか, fg:1＝「忘」 }] 箱の並びの順 */
   function mine(v, no, t, moveIn) {
-    var out = [], at = {};
-    v.home.forEach(function (h) {   // 日付の古い順
-      if ((moveIn && h.d < moveIn) || h.na.indexOf(no) >= 0) return;
-      var done = h.ok.indexOf(no) >= 0, o = at[h.n];
-      if (!o) { o = at[h.n] = { n: h.n, k: 'h', d: h.d, left: -gap(h.d, t), ok: done, c: 1 }; out.push(o); return; }
-      if (done && !o.ok) return;                       // 前の分がまだなら、まだのまま
-      if (!done && !o.ok) { o.c++; return; }           // まだが重なったら、古い日を残して数える
-      o.d = h.d; o.left = -gap(h.d, t); o.ok = done; o.c = 1;
+    var out = [], last = {}, H = v.home.filter(function (h) { return !(moveIn && h.d < moveIn) && h.na.indexOf(no) < 0; });   // 日付の古い順
+    H.forEach(function (h) { last[h.n] = h.d; });
+    H.forEach(function (h) {   // まだの分は、日ごとに1行ずつ全部。出した分は、一番新しい日だけ
+      var ok = h.ok.indexOf(no) >= 0;
+      if (ok && last[h.n] !== h.d) return;
+      var o = { n: h.n, k: 'h', d: h.d, left: -gap(h.d, t), ok: ok };
+      if (h.fg.indexOf(no) >= 0) o.fg = 1;
+      out.push(o);
     });
     v.forms.forEach(function (f) {
       if (f.na.indexOf(no) >= 0) return;
-      out.push({ n: f.n, k: 'f', d: f.d, left: f.d ? -gap(f.d, t) : null, ok: f.ok.indexOf(no) >= 0, c: 1, m: f.m });
+      out.push({ n: f.n, k: 'f', d: f.d, left: f.d ? -gap(f.d, t) : null, ok: f.ok.indexOf(no) >= 0, m: f.m });
     });
     return out;
   }

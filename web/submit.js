@@ -141,7 +141,7 @@
 
   /* 先生の記録（list）と、自分で足した物（todo）を1つの並びにする */
   function days(d) { return d ? Math.round((Date.parse(d) - Date.parse(D.t)) / 864e5) : null; }
-  function own(x) { return { k: 't', id: x.id, n: x.n, d: x.d, left: days(x.d), ok: x.ok, c: 1 }; }
+  function own(x) { return { k: 't', id: x.id, n: x.n, d: x.d, left: days(x.d), ok: x.ok }; }
   function all() { return D.list.concat((D.todo || []).map(own)); }
   function near(a, b) { return (a.left == null ? 999 : a.left) - (b.left == null ? 999 : b.left); }
   function yet() { return all().filter(function (d) { return !d.ok; }).sort(near); }
@@ -156,8 +156,8 @@
   function note(d) {
     if (d.ok) return d.k === 't' ? 'できた' : '出した';
     if (d.left == null) return d.k === 't' ? 'いつでも' : 'いつまでかは 先生に 聞いてね';
-    if (d.left < 0) return -d.left + '日 すぎたよ' + (d.c > 1 ? '（' + d.c + '日ぶん）' : '');
-    if (d.left === 0) return d.k === 'h' ? '今日の 宿題' : '今日まで';
+    if (d.left < 0) return -d.left + '日 すぎたよ';
+    if (d.left === 0) return d.k !== 'h' ? '今日まで' : d.fg ? '次の日 出す' : '';   // 「忘」はその日だけ。次の日からは「1日 すぎたよ」
     return d.left === 1 ? 'あしたまで' : 'あと ' + d.left + '日';
   }
   /* 長い名前は字を小さくして2行に収める（マスの大きさは変えない） */

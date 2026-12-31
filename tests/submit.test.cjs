@@ -26,8 +26,17 @@ function world(sh, who, list) {
 }
 world.props = {};
 const names = r => Array.from(r.list).map(x => x.n + (x.ok ? '○' : '−') + (x.left == null ? '' : x.left));
-t('宿題は一番新しい日の分。前の分がまだなら、まだのまま。〆切から7日まで。裏方・対象外・昨年度は出さない', () => {
-  assert.deepStrictEqual(names(world(sheets()).submitMine()), ['漢字ドリル○0', '計算ドリル−-3', '保健カード−-3', '読書カード○3', 'ぎりぎり−-7', '〆切なし−']);
+t('宿題は、まだの分を日ごとに全部と、一番新しい日の分。〆切から7日まで。裏方・対象外・昨年度は出さない', () => {
+  assert.deepStrictEqual(names(world(sheets()).submitMine()), ['計算ドリル−-3', '漢字ドリル○0', '保健カード−-3', '読書カード○3', 'ぎりぎり−-7', '〆切なし−']);
+});
+t('「忘」の印は、その日のその宿題だけに付く。前の分を出したら、その行は消える', () => {
+  const fg = s => Array.from(world(s).submitMine().list).filter(x => x.fg).map(x => x.n + x.d);
+  const mark = (s, d, i, v) => { s.記録.find(r => r[0] === d && r[1] === 2)[i] = v; return s; };
+  assert.deepStrictEqual(fg(sheets()), ['計算ドリル2026-12-18']);
+  assert.deepStrictEqual(fg(mark(sheets(), '2026-12-21', 3, '*忘 8:10')), ['計算ドリル2026-12-18', '計算ドリル2026-12-21']);
+  const calc = s => names(world(s).submitMine()).filter(x => x.startsWith('計算')), two = () => mark(sheets(), '2026-12-21', 3, '△');
+  assert.deepStrictEqual(calc(two()), ['計算ドリル−-3', '計算ドリル−0'], 'まだの分は日ごとに1行');
+  const s = mark(two(), '2026-12-18', 3, '○ 8:20'); assert.deepStrictEqual(fg(s), []); assert.deepStrictEqual(calc(s), ['計算ドリル−0']);
 });
 t('学級の半分にチェックが付くまで、その日の宿題は「まだ」にしない', () => {
   const s = sheets(); s.記録 = s.記録.filter(r => r[0] !== '2026-12-21').concat([['2026-12-21', 1, '○', '○']]);
@@ -43,7 +52,7 @@ t('欠席・免除・チェックできなかった日・転入の前は出さ�
 });
 t('本人の分だけ：引数で番号を渡しても無視し、返す中に番号・メール・ほかの児童の名前が無い', () => {
   const r = world(sheets()).submitMine(4), j = JSON.stringify(r);
-  assert.strictEqual(r.list[0].ok, true); assert.ok(!/00000|"no"|"na"|"kids"/.test(j), j);
+  assert.ok(r.list.some(x => x.ok)); assert.ok(!/00000|"no"|"na"|"kids"|"fg":\[/.test(j), j);
 });
 t('先生・名簿にいない児童・登録なしには null。メールの無い行は、学年・組・番号が同じ時だけ当てる', () => {
   const kid = (o, e) => ({ role: 'child', email: e || 'z@z', child: Object.assign({ grade: 3, cls: '1', no: 9 }, o) });
