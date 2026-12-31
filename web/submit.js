@@ -35,23 +35,23 @@
     '.bk{height:56px;border:1px solid var(--edge);border-radius:16px;background:#fff}.msg{grid-column:1/-1;align-self:center;text-align:center;font-size:20px}' +
     'h2{font-size:18px;line-height:24px;color:var(--ink)}' +
     '.pic{min-height:0;border-radius:16px;overflow:hidden;background:#f1f4f7;display:grid;grid-template-rows:104px minmax(0,1fr)}.room{display:block;width:100%;height:100%;min-height:0;font-family:inherit}' +
-    '.rt{display:grid;grid-template-columns:32px 116px;gap:12px;justify-content:center;align-items:center}.rt b{display:block;font-size:52px;line-height:56px;white-space:nowrap;font-variant-numeric:tabular-nums}.rt small{font-size:26px}.rt i{display:block;font-style:normal;font-size:15px;line-height:20px;color:var(--sub)}.rt.zero b{color:var(--green)}' +
-    '.bar{position:relative;height:80px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}.bar u{position:absolute;inset:0;background:#c8741a;transform-origin:bottom}.zero .bar{border-color:var(--green)}.up .bar u{animation:bar .5s ease-out}@keyframes bar{from{transform:scaleY(var(--from))}}' +
+    '.rt{display:grid;grid-template-columns:72px 100px;gap:12px;justify-content:center;align-items:center}.rt div{text-align:right}.rt b{display:block;font-size:52px;line-height:56px;white-space:nowrap;font-variant-numeric:tabular-nums}.rt small{font-size:26px}.rt i{display:block;font-style:normal;font-size:15px;line-height:20px;color:var(--sub)}.rt.zero b{color:var(--green)}' +
+    '.viz{display:block;width:100%}' +
     '.col{position:relative;min-height:0;padding:8px 12px 12px;border-radius:16px;background:#e6eaee;display:grid;grid-template-rows:24px minmax(0,1fr) 56px;gap:8px}' +
     '.col ul{display:grid;grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:8px;min-height:0}.ft{display:grid;grid-template-columns:1fr 96px;gap:8px;align-items:center}' +
-    /* マス。地の色＝種類（毎日は白・1回きりはピンク・自分は薄い青。見出しの語と二重）。浮く＝まだ、平ら＝終わった */
-    '.c{--b:#fff;--p:#f8f9fa;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;border-radius:12px;background:var(--b);box-shadow:0 0 0 1px #aeb7c0,0 4px 0 #9aa5b0}.c.f{--b:#fbd3e0;--p:#fcebf1}.c.t{--b:#cfe6fa;--p:#e9f4fd}' +
+    /* マス。地の色＝種類（毎日は白・1回きりは薄い黄色・自分は薄い青。見出しの語と二重）。浮く＝まだ、平ら＝終わった */
+    '.c{--b:#fff;--p:#f8f9fa;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;border-radius:12px;background:var(--b);box-shadow:0 0 0 1px #aeb7c0,0 4px 0 #9aa5b0}.c.f{--b:#fdf0a8;--p:#fefae2}.c.t{--b:#cfe6fa;--p:#e9f4fd}' +
     '.col .c.t{grid-template-columns:minmax(0,1fr) 57px}.c.ok{background:var(--p);box-shadow:0 0 0 1px var(--line)}.c.ok strong,.nt{color:var(--sub)}.c.ok strong{font-weight:400}.c:not(.ok) .nt{color:#474e55}' +
     '.mn{min-width:0;min-height:0;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:0 8px;border:0;border-radius:12px;background:none;text-align:left}' +
     '.x{border:0;border-left:1px solid rgba(26,26,26,.14);border-radius:0 12px 12px 0;background:none;font-size:15px;color:#474e55;padding:0}' +
     '.col .c.gone{grid-template-columns:minmax(0,1fr);background:none;box-shadow:inset 0 0 0 1px #aeb7c0}.gone .mn{grid-template-columns:minmax(0,1fr);padding:0 16px}.gone strong{color:var(--sub);font-weight:400}' +
     '.tx{display:block;min-width:0}strong{display:block;font-size:19px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}strong.l{font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.nt{display:block;font-size:14px;line-height:1.3;white-space:nowrap}' +
     '.day{height:48px;width:48px;border:2px solid var(--ink);border-radius:8px;background:#fff;text-align:center;line-height:1;overflow:hidden;display:grid;grid-template-rows:17px 1fr;align-items:center}' +
-    '.day small{height:100%;font-size:12px;line-height:15px;border-bottom:2px solid var(--ink)}.day b{font-size:20px}.day.now{background:var(--sun)}.day.one{grid-template-rows:1fr}.day.one b{font-size:17px}' +
+    '.day small{height:100%;font-size:12px;line-height:15px;border-bottom:2px solid var(--ink)}.day b{font-size:20px}.day.now{background:#ffb74a}.day.one{grid-template-rows:1fr}.day.one b{font-size:17px}' +
     '.day.ok{display:grid;grid-template-rows:1fr;place-items:center;border-color:transparent;background:none}.day svg{width:36px;height:36px;fill:none;stroke:var(--green);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}' +
     '.new{animation:fit .4s cubic-bezier(.3,.7,.3,1) both}@keyframes fit{0%{transform:translateY(-6px) scale(1.03)}55%{transform:translateY(3px) scale(.98)}to{transform:none}}' +
-    '.k{transform-box:fill-box;transform-origin:center}.up .clean .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}30%{transform:translateY(-12px);opacity:1}to{transform:translate(150px,-12px);opacity:0}}.up .dk{animation:dk .5s ease-out}@keyframes dk{from{opacity:var(--from)}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
-    '@media(prefers-reduced-motion:reduce){.new,.go,.up .dk,.up .bar u,.up .clean .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
+    '.k{transform-box:fill-box;transform-origin:center}.up .clean .k{animation:kira .45s ease-out both}.go{opacity:0;animation:go .45s ease-in}@keyframes go{0%{transform:none;opacity:1}to{transform:translateY(-150px);opacity:0}}.in{animation:in .45s ease-out .1s both}@keyframes in{from{transform:translateY(34px);opacity:0}to{transform:none}}@keyframes kira{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}to{transform:none}}' +
+    '@media(prefers-reduced-motion:reduce){.new,.go,.in,.up .clean .k{animation:none}.ldots::after{animation:none;content:"..."}}' +
     '.tell{font-size:14px;color:#474e55}.add,.pg,.fm button,.two button{height:56px;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff}.add{font-weight:700;color:var(--blue)}.add:disabled{color:var(--sub);background:none}.pg{font-size:16px}' +
     /* 足す欄は、自分の列の上に重ねる（ほかの物を押しのけない） */
     '.fm{position:absolute;inset:0;padding:8px 12px 12px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--blue);display:grid;align-content:start;gap:8px;overflow:auto}.fm input{width:100%;height:56px;padding:0 16px;border:2px solid var(--sub);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:20px}.fm input:focus{outline:3px solid var(--blue);outline-offset:1px}' +
@@ -63,40 +63,72 @@
     '#t i{display:block;width:24px;height:16px;margin:0 auto 8px;border-radius:4px;background:var(--sun);border:2px solid var(--ink)}' +
     'button:active{background:#d7e8f8}.two .go:active{background:#0a4680}' +
     /* 縦の画面：3つの列を縦に積む */
-    '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt div{display:flex;align-items:center;gap:8px}.rt{grid-template-columns:32px auto}.bar{height:48px}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
+    '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt div{display:flex;align-items:center;gap:8px}.rt{grid-template-columns:48px 150px}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
 
-  /* のこりの割合：100%から0%へ減らしていく。まだの物1つ＝段ボール1つ。出すと運び出され、無くなれば0%。箱が多いほど部屋が暗い。
-     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど割合が動く）。箱は全部積む。入りきらない時だけ、箱を低くする（高さは全部の数で決め、出しても変えない）。
-     縦の棒は箱の山と同じ向きに減る。区切らない1本（児童には、区切った形より割合が読みやすい）。割合は切り上げて、全部出すまで0にしない */
+  /* のこりの割合：100%から0%へ減らしていく。まだの物は自分の机に散らばり、出すと教卓のレターケース（毎日・1回きりの2段）に重なる。
+     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど割合が動く）。割合は切り上げて、全部出すまで0にしない */
   var PH = 300;
   function rate() {
     var l = D.list, n = l.length, r = l.filter(function (d) { return !d.ok; }).length;
     return { n: n, r: r, p: n ? Math.ceil(r / n * 100) : 0 };
   }
-  function box(i, u, base, d, go, dim) {
-    var w = 61, x = 132 - i % 3 * 62 - [0, 4, 1][Math.floor(i / 3) % 3], y = base - (Math.floor(i / 3) + 1) * u, at = 'x="' + x + '" y="' + y + '" width="' + w + '" height="' + u + '" rx="3"';
-    return '<g class="bx' + (go ? ' go' : '') + '"><rect ' + at + ' fill="#d9a866"/><path fill="#c08c48" d="M' + (x + w - 9) + ' ' + y + 'h9v' + u + 'h-9z"/><path fill="#e8c08a" d="M' + x + ' ' + (y + 1) + 'h' + w + 'v6h-' + w + 'z"/>' +
-      '<path fill="' + (d.k === 'h' ? '#fff' : '#f7b3c8') + '" d="M' + (x + w / 2 - 6) + ' ' + y + 'h12v' + u * .55 + 'h-12z"/><rect ' + at + ' fill="#1b2638" opacity="' + dim * .55 + '"/><rect ' + at + ' fill="none" stroke="#5a360c" stroke-width="2"/></g>';
+  function dial(f) {
+    var C = 2 * Math.PI * 28;   // 0の時は、輪の外側と内側の輪郭だけの二重円
+    return '<svg class="viz" viewBox="0 0 72 72">' + (f ? '<circle cx="36" cy="36" r="28" fill="none" stroke="#d5dbe1" stroke-width="13"/><circle cx="36" cy="36" r="28" fill="none" stroke="#c8741a" stroke-width="13" stroke-dasharray="' + C * f + ' ' + C + '" transform="rotate(-90 36 36)"/>'
+      : '<g fill="none" stroke="#1b7a3d" stroke-width="3"><circle cx="36" cy="36" r="33"/><circle cx="36" cy="36" r="23"/></g>') + '</svg>';
   }
-  function dark(r) { return r ? Math.min(.7, .1 + r * .058) : 0; }
+  /* 毎日の物はノート。色は名前で決める：[表紙, 背, 名前の札] */
+  function skin(d) { return /計算/.test(d.n) ? ['#b9dcf7', '#2f6fa8', '#fff'] : /連絡帳/.test(d.n) ? ['#c4e8c2', '#3d8a4b', '#fff'] : /漢字/.test(d.n) ? ['#f9c6c1', '#c0473d', '#fff'] : ['#fff', '#8a949e', '#e6eaee']; }
+  var AT = [[.5, .55, 14], [.2, .3, -24], [.8, .32, 33], [.24, .8, 21], [.78, .8, -17], [.5, .16, -48], [.5, .95, 68], [.14, .56, 52], [.87, .56, -62], [.36, .45, -9], [.66, .62, 41], [.34, .98, -33], [.68, .1, 12], [.16, .08, 39], [.86, .98, 27]];
+  function book(d, x, y, a, z, go, wide) {
+    var bg = d.k === 'h' ? '#fff' : '#fdf0a8', L = '#8794a1', s;
+    if (d.k === 'h') {
+      var c = skin(d);
+      s = '<rect x="-28" y="-36" width="56" height="72" rx="3" fill="' + c[0] + '" stroke="#59626b" stroke-width="2"/><path fill="' + c[1] + '" d="M-27-32q0-3 3-3h7v70h-7q-3 0-3-3z"/><rect x="-10" y="-24" width="30" height="16" rx="2" fill="' + c[2] + '" stroke="#59626b" stroke-width="1"/><path stroke="#59626b" stroke-width="1.500" d="M-5-16h20"/>';
+    } else if (wide) s = '<path fill="' + bg + '" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M-42-29h84v58h-84z"/><path fill="none" stroke="' + L + '" stroke-width="1.500" d="M10-20h24M-34-20h26M-34-8h30v28h-30zM6-8h28M6 2h28M6 12h18"/>';
+    else s = '<path fill="' + bg + '" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M-29-39h58v78h-58z"/><path fill="none" stroke="' + L + '" stroke-width="1.500" d="M2-30h20M-21-30h14M-21-18h42M-21-8h42M-21 2h28M-21 12h18v18h-18zM5 12h16v18h-16z"/>';
+    return '<g class="bx' + (go ? ' go' : '') + '"><g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + a + ') scale(' + z + ')"><path fill="#3b2408" opacity=".2" d="' + (wide ? 'M-39-26h84v58h-84z' : 'M-26-36h58v78h-58z') + '"/>' + s + '</g></g>';
+  }
   function room(q, was) {
-    var left = D.list.filter(function (d) { return !d.ok; }), gone = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }), pile = left, out = gone;
-    var base = PH - 12, u = Math.round(Math.max(48, Math.min(76, PH * .148))), fl = base - Math.round(u * 1.4), bh = Math.min(u, Math.floor((base - 8) / Math.max(1, Math.ceil(q.n / 3)))), wt = base - 288, wh = 90, dk = dark(q.r), s = '';
+    var left = D.list.filter(function (d) { return !d.ok; }), done = D.list.filter(function (d) { return d.ok; }), out = done.filter(function (d) { return was.indexOf(key(d)) < 0; });
+    /* 教卓も児童机も、同じ斜め上から見る。全体は写さず、教卓は右、児童机は左と手前が画面の外へ続く（角だけ見せる） */
+    var Y = function (f) { return Math.round(PH * f); }, s = '', full = q.n && !q.r;
+    var cf = Y(.03), cb = Y(.27), tb = Y(.155), tf = Y(.305), tp = Y(.4), dt = Y(.5), db = PH, z = Math.max(.62, Math.min(1.08, (db - dt) / 245));
+    s += '<path fill="#e9e1d3" d="M0 0h200v' + PH + 'H0z"/><path fill="none" stroke="#d8cdb9" stroke-width="1.500" d="M46 0 34 ' + PH + 'M82 0 78 ' + PH + 'M118 0l4 ' + PH + 'M154 0l12 ' + PH + '"/>';
+    /* 教卓：灰色のスチール机 */
+    s += '<path fill="#3a4148" opacity=".16" d="M16 ' + (tp - 4) + 'h190v10H14z"/><path fill="#87919b" stroke="#59626b" stroke-width="2" d="M17 ' + tf + 'h200v' + (tp - tf) + 'H17z"/><path fill="#949ea8" stroke="#737d87" stroke-width="1.500" d="M29 ' + (tf + 11) + 'h190v' + (tp - tf - 20) + 'H29z"/>' +
+      '<path fill="#b9c1c9" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M27 ' + tb + 'h190v' + (tf - tb) + 'H14z"/><path fill="#d3d9de" stroke="#59626b" stroke-width="1.500" d="M14 ' + tf + 'h200v5H14z"/>';
+    /* レターケース：毎日の物と1回きりの物の2段。出すたびに紙が1枚ずつ重なる */
+    var th = (cb - cf - 6) / 2, lh = th > 40 ? 18 : 13;
+    s += '<path fill="#3a4148" opacity=".2" d="M42 ' + (cb - 6) + 'h124l4 12H42z"/><path fill="#fff" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M42 ' + (cf - Y(.022)) + 'h116l4 ' + Y(.022) + 'H38z"/><path fill="#eef1f4" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M38 ' + cf + 'h124v' + (cb - cf) + 'H38z"/>';
+    ['h', 'f'].forEach(function (k, r) {
+      var top = cf + 4 + r * th, h = th - 3, L = done.filter(function (d) { return d.k === k; }), t = Math.min(k === 'h' ? 9 : 6, (h - lh - 6) / Math.max(1, D.list.filter(function (d) { return d.k === k; }).length));
+      s += '<path fill="#5d6771" d="M43 ' + top + 'h114v' + h + 'H43z"/><path fill="#454e57" d="M43 ' + top + 'h114v5H43z"/>';
+      L.forEach(function (d, i) {
+        var y = top + h - lh - (i + 1) * t, c = k === 'h' ? skin(d) : ['#f8e17a'];
+        s += '<g class="' + (out.indexOf(d) >= 0 ? 'in' : '') + '"><rect x="49" y="' + y + '" width="102" height="' + t + '" rx="' + (k === 'h' ? 1.500 : 0) + '" fill="' + c[0] + '" stroke="#59626b" stroke-width=".8"/>' +
+          (k === 'h' ? '<path fill="' + c[1] + '" d="M49.500 ' + (y + .4) + 'h9v' + (t - .8) + 'h-9z"/>' + (t > 5 ? '<path fill="' + (c[0] === '#fff' ? '#dfe5ea' : '#fff') + '" d="M59 ' + (y + t * .38) + 'h91v' + t * .24 + 'H59z"/>' : '') : '') + '</g>';
+      });
+      s += '<path fill="#dfe5ea" stroke="#59626b" stroke-width="1.500" d="M43 ' + (top + h - lh) + 'h114v' + lh + 'H43z"/><rect x="68" y="' + (top + h - lh + 2) + '" width="64" height="' + (lh - 4) + '" rx="2" fill="' + (k === 'h' ? '#fff' : '#fdf0a8') + '"/><text x="100" y="' + (top + h - lh / 2 + (lh > 14 ? 4.3 : 3.500)) + '" text-anchor="middle" font-size="' + (lh > 14 ? 12 : 9.500) + '" font-weight="700" fill="#1a1a1a">' + (k === 'h' ? '毎日' : '1回きり') + '</text>';
+    });
+    /* 児童机：木の天板（角が丸い・奥に鉛筆のみぞ） */
+    s += '<path fill="#3a4148" opacity=".16" d="M-10 ' + (dt + 8) + 'h198q8 0 9 9l9 ' + (PH - dt) + 'H-10z"/><path fill="#a9743a" stroke="#59626b" stroke-width="2" d="M-10 ' + (dt + 5) + 'h188q9 0 10 9l9 ' + (PH - dt) + 'H-10z"/>' +
+      '<path fill="#e2b87c" stroke="#59626b" stroke-width="2" d="M-10 ' + dt + 'h183q10 0 11 10l8 ' + (PH - dt) + 'H-10z"/>' +
+      '<path fill="none" stroke="#d3a566" stroke-width="1.500" d="M-5 ' + (dt + 36) + 'q90-7 191 0M-5 ' + (dt + (db - dt) * .5) + 'q100 8 192 0M-5 ' + (dt + (db - dt) * .8) + 'q90-7 196 0"/><path stroke="#b98848" stroke-width="6" stroke-linecap="round" d="M20 ' + (dt + 12) + 'h112"/>';
+    /* 手前：散らばったプリント（上の物から片づく） */
+    var y0 = dt + 18 + 32 * z, yh = db - 4 - 38 * z - y0;
+    left.sort(function (a, b) { return (a.k === 'h') - (b.k === 'h'); });   // ノートはプリントの上に重ねる（色が見えるように）
+    left.concat(out).forEach(function (d, i) {
+      var a = AT[i % AT.length], g = Math.floor(i / AT.length);
+      s += book(d, 42 + (a[0] + g * .05) * 106, y0 + Math.min(1, a[1] + g * .06) * yh, a[2] + g * 25, z, i >= left.length, d.k === 'f' && i % 5 === 1);
+    });
     var star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
-    s += '<path fill="#f3ead8" d="M0 0h200v' + fl + 'H0z"/><path fill="#d9b98c" d="M0 ' + fl + 'h200v' + (PH - fl) + 'H0z"/><path fill="#c2a06f" d="M0 ' + fl + 'h200v5H0z"/>' +
-      '<g transform="translate(0 ' + (base - 380) + ')"><ellipse cx="100" cy="350" rx="86" ry="24" fill="#5b9bd1"/><ellipse cx="100" cy="350" rx="70" ry="17" fill="none" stroke="#fff" stroke-width="3"/>' +
-      '<g fill="#5a5148"><path d="M70 346q0-34 36-34 34 0 34 34z"/><circle cx="76" cy="328" r="18"/><path d="m61 319 1-17 13 9zM78 311l12-9 2 17z"/><path fill="none" stroke="#5a5148" stroke-width="8" stroke-linecap="round" d="M138 342q22 0 16-18"/></g><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" d="M65 328q4 4 8 0M80 328q4 4 8 0"/></g>' +
-      '<g transform="translate(-6 ' + (fl - 290) + ')"><path fill="#c0683a" d="M18 268h32l-5 36H23z"/><path fill="#3c8f4e" d="M34 268q-26-14-20-46 18 10 20 34 2-32 20-42 6 38-20 54z"/></g>' +
-      /* 猫 → 暗さ → 窓 → 箱 の順に重ねる。窓だけは明るいまま（光のもと） */
-      '<path class="dk" style="--from:' + dark(q.r + out.length) + ';opacity:' + dk + '" fill="#1b2638" d="M0 0h200v' + PH + 'H0z"/>' +
-      '<g stroke="#8a5a1c" stroke-width="5"><path fill="#bfe3fa" d="M58 ' + wt + 'h94v' + wh + 'H58z"/><path fill="none" d="M105 ' + wt + 'v' + wh + 'M58 ' + (wt + wh / 2) + 'h94"/></g><circle cx="129" cy="' + (wt + wh * .27) + '" r="' + Math.min(12, wh * .15) + '" fill="#ffcf33"/>';
-    pile.concat(out).forEach(function (d, i) { s += box(i, bh, base, d, i >= pile.length, dk); });
-    if (q.n && !q.r) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(28, wt + 14, 13) + star(176, wt + 34, 16) + star(174, fl - 6, 11) + '</g>';
-    return '<svg class="room' + (q.n && !q.r ? ' clean' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
+    if (full) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(58, dt + (db - dt) * .42, 14) + star(136, dt + (db - dt) * .55, 18) + star(84, dt + (db - dt) * .8, 11) + '</g>';
+    return '<svg class="room' + (full ? ' clean' : '') + '" viewBox="0 0 200 ' + PH + '" aria-hidden="true">' + s + '</svg>';
   }
   function goal(was) {
     var q = rate(), out = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }).length;
-    return '<div class="pic' + (out ? ' up' : '') + '"><div class="rt' + (q.n && !q.r ? ' zero' : '') + '"' + (q.n ? ' role="img" aria-label="' + q.n + 'この うち、のこり ' + q.r + 'こ。' + q.p + 'パーセント"><span class="bar"><u style="transform:scaleY(' + q.r / q.n + ');--from:' + (q.r + out) / q.n + '"></u></span><div><i>のこり</i><b>' + q.p + '<small>%</small></b></div>' : '>') + '</div>' + room(q, was) + '</div>';
+    return '<div class="pic' + (out ? ' up' : '') + '"><div class="rt' + (q.n && !q.r ? ' zero' : '') + '"' + (q.n ? ' role="img" aria-label="' + q.n + 'この うち、のこり ' + q.r + 'こ。' + q.p + 'パーセント">' + dial(q.r / q.n) + '<div><i>のこり</i><b>' + q.p + '<small>%</small></b></div>' : '>') + '</div>' + room(q, was) + '</div>';
   }
   var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
   var NAME = { h: '毎日の もの', f: '1回きりの もの', t: '自分の やること' };
