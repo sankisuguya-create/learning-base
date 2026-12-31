@@ -29,6 +29,11 @@ const names = r => Array.from(r.list).map(x => x.n + (x.ok ? '○' : '−') + (x
 t('宿題は、まだの分を日ごとに全部と、一番新しい日の分。〆切から7日まで。裏方・対象外・昨年度は出さない', () => {
   assert.deepStrictEqual(names(world(sheets()).submitMine()), ['計算ドリル−-3', '漢字ドリル○0', '保健カード−-3', '読書カード○3', 'ぎりぎり−-7', '〆切なし−']);
 });
+t('裏方へ移った物は、出した児童にだけ3日残る。まだの児童・対象外の児童には出ない', () => {
+  const see = (end, ok, na) => names(world(sheets({ 一回の提出物: [['ID'], ['a', '漢字の直し', '2026-12-22', '', '2026-12-17', end, '', ok, na]] })).submitMine()).filter(x => x.startsWith('漢字の'));
+  assert.deepStrictEqual(see('2026-12-18', '2', '1,3,4'), ['漢字の直し○1']); assert.deepStrictEqual(see('2026-12-17', '2', '1,3,4'), []);
+  assert.deepStrictEqual(see('2026-12-20', '1', '3,4'), []); assert.deepStrictEqual(see('', '', '2,3,4'), []); assert.deepStrictEqual(see('', '', '1,3,4'), ['漢字の直し−1']);
+});
 t('「忘」の印は、その日のその宿題だけに付く。前の分を出したら、その行は消える', () => {
   const fg = s => Array.from(world(s).submitMine().list).filter(x => x.fg).map(x => x.n + x.d);
   const mark = (s, d, i, v) => { s.記録.find(r => r[0] === d && r[1] === 2)[i] = v; return s; };

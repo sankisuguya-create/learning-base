@@ -779,7 +779,7 @@ var LbStores = (function () {
  * 速さ：学級1つ分を読んで一時保存に置き、全員がそれを使う。古くなったら1人だけが読み直し、ほかの人は前の内容を見る
  */
 var LbSubmit = (function () {
-  var APP = 'homework', KEEP = 7, FRESH = 90, TTL = 900, TAIL = 1500, SLOTS = 9, VER = 2;
+  var APP = 'homework', KEEP = 7, FRESH = 90, TTL = 900, TAIL = 1500, SLOTS = 9, VER = 3, STAY = 3;   // STAY＝裏方へ移った提出物を、出した児童に✓で残す日数
 
   function on() { try { return LbStores.ofApp(APP).length > 0; } catch (e) { return false; } }
 
@@ -851,8 +851,8 @@ var LbSubmit = (function () {
         if (kids.length && seen * 2 >= kids.length) home.push({ d: d, n: it[1], ok: ok, na: na, fg: fg });
       });
     });
-    var forms = rows(ss, '一回の提出物', 9).filter(function (r) { var made = day(r[4]); return r[0] && !day(r[5]) && made >= fy && made <= t; }).map(function (r) {
-      return { n: String(r[1] || ''), d: day(r[2]), m: day(r[4]), ok: nos(r[7]), na: nos(r[8]) };
+    var forms = rows(ss, '一回の提出物', 9).filter(function (r) { var made = day(r[4]); var end = day(r[5]); return r[0] && (!end || gap(end, t) <= STAY) && made >= fy && made <= t; }).map(function (r) {
+      return { n: String(r[1] || ''), d: day(r[2]), m: day(r[4]), ok: nos(r[7]), na: nos(r[8]), end: day(r[5]) ? 1 : 0 };
     }).filter(function (f) { return f.n && (!f.d || gap(f.d, t) <= KEEP); });
     return { kids: kids, home: home, forms: forms };
   }
@@ -884,7 +884,7 @@ var LbSubmit = (function () {
       out.push(o);
     });
     v.forms.forEach(function (f) {
-      if (f.na.indexOf(no) >= 0) return;
+      if (f.na.indexOf(no) >= 0 || (f.end && f.ok.indexOf(no) < 0)) return;   // 裏方の物は、出した児童にだけ
       out.push({ n: f.n, k: 'f', d: f.d, left: f.d ? -gap(f.d, t) : null, ok: f.ok.indexOf(no) >= 0, m: f.m });
     });
     return out;
