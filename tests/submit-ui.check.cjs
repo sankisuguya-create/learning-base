@@ -28,13 +28,13 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
   }
   p = await fresh('?s=yet&home=1'); await p.click('#lb-submit [data-a=sheet]'); await p.waitForTimeout(500); await shot(p, 's3'); let at = await spots();
   assert.strictEqual(await S('.c').count(), 9); assert.strictEqual(await S('.c.ok').count(), 5);
-  const rt = () => S('.rt').innerText().then(x => x.replace(/\s+/g, ' ')); assert.strictEqual(await rt(), 'のこり 43%'); assert.strictEqual(await S('.bx:not(.go)').count(), 3, '机の上は、まだの物の数（自分のやることは数えない）');
-  await S('[data-a=done]').first().click(); assert.strictEqual(await rt(), 'のこり 43%', '自分のやることでは変わらない'); await still(at, 'できた'); assert.strictEqual(await S('.c.ok').count(), 6);
+  const rt = () => S('.rt').innerText().then(x => x.replace(/\s+/g, ' ')); assert.strictEqual(await rt(), 'あと 3こ'); assert.strictEqual(await S('.bx:not(.go)').count(), 3, '机の上は、まだの物の数（自分のやることは数えない）');
+  await S('[data-a=done]').first().click(); assert.strictEqual(await rt(), 'あと 3こ', '自分のやることでは変わらない'); await still(at, 'できた'); assert.strictEqual(await S('.c.ok').count(), 6);
   await S('[data-id=demotodo1][data-a=undo]').click(); await still(at, '戻す');
   await S('[data-id=demotodo1][data-a=del]').click(); await still(at.filter(x => !/^[xc]/.test(x)), 'けす'); assert.strictEqual(await S('.gone').count(), 1); await shot(p, 's8');
   await S('[data-a=back2]').click(); await still(at, 'けした物を戻す');
   await S('[data-a=new]').click(); await still(at.filter(x => !/^c t/.test(x)), '足す欄'); await S('#n').fill('<b>そうじ</b>'); await S('[data-v="1"]').click(); assert.strictEqual(await S('#n').inputValue(), '<b>そうじ</b>', '日を選んでも、書いた字が残る'); await shot(p, 's6');
-  await S('#n').press('Enter'); await still(at, '足した後'); assert.strictEqual(await S('.c.t').count(), 3); assert.strictEqual(await rt(), 'のこり 43%', '自分のやることを足しても変わらない'); assert.strictEqual(await S('strong b').count(), 0, 'タグにならない');
+  await S('#n').press('Enter'); await still(at, '足した後'); assert.strictEqual(await S('.c.t').count(), 3); assert.strictEqual(await rt(), 'あと 3こ', '自分のやることを足しても変わらない'); assert.strictEqual(await S('strong b').count(), 0, 'タグにならない');
   assert.deepStrictEqual(await sent(), ['done:音読を 3回', 'undo:音読を 3回', 'del:音読を 3回', 'add:音読を 3回', 'add:<b>そうじ</b>']);
   await p.evaluate(() => { window.FAIL = 1; }); await S('[data-id=demotodo1][data-a=done]').click(); assert.strictEqual(await S('.c.ok').count(), 6, '先に変わる');
   await p.waitForFunction(() => /ほぞん/.test(document.querySelector('#lb-submit').shadowRoot.querySelector('.err').textContent), null, { timeout: 9000 }); assert.strictEqual(await S('.c.ok').count(), 5, '届かなければ元に戻る'); await still(at, '失敗の知らせ');
@@ -50,11 +50,11 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
   p = await fresh('?s=yet&key=1'); await p.click('#lb-submit [data-a=fold]'); assert.ok(!(await vis(p, '#t')), 'アプリの押す所に重なる時は隠れる');
   p = await fresh('?s=yet', () => addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown')))); assert.ok(!(await vis(p, '#w')), '触り始めた後は開かない');
   p = await fresh('?s=done'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), 'アプリでは、まだが無ければ何も出さない');
-  p = await fresh('?s=done&home=1'); assert.ok(!(await vis(p, '#t')), '全部終わったら、つまみは出さない（ホームにはボタンがある）'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.ok(await vis(p, '.clean'), '机の上が空になる'); assert.strictEqual(await S('.bx:not(.go)').count(), 0); assert.match(await S('.rt.zero').innerText(), /のこり\s*0\s*%/); assert.ok(!/から|ぜんぶ/.test(await S('.pic').textContent()), '言葉は出さない'); await p.waitForTimeout(500); await shot(p, 's4');
-  p = await fresh('?s=few&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.match(await S('.rt').innerText(), /86/, '切り上げ'); await shot(p, 's11');
+  p = await fresh('?s=done&home=1'); assert.ok(!(await vis(p, '#t')), '全部終わったら、つまみは出さない（ホームにはボタンがある）'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.ok(await vis(p, '.clean'), '机の上が空になる'); assert.strictEqual(await S('.bx:not(.go)').count(), 0); assert.match(await S('.rt.zero').innerText(), /あと\s*0\s*こ/); assert.ok(!/から|ぜんぶ/.test(await S('.pic').textContent()), '言葉は出さない'); await p.waitForTimeout(500); await shot(p, 's4');
+  p = await fresh('?s=few&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.match(await S('.rt').innerText(), /あと\s*6\s*こ/); await shot(p, 's11');
   p = await fresh('?s=lots&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); await p.waitForTimeout(500); assert.strictEqual(await S('.bx').count(), 12, 'まだの物は全部、机の上に出す'); await shot(p, 's13'); await p.setViewportSize({ width: 1366, height: 540 }); await p.waitForTimeout(600); assert.ok(await p.evaluate(() => { const r = document.querySelector('#lb-submit').shadowRoot, t = r.querySelector('.room').getBoundingClientRect().top; return [...r.querySelectorAll('.bx')].every(e => e.getBoundingClientRect().top >= t); }), '低い画面でも、絵からはみ出さない'); await shot(p, 's14');
-  p = await fresh('?s=near&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.match(await S('.rt').innerText(), /15/); await p.waitForTimeout(500); await shot(p, 's12');
-  p = await fresh('?s=yet&empty=1&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.strictEqual((await S('.rt').innerText()).trim(), '', '集める物が無い日は、率を出さない');
+  p = await fresh('?s=near&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.match(await S('.rt').innerText(), /あと\s*1\s*こ/); await p.waitForTimeout(500); await shot(p, 's12');
+  p = await fresh('?s=yet&empty=1&home=1'); await p.evaluate(() => dispatchEvent(new Event('lb-submit-open'))); assert.strictEqual((await S('.rt').innerText()).trim(), '', '集める物が無い日は、数を出さない');
   p = await fresh('?s=none&home=1'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), '名簿にいない・先生には出さない');
   assert.deepStrictEqual(errs, []); await b.close(); srv.close(); console.log('submit ui ok');
 })().catch(e => { console.error(e); process.exit(1); });

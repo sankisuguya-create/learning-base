@@ -65,12 +65,12 @@
     /* 縦の画面：3つの列を縦に積む */
     '@media(max-width:900px){.sheet{grid-template:56px 56px repeat(3,minmax(0,1fr))/minmax(0,1fr);height:max(var(--h),900px);padding:16px;gap:12px}.pic{grid-template-rows:56px}.room{display:none}.fm{top:auto;height:388px;z-index:1}.rt div{display:flex;align-items:center;gap:8px}.rt{grid-template-columns:48px 150px}.rt b{font-size:36px}header{grid-template-columns:auto auto 1fr 96px;gap:8px}}';
 
-  /* のこりの割合：100%から0%へ減らしていく。まだの物は自分の机に散らばり、出すと教卓のレターケース（毎日・1回きりの2段）に重なる。
-     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど割合が動く）。割合は切り上げて、全部出すまで0にしない */
+  /* あと何こ：残りの数と、全部の中の割合（リング）を、0へ減らしていく。まだの物は自分の机に散らばり、出すと教卓のレターケース（毎日・1回きりの2段）に重なる。
+     数えるのは毎日の物と1回きりの物だけ（自分のやることは入れない。入れると、足すほど割合が動く） */
   var PH = 300;
   function rate() {
     var l = D.list, n = l.length, r = l.filter(function (d) { return !d.ok; }).length;
-    return { n: n, r: r, p: n ? Math.ceil(r / n * 100) : 0 };
+    return { n: n, r: r };
   }
   function dial(f) {
     var C = 2 * Math.PI * 28;   // 0の時は、輪の外側と内側の輪郭だけの二重円
@@ -91,13 +91,13 @@
   }
   function room(q, was) {
     var left = D.list.filter(function (d) { return !d.ok; }), done = D.list.filter(function (d) { return d.ok; }), out = done.filter(function (d) { return was.indexOf(key(d)) < 0; });
-    /* 教卓も児童机も、同じ斜め上から見る。全体は写さず、教卓は右、児童机は左と手前が画面の外へ続く（角だけ見せる） */
+    /* 教卓も児童机も、同じ斜め上から見る。全体は写さず、教卓は左右、児童机は右と手前が画面の外へ続く */
     var Y = function (f) { return Math.round(PH * f); }, s = '', full = q.n && !q.r;
     var cf = Y(.03), cb = Y(.27), tb = Y(.155), tf = Y(.305), tp = Y(.4), dt = Y(.5), db = PH, z = Math.max(.62, Math.min(1.08, (db - dt) / 245));
     s += '<path fill="#e9e1d3" d="M0 0h200v' + PH + 'H0z"/><path fill="none" stroke="#d8cdb9" stroke-width="1.500" d="M46 0 34 ' + PH + 'M82 0 78 ' + PH + 'M118 0l4 ' + PH + 'M154 0l12 ' + PH + '"/>';
     /* 教卓：灰色のスチール机 */
-    s += '<path fill="#3a4148" opacity=".16" d="M16 ' + (tp - 4) + 'h190v10H14z"/><path fill="#87919b" stroke="#59626b" stroke-width="2" d="M17 ' + tf + 'h200v' + (tp - tf) + 'H17z"/><path fill="#949ea8" stroke="#737d87" stroke-width="1.500" d="M29 ' + (tf + 11) + 'h190v' + (tp - tf - 20) + 'H29z"/>' +
-      '<path fill="#b9c1c9" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M27 ' + tb + 'h190v' + (tf - tb) + 'H14z"/><path fill="#d3d9de" stroke="#59626b" stroke-width="1.500" d="M14 ' + tf + 'h200v5H14z"/>';
+    s += '<path fill="#3a4148" opacity=".16" d="M-5 ' + tp + 'h210v7H-5z"/><path fill="#87919b" stroke="#59626b" stroke-width="2" d="M-5 ' + tf + 'h210v' + (tp - tf) + 'H-5z"/><path fill="none" stroke="#737d87" stroke-width="1.500" d="M-5 ' + (tf + 13) + 'h210M-5 ' + (tp - 8) + 'h210"/>' +
+      '<path fill="#b9c1c9" stroke="#59626b" stroke-width="2" d="M-5 ' + tb + 'h210v' + (tf - tb) + 'H-5z"/><path fill="#d3d9de" stroke="#59626b" stroke-width="1.500" d="M-5 ' + tf + 'h210v5H-5z"/>';
     /* レターケース：毎日の物と1回きりの物の2段。出すたびに紙が1枚ずつ重なる */
     var th = (cb - cf - 6) / 2, lh = th > 40 ? 18 : 13;
     s += '<path fill="#3a4148" opacity=".2" d="M42 ' + (cb - 6) + 'h124l4 12H42z"/><path fill="#fff" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M42 ' + (cf - Y(.022)) + 'h116l4 ' + Y(.022) + 'H38z"/><path fill="#eef1f4" stroke="#59626b" stroke-width="2" stroke-linejoin="round" d="M38 ' + cf + 'h124v' + (cb - cf) + 'H38z"/>';
@@ -111,16 +111,16 @@
       });
       s += '<path fill="#dfe5ea" stroke="#59626b" stroke-width="1.500" d="M43 ' + (top + h - lh) + 'h114v' + lh + 'H43z"/><rect x="68" y="' + (top + h - lh + 2) + '" width="64" height="' + (lh - 4) + '" rx="2" fill="' + (k === 'h' ? '#fff' : '#fdf0a8') + '"/><text x="100" y="' + (top + h - lh / 2 + (lh > 14 ? 4.3 : 3.500)) + '" text-anchor="middle" font-size="' + (lh > 14 ? 12 : 9.500) + '" font-weight="700" fill="#1a1a1a">' + (k === 'h' ? '毎日' : '1回きり') + '</text>';
     });
-    /* 児童机：木の天板（角が丸い・奥に鉛筆のみぞ） */
-    s += '<path fill="#3a4148" opacity=".16" d="M-10 ' + (dt + 8) + 'h198q8 0 9 9l9 ' + (PH - dt) + 'H-10z"/><path fill="#a9743a" stroke="#59626b" stroke-width="2" d="M-10 ' + (dt + 5) + 'h188q9 0 10 9l9 ' + (PH - dt) + 'H-10z"/>' +
+    /* 児童机：木の天板（左の丸い角だけ見せる） */
+    s += '<g transform="matrix(-1 0 0 1 200 0)"><path fill="#3a4148" opacity=".16" d="M-10 ' + (dt + 8) + 'h198q8 0 9 9l9 ' + (PH - dt) + 'H-10z"/><path fill="#a9743a" stroke="#59626b" stroke-width="2" d="M-10 ' + (dt + 5) + 'h188q9 0 10 9l9 ' + (PH - dt) + 'H-10z"/>' +
       '<path fill="#e2b87c" stroke="#59626b" stroke-width="2" d="M-10 ' + dt + 'h183q10 0 11 10l8 ' + (PH - dt) + 'H-10z"/>' +
-      '<path fill="none" stroke="#d3a566" stroke-width="1.500" d="M-5 ' + (dt + 36) + 'q90-7 191 0M-5 ' + (dt + (db - dt) * .5) + 'q100 8 192 0M-5 ' + (dt + (db - dt) * .8) + 'q90-7 196 0"/><path stroke="#b98848" stroke-width="6" stroke-linecap="round" d="M20 ' + (dt + 12) + 'h112"/>';
+      '<path fill="none" stroke="#d3a566" stroke-width="1.500" d="M-5 ' + (dt + 36) + 'q90-7 191 0M-5 ' + (dt + (db - dt) * .5) + 'q100 8 192 0M-5 ' + (dt + (db - dt) * .8) + 'q90-7 196 0"/></g>';
     /* 手前：散らばったプリント（上の物から片づく） */
     var y0 = dt + 18 + 32 * z, yh = db - 4 - 38 * z - y0;
     left.sort(function (a, b) { return (a.k === 'h') - (b.k === 'h'); });   // ノートはプリントの上に重ねる（色が見えるように）
     left.concat(out).forEach(function (d, i) {
       var a = AT[i % AT.length], g = Math.floor(i / AT.length);
-      s += book(d, 42 + (a[0] + g * .05) * 106, y0 + Math.min(1, a[1] + g * .06) * yh, a[2] + g * 25, z, i >= left.length, d.k === 'f' && i % 5 === 1);
+      s += book(d, 56 + (a[0] + g * .05) * 104, y0 + Math.min(1, a[1] + g * .06) * yh, a[2] + g * 25, z, i >= left.length, d.k === 'f' && i % 5 === 1);
     });
     var star = function (x, y, z) { return '<path class="k" d="m' + x + ' ' + (y - z) + ' ' + z * .28 + ' ' + z * .72 + ' ' + z * .72 + ' ' + z * .28 + '-' + z * .72 + ' ' + z * .28 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + '-' + z * .72 + '-' + z * .72 + '-' + z * .28 + ' ' + z * .72 + '-' + z * .28 + 'z"/>'; };
     if (full) s += '<g fill="#fff" stroke="#0f5ea8" stroke-width="2.5" stroke-linejoin="round">' + star(58, dt + (db - dt) * .42, 14) + star(136, dt + (db - dt) * .55, 18) + star(84, dt + (db - dt) * .8, 11) + '</g>';
@@ -128,7 +128,7 @@
   }
   function goal(was) {
     var q = rate(), out = D.list.filter(function (d) { return d.ok && was.indexOf(key(d)) < 0; }).length;
-    return '<div class="pic' + (out ? ' up' : '') + '"><div class="rt' + (q.n && !q.r ? ' zero' : '') + '"' + (q.n ? ' role="img" aria-label="' + q.n + 'この うち、のこり ' + q.r + 'こ。' + q.p + 'パーセント">' + dial(q.r / q.n) + '<div><i>のこり</i><b>' + q.p + '<small>%</small></b></div>' : '>') + '</div>' + room(q, was) + '</div>';
+    return '<div class="pic' + (out ? ' up' : '') + '"><div class="rt' + (q.n && !q.r ? ' zero' : '') + '"' + (q.n ? ' role="img" aria-label="' + q.n + 'この うち、あと ' + q.r + 'こ">' + dial(q.r / q.n) + '<div><i>あと</i><b>' + q.r + '<small>こ</small></b></div>' : '>') + '</div>' + room(q, was) + '</div>';
   }
   var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>';
   var NAME = { h: '毎日の もの', f: '1回きりの もの', t: '自分の やること' };
