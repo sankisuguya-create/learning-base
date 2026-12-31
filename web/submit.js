@@ -116,7 +116,7 @@
       '<path fill="none" stroke="#d3a566" stroke-width="1.500" d="M-5 ' + (dt + 36) + 'q100-7 210 0M-5 ' + (dt + (db - dt) * .5) + 'q110 8 210 0M-5 ' + (dt + (db - dt) * .8) + 'q100-7 210 0"/>';
     if (full) {
       var g = PH - dt, sl = function (x, w, o) { return '<path fill="#fff" opacity="' + o + '" d="M' + x + ' ' + (dt + 1) + 'h' + w + 'l-' + g * .55 + ' ' + g + 'h-' + w + 'z"/>'; };
-      s += '<g class="gl"><path fill="#fff3d6" opacity=".4" d="M-5 ' + (dt + 1) + 'h210v' + g + 'H-5z"/>' + sl(96, 52, .5) + sl(162, 14, .5) + sl(260, 40, .28) + '</g>';
+      s += '<g class="gl"><path fill="#fff3d6" opacity=".16" d="M-5 ' + (dt + 1) + 'h210v' + g + 'H-5z"/>' + sl(120, 38, .2) + sl(170, 9, .2) + '</g>';
     }
     /* 手前：散らばったプリント（上の物から片づく） */
     var y0 = dt + 18 + 32 * z, yh = db - 4 - 38 * z - y0;
