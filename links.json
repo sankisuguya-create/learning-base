@@ -3,7 +3,8 @@
  "_sheets": {
   "roster": ["メール", "学年", "組", "番号", "姓", "名", "せい", "めい", "学習者ID", "最初に登校した日", "最後に登校する日"],
   "facts": ["week", "grade", "cls", "no", "app", "skill", "n", "ok"],
-  "catalog": ["app", "version", "title", "updated", "json"]
+  "catalog": ["app", "version", "title", "updated", "json"],
+  "app_sheets": ["アプリ", "単元", "スプレッドシート", "状態", "作成"]
  },
  "hub": [1, 2]
 }

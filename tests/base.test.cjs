@@ -268,6 +268,10 @@ t('組の正規化', () => {
   assert.strictEqual(Base.classKey('3', '2組'), '3-2');
 });
 
+t('校務盤との約束：台帳 app_sheets の見出しは、links.json と同じ（校務盤が列の場所で読む）', () => {
+  const read = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), m = /SHEET = 'app_sheets', HEAD = (\[[^\]]+\])/.exec(read('src/server/Stores.gs'));
+  assert.deepStrictEqual(JSON.parse(m[1].replace(/'/g, '"')), JSON.parse(read('links.json'))._sheets.app_sheets);
+});
 /* 校務盤（homeroom-tools/apps/homeroom-hub）は、名簿を見出しの名前で直接読み書きする。links.json の _sheets は、その約束 */
 t('校務盤との約束：links.json の見出しの名簿を、全部の列とも読める', () => {
   const head = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../links.json'), 'utf8'))._sheets.roster;
