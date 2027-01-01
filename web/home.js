@@ -9,9 +9,8 @@
  *   LB_PLATFORM.baseUrl                         … 学習BASE の URL（…/exec）
  *
  * 児童の画面：いまの学習（教師が選んだ最大3件）を最上部に大きく、その下に教科。教科を押すと単元ごとのページ。
- * 教師の画面：同じ画面の上に帯（学級・先生モード・代わりに取り組む）。先生モードでは、児童が見るカードの上で
+ * 教師の画面：同じ画面の上に帯（学級・先生モード・代わりに取り組む・提出物を見る）。先生モードでは、児童が見るカードの上で
  *   公開（✓ みせる／✕ かくす）と いまの学習（★）を押して切り替える。押すたびに保存し、保存したら知らせる。
- *   撮影用：配置はそのまま、児童の名前と数字を見本に差し替える（画面を撮って使い勝手を相談する時。学習状態を写さない）。
  *   先生モードの時だけ、下に「学習BASE への気づき」（教室で画面を映しても児童の目に入らないように）。所有者には「閾値を見直す」（学校の中だけ）と「失敗と速さを見る・書き出す」（観察では見えないもの）。
  * 記録（Telemetry.gs）：画面の JavaScript の失敗はその場で送る。往復の時間・端末のメモリ・始めるまで（経路と時間）・行き止まりは
  *   この端末に覚えておき、次にホームを開く時の呼び出しに乗せて送る（ページを開く瞬間に送ると、移動で途切れるため）。
@@ -30,7 +29,7 @@
   }
   window.addEventListener('error', function (e) { reportJs((e && e.message) || 'error'); });
   window.addEventListener('unhandledrejection', function (e) { reportJs('promise: ' + ((e && e.reason && e.reason.message) || (e && e.reason) || '')); });
-  var S = { boot: null, cat: null, view: 'home', subject: null, edit: false, as: null, grade: 0, busy: false, shot: false, fb: '', exp: null, tune: null, linkEdit: '', mv: false, sel: '', palette: false, typo: false, dirKey: '', dirDays: 14, dirShow: false, readyAt: 0, started: false, opened: false };
+  var S = { boot: null, cat: null, view: 'home', subject: null, edit: false, as: null, grade: 0, busy: false, fb: '', exp: null, tune: null, linkEdit: '', mv: false, sel: '', palette: false, typo: false, dirKey: '', dirDays: 14, dirShow: false, readyAt: 0, started: false, opened: false };
   /** この端末だけの覚え（前回の往復の時間）。使えない時（シークレットなど）は覚えないだけ */
   function store(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, String(v)); } catch (e) { return null; }
@@ -71,7 +70,7 @@
     var src = ICON_BASE + (S.view === 'subject' && S.subject ? 'subjects/' + S.subject + '.svg' : 'adopted/base-app.svg');
     if (!TV) { TV = document.createElement('img'); TV.className = 'lb-tv'; TV.alt = ''; TV.setAttribute('aria-hidden', 'true'); document.body.appendChild(TV); }
     if (TV.getAttribute('src') !== src) TV.setAttribute('src', src);
-    TV.style.display = S.boot && S.boot.role === 'teacher' && (S.edit || S.shot) ? 'none' : '';   // 先生モードの下の帯と重ねない
+    TV.style.display = S.boot && S.boot.role === 'teacher' && S.edit ? 'none' : '';   // 先生モードの下の帯と重ねない
   }
   var TILE = window.LbPages.TILE_COLORS;   // 30色（Pages.gs の1か所）
   var COLOR_JA = { mint: 'ミント', blue: 'あお', amber: 'こはく', red: 'あか', purple: 'むらさき', gray: 'はいいろ', lavender: 'ラベンダー', olive: 'オリーブ',
@@ -136,7 +135,7 @@
     if (S.boot.message && S.boot.role !== 'teacher') { root.innerHTML = top() + '<div class="lb-msg">' + esc(S.boot.message) + '</div>'; return; }
     if (!S.cat) { root.innerHTML = top() + '<div class="lb-msg">よみこみ中<span class="ldots" aria-hidden="true"></span></div>'; return; }
     root.classList.toggle('lb-edit', !!S.edit);
-    root.classList.toggle('lb-docked', S.boot.role === 'teacher' && (S.edit || S.shot));   // 下の帯の分だけ、ページの下に余白（上の部分は動かない）
+    root.classList.toggle('lb-docked', S.boot.role === 'teacher' && S.edit);   // 下の帯の分だけ、ページの下に余白（上の部分は動かない）
     root.innerHTML = top() + teacherBar() + (S.view === 'subject' ? subjectView() : S.view === 'tuning' ? tuningView() : homeView()) + dock();
     tv();
     if (S.view === 'subject') {
@@ -161,20 +160,18 @@
       return '<option value="' + esc(m.lid) + '"' + (S.as && S.as.lid === m.lid ? ' selected' : '') + '>' + esc(m.no + ' ' + m.name + (m.provisional ? '（メールなし）' : '')) + '</option>';
     }).join('');
     var as = S.as ? '<div class="lb-as" role="status"><strong>代わりに取り組む：</strong>' + esc(S.as.name) + '　の記録になります <button class="lb-link" data-act="as-clear">やめる</button></div>' : '';
-    return '<div class="lb-tbar"><label>学級 <select id="lb-class" aria-label="学級">' + opts + '</select></label>' +
-      sw('edit', '先生モード', S.edit) + sw('shot', '撮影用', S.shot) +
-      (canActAs() ? '<label>代わりに取り組む <select id="lb-as" aria-label="代わりに取り組む児童">' + mem + '</select></label>' : '') +
-      (S.boot.submit ? '<label>提出物を見る <select id="lb-see" aria-label="提出物を見る児童"' + (S.shot ? ' disabled' : '') + '><option value="">児童を選ぶ</option>' + (S.boot.members || []).map(function (m) { return '<option value="' + esc(m.lid) + '">' + esc((S.shot ? '' : m.no + ' ' + m.name)) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' + as;
+    return '<div class="lb-tbar"><label class="c">学級<select id="lb-class" aria-label="学級">' + opts + '</select></label>' +
+      sw('edit', '先生モード', S.edit) +
+      (canActAs() ? '<label>代わりに取り組む<select id="lb-as" aria-label="代わりに取り組む児童">' + mem + '</select></label>' : '') +
+      (S.boot.submit ? '<label>提出物を見る<select id="lb-see" aria-label="提出物を見る児童"><option value="">児童を選ぶ</option>' + (S.boot.members || []).map(function (m) { return '<option value="' + esc(m.lid) + '">' + esc(m.no + ' ' + m.name) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' + as;
   }
   /**
-   * 下の帯（先生モード・撮影用の間だけ。画面の下に固定するので、出しても消しても上の部分は動かない）。
+   * 下の帯（先生モードの間だけ。画面の下に固定するので、出しても消しても上の部分は動かない）。
    * 先生モード：教科の中でタイルを押して選ぶ → ここで みせる／いまの学習／色。⠿ をつかむと並べかえ
    */
   function dock() {
-    if (S.boot.role !== 'teacher' || (!S.edit && !S.shot)) return '';
+    if (S.boot.role !== 'teacher' || !S.edit) return '';
     var html = '<div class="lb-dock" role="region" aria-label="先生の操作">';
-    if (S.shot) html += '<div class="lb-dock-row"><span class="lb-dock-tag shot">撮影用</span><span class="lb-dock-text">児童の名前と数字は見本です（ページは開きません・押しても記録しません）</span>' +
-      '<button class="lb-link" data-act="shot">もどす</button></div>';
     if (S.edit) {
       var p = S.sel ? pageById(S.sel) : null;
       if (p && S.view === 'subject') {
@@ -238,28 +235,15 @@
    * 代わりに取り組む（児童の記録にする）に対応しているページ（目録の actAs: true）が1つでもある時だけ、欄を出す。
    * 対応していないページを「〇〇の記録になります」と言って開くと、実際には記録されず、気づかないまま記録が欠けるため
    */
-  /**
-   * 撮影用の見本（配置を相談するための画面写真に、児童の学習状態を写さない）。名前・数字は架空
-   */
-  var SAMPLE = {
-    members: [{ lid: 'sample1', no: 1, name: '見本 あおい' }, { lid: 'sample2', no: 2, name: '見本 かいと' }, { lid: 'sample3', no: 3, name: '見本 さくら' }],
-    now3: [
-      { key: 's1', kind: 'drop', canDirect: true, app: '算数', skill: '見本の技能A', names: ['見本 あおい'], text: '正答率 90% → 60%・時間 1.5秒 → 2.0秒（今週 12問・前の4週と比べて）' },
-      { key: 's2', kind: 'klass', app: '算数', skill: '見本の技能B', names: ['見本 かいと', '見本 さくら', '見本 ゆうま'], text: '取り組んだ 10人のうち 6人が正答率70%未満（直近2週）' },
-      { key: 's3', kind: 'stall', canDirect: true, app: '算数', skill: '見本の技能C', names: ['見本 さくら'], text: '正答率 65% → 66%・時間 3.0秒 → 3.0秒（前の4週 30問 → 直近4週 28問）' }]
-  };
-  SAMPLE.results = [{ id: 'sr', app: '算数', skill: '見本の技能D', from: '2026-11-02', to: '2026-11-15', names: ['見本 りく'],
-    text: '正答率 62% → 80%・時間 2.8秒 → 2.2秒（同じ学年のほかの児童 20人は正答率 +4ポイント）。本番の記録で、前の4週と期間中を比べた目安です' }];
-  SAMPLE.directives = [{ id: 'sd', app: '算数', skill: '見本の技能E', to: '2026-11-24', show: false, names: ['見本 みお'] }];
-  function members() { return S.shot ? SAMPLE.members : (S.boot.members || []); }
+  function members() { return S.boot.members || []; }
   function canActAs() { return !!(S.cat && S.cat.pages.some(function (p) { return p.actAs === true; })); }
   /** 先生モードでタイルに重ねる状態の印（押すものではない。タイルの大きさは変えない） */
   /**
-   * 「用語確認」への近道（先生だけ・先生モードでも撮影用でもない時）。毎時間の定例を、児童の画面を通らずに1回で開く。
+   * 「用語確認」への近道（先生だけ・先生モードでない時）。毎時間の定例を、児童の画面を通らずに1回で開く。
    * 目録で terms: true のアプリのページだけ（算数TA の教師画面の「ようご」タブ）
    */
   function termLink(p) {
-    if (!p.terms || p.kind !== 'app' || S.boot.role !== 'teacher' || S.edit || S.shot || appWaiting(p)) return '';
+    if (!p.terms || p.kind !== 'app' || S.boot.role !== 'teacher' || S.edit || appWaiting(p)) return '';
     return '<button class="lb-term" data-tier="small" data-act="term" data-id="' + esc(p.id) + '" aria-label="用語確認：' + esc(p.title) + '">用語確認 ›</button>';
   }
   function badges(p) {
@@ -281,8 +265,8 @@
    */
   function now3View() {
     if (S.boot.role !== 'teacher') return '';
-    var list = S.shot ? SAMPLE.now3.map(function (a) { var o = {}; for (var k in a) o[k] = a[k]; o.label = kindLabel(a.kind); return o; }) : (S.boot.now3 || []);
-    var res = S.shot ? SAMPLE.results : (S.boot.results || []);
+    var list = S.boot.now3 || [];
+    var res = S.boot.results || [];
     var html = '<h2 class="lb-h">今週の3件</h2>';
     if (!list.length && !res.length) return html + '<div class="lb-nownone">今週は ありません（毎晩、記録から計算します）</div>' + directivesView();
     return html + '<div class="lb-alerts">' + res.map(resultCard).join('') + list.map(function (a) {
@@ -317,7 +301,7 @@
   }
   /** いま効いている指示（やめられる） */
   function directivesView() {
-    var list = S.shot ? SAMPLE.directives : (S.boot.directives || []);
+    var list = S.boot.directives || [];
     if (!list.length) return '';
     return '<h3 class="lb-h">手を打っている（' + list.length + '件）</h3><ul class="lb-dlist">' + list.map(function (d) {
       return '<li><span class="lb-dwho">' + d.names.map(esc).join('、') + '</span><span class="lb-dwhat">' + esc(d.app) + '・' + esc(d.skill) + '　' +
@@ -330,7 +314,7 @@
    * 名簿の行と記録は残るので、日付を取り消せば戻る
    */
   function movesView() {
-    if (S.boot.role !== 'teacher' || !S.edit || S.shot || !S.boot.classKey) return '';
+    if (S.boot.role !== 'teacher' || !S.edit || !S.boot.classKey) return '';
     var list = S.boot.moves || [], md = function (d) { return Number(d.slice(5, 7)) + '月' + Number(d.slice(8)) + '日'; };
     var html = '<section class="lb-fb"><h2 class="lb-h">転入・転出</h2>';
     if (!S.mv) return html + '<button class="lb-link" data-act="mv">転入・転出を入れる' + (list.length ? '（いま ' + list.length + '人）' : '') + '</button></section>';
@@ -363,7 +347,7 @@
       '<p class="lb-fbnote">使いにくい所・分かりにくい所・ほしい機能を短く。学習BASE を直すのに使います。児童の学習のようすは書かないでください（名前が入っていたら記号に置き換えて書き出します）。</p>' +
       '<textarea id="lb-fbtext" rows="3" maxlength="1000" aria-label="学習BASE への気づき" placeholder="例：1年の算数の画面で、九九を探そうとして、どこを押せばよいか迷っていた（2人）">' + esc(S.fb) + '</textarea>' +
       '<div class="lb-fbacts"><button class="lb-abtn" data-act="fb">気づきを送る</button></div>' +
-      (S.boot.owner && !S.shot ? '<div class="lb-fbowner">所有者だけ：<button class="lb-link" data-act="tune">閾値を見直す（学校の中だけ）</button>' +
+      (S.boot.owner ? '<div class="lb-fbowner">所有者だけ：<button class="lb-link" data-act="tune">閾値を見直す（学校の中だけ）</button>' +
         '<button class="lb-link" data-act="export">失敗と速さを見る・書き出す</button>' +
         (((S.boot.apps || {}).kanzi) ? '<button class="lb-link" data-act="kroster">漢字の森の名簿</button>' : '') + '</div>' + krosterView() : '') + '</section>';
   }
@@ -489,7 +473,7 @@
     }).join('') + '</div>';
     // 提出の面（web/submit.js）を開く。場所は初めから取っておき、後から割り込ませない
     // 先生が「代わりに取り組む」で児童を選んでいる間も、児童と同じ条件・同じ場所に出す（開くのは見るだけの面）
-    if (S.boot.role === 'child' ? S.boot.submit : S.as && !S.shot && S.boot.submitKid) html += '<button class="lb-submit" data-act="submit">' + (S.grade <= 2 ? 'ていしゅつぶつを 見る' : '<span class="lb-rb"><ruby>提出物<rt>ていしゅつぶつ</rt></ruby></span>を 見る') + '</button>';
+    if (S.boot.role === 'child' ? S.boot.submit : S.as && S.boot.submitKid) html += '<button class="lb-submit" data-act="submit">' + (S.grade <= 2 ? 'ていしゅつぶつを 見る' : '<span class="lb-rb"><ruby>提出物<rt>ていしゅつぶつ</rt></ruby></span>を 見る') + '</button>';
     return html + movesView() + feedbackView();
   }
   function allOn() { var o = {}; (S.cat.pages || []).forEach(function (p) { o[p.id] = true; }); return o; }
@@ -674,7 +658,6 @@
       }).catch(function (e) { toast('保存できませんでした：' + (e && e.message || e)); });
       return;
     }
-    if (act === 'shot') { S.shot = !S.shot; S.as = null; S.exp = null; if (S.view === 'tuning') histBack(); render(); return; }
     if (act === 'kroster' || act === 'kroster-use' || act === 'kroster-back') {
       S.kr = { busy: true }; render();
       var kc = act === 'kroster' ? ['app:kanzi', 'api_lbRosterCheck', []] : ['app:kanzi', 'api_lbRosterUse', [act === 'kroster-use']];
@@ -734,7 +717,6 @@
     if (act === 'direct-days') { S.dirDays = Number(b.getAttribute('data-days')); render(); return; }
     if (act === 'direct-show') { S.dirShow = !S.dirShow; render(); return; }
     if (act === 'direct' || act === 'direct-end' || act === 'result') {
-      if (S.shot) { toast('撮影用の表示では記録しません'); return; }
       var call = act === 'direct' ? ['homeDirect', S.boot.classKey, b.getAttribute('data-key'), S.dirDays, S.dirShow]
         : act === 'direct-end' ? ['homeEndDirective', S.boot.classKey, b.getAttribute('data-id')]
         : ['homeSeeResult', S.boot.classKey, b.getAttribute('data-id'), Number(b.getAttribute('data-again')) || 0];
@@ -746,7 +728,6 @@
       return;
     }
     if (act === 'decide') {
-      if (S.shot) { toast('撮影用の表示では記録しません'); return; }
       var key = b.getAttribute('data-key'), how = b.getAttribute('data-how');
       P.call('homeDecide', S.boot.classKey, key, how, '').then(function (list) {
         S.boot.now3 = list; render(); toast(how === 'changed' ? '「判断が変わった」を記録しました' : '「見た」を記録しました');
@@ -785,7 +766,6 @@
         if (S.view === 'subject' && b.classList.contains('lb-htile')) { S.sel = S.sel === id ? '' : id; S.palette = false; S.typo = false; render(); }
         return;
       }
-      if (S.shot) { toast('撮影用の表示では開きません'); return; }                                           // 先生モードでは開かない（切り替えの押し間違いで遷移しない）
       var pg = pageById(id);
       if ((pg.kind === 'link' || appWaiting(pg)) && !urlFor(pg)) {
         toast(S.boot.role !== 'teacher' ? 'まだ ひらけません。せんせいに つたえてね'

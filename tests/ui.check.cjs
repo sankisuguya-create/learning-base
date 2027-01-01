@@ -63,23 +63,8 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       if (await p.locator('.lb-alert[data-kind=result]').count()) fails.push('teacher: 結果の「見た」で消えない');
       await p.evaluate(() => localStorage.removeItem('lb-demo')); await p.reload(); await p.waitForTimeout(700);
     }
-    if (role === 'teacher') {   // 撮影用・気づき・閾値を見直す・改善用の書き出し
-      await p.click('.lb-tbar [data-act=shot]'); await p.waitForTimeout(100);
-      const who = await p.locator('.lb-alert:not([data-kind=result]) .lb-alert-who').first().textContent();
-      if (!/^見本/.test(who)) fails.push('teacher: 撮影用で見本の名前にならない: ' + who);
-      if ((await p.locator('.lb-alert:not([data-kind=result]) .lb-alert-kind').first().textContent()) !== '▼ 急に崩れた') fails.push('teacher: 撮影用の種類の名前が出ない');
-      if (/いとう|あおき/.test(await p.locator('#lb').textContent())) fails.push('teacher: 撮影用に実際の名前が残る');
-      if (!(await p.locator('.lb-dock-tag.shot').count())) fails.push('teacher: 撮影用の表示だと分からない');
-      if (await p.locator('[data-act=tune], [data-act=export]').count()) fails.push('teacher: 撮影用に所有者の欄が出る');
-      let opened2 = ''; await p.exposeFunction('lbOpened3', u => { opened2 = u; });
-      await p.evaluate(() => { window.LB_PLATFORM.open = u => window.lbOpened3(u); });
-      await p.click('.lb-nowcard'); await p.waitForTimeout(100);
-      if (opened2) fails.push('teacher: 撮影用でページが開いた');
-      await p.click('[data-act=decide][data-how=changed]'); await p.waitForTimeout(300);
-      const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('lb-demo') || '{}').now3);
-      if (kept && kept.length !== 2) fails.push('teacher: 撮影用で判断が記録された');
-      await p.click('.lb-tbar [data-act=shot]'); await p.waitForTimeout(100);
-      if (!/いとう|あおき/.test(await p.locator('.lb-alert:not([data-kind=result]) .lb-alert-who').first().textContent())) fails.push('teacher: 撮影用を戻せない');
+    if (role === 'teacher') {   // 気づき・閾値を見直す・改善用の書き出し
+      if (await p.locator('[data-act=shot]').count()) fails.push('teacher: 撮影用が残っている');
       if (await p.locator('.lb-fb').count()) fails.push('teacher: 先生モードでないのに気づきの欄が出る');
       await p.click('.lb-tbar [data-act=edit]'); await p.waitForTimeout(100);
       if (!(await p.locator('.lb-fb').count())) fails.push('teacher: 先生モードで気づきの欄が出ない');
@@ -95,7 +80,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       if (await p.locator('[data-act=mv-undo]').count()) fails.push('teacher: 転出を取り消せない');
       await p.click('[data-act=mv] >> nth=0'); await p.waitForTimeout(100);
       await p.fill('#lb-fbtext', '九九のタイルが小さい');
-      await p.click('.lb-tbar [data-act=shot]'); await p.click('.lb-tbar [data-act=shot]');     // 描き直しても書きかけが残る
+      await p.click('.lb-tbar [data-act=edit]'); await p.click('.lb-tbar [data-act=edit]');     // 描き直しても書きかけが残る
       if ((await p.inputValue('#lb-fbtext')) !== '九九のタイルが小さい') fails.push('teacher: 描き直しで気づきの書きかけが消える');
       await p.click('[data-act=fb]'); await p.waitForTimeout(400);
       const fb = await p.evaluate(() => (JSON.parse(localStorage.getItem('lb-demo') || '{}').fb || []).map(x => x.t).join());
@@ -245,9 +230,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       await p.click('[data-act=subject][data-id=sansu]'); await p.waitForTimeout(200);
       const s1 = await pos('.lb-shead, .lb-htile'); await p.click('.lb-tbar [data-act=edit]'); await p.waitForTimeout(100); const s0 = await pos('.lb-shead, .lb-htile');
       if (s0 !== s1) fails.push('teacher: 先生モードで教科の画面のタイルが動く');
-      await p.click('.lb-tbar [data-act=shot]'); const s2 = await pos('.lb-shead, .lb-htile');
-      if (s0 !== s2) fails.push('teacher: 撮影用で教科の画面のタイルが動く');
-      await p.click('.lb-dock [data-act=shot]'); await p.click('[data-act=back]');
+      await p.click('[data-act=back]');
     }
     if (role === 'teacher') {   // 先生モード：スイッチ（オン／オフの文字）と帯。教科の中で ⠿ をドラッグ・矢印キーで並べかえ → 保存 → 児童も同じ順
       const sw = p.locator('[data-act=edit]');
