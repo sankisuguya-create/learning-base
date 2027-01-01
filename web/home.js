@@ -9,7 +9,7 @@
  *   LB_PLATFORM.baseUrl                         … 学習BASE の URL（…/exec）
  *
  * 児童の画面：いまの学習（教師が選んだ最大3件）を最上部に大きく、その下に教科。教科を押すと単元ごとのページ。
- * 教師の画面：同じ画面の上に帯（学級・先生モード・代わりに取り組む・提出物を見る）。先生モードでは、児童が見るカードの上で
+ * 教師の画面：同じ画面の上に帯（学級・先生モード・今週の3件・代わりに取り組む・提出物を見る）。先生モードでは、児童が見るカードの上で
  *   公開（✓ みせる／✕ かくす）と いまの学習（★）を押して切り替える。押すたびに保存し、保存したら知らせる。
  *   先生モードの時だけ、下に「学習BASE への気づき」（教室で画面を映しても児童の目に入らないように）。所有者には「閾値を見直す」（学校の中だけ）と「失敗と速さを見る・書き出す」（観察では見えないもの）。
  * 記録（Telemetry.gs）：画面の JavaScript の失敗はその場で送る。往復の時間・端末のメモリ・始めるまで（経路と時間）・行き止まりは
@@ -29,7 +29,7 @@
   }
   window.addEventListener('error', function (e) { reportJs((e && e.message) || 'error'); });
   window.addEventListener('unhandledrejection', function (e) { reportJs('promise: ' + ((e && e.reason && e.reason.message) || (e && e.reason) || '')); });
-  var S = { boot: null, cat: null, view: 'home', subject: null, edit: false, as: null, grade: 0, busy: false, fb: '', exp: null, tune: null, linkEdit: '', mv: false, sel: '', palette: false, typo: false, dirKey: '', dirDays: 14, dirShow: false, readyAt: 0, started: false, opened: false };
+  var S = { boot: null, cat: null, view: 'home', subject: null, edit: false, pop: false, as: null, grade: 0, busy: false, fb: '', exp: null, tune: null, linkEdit: '', mv: false, sel: '', palette: false, typo: false, dirKey: '', dirDays: 14, dirShow: false, readyAt: 0, started: false, opened: false };
   /** この端末だけの覚え（前回の往復の時間）。使えない時（シークレットなど）は覚えないだけ */
   function store(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, String(v)); } catch (e) { return null; }
@@ -136,7 +136,10 @@
     if (!S.cat) { root.innerHTML = top() + '<div class="lb-msg">よみこみ中<span class="ldots" aria-hidden="true"></span></div>'; return; }
     root.classList.toggle('lb-edit', !!S.edit);
     root.classList.toggle('lb-docked', S.boot.role === 'teacher' && S.edit);   // 下の帯の分だけ、ページの下に余白（上の部分は動かない）
-    root.innerHTML = top() + teacherBar() + (S.view === 'subject' ? subjectView() : S.view === 'tuning' ? tuningView() : homeView()) + dock();
+    var pb = root.querySelector('.lb-popb'), py = pb ? pb.scrollTop : 0;   // 窓の中で押しても、見ていた所から動かない
+    root.innerHTML = top() + teacherBar() + (S.view === 'subject' ? subjectView() : S.view === 'tuning' ? tuningView() : homeView()) + dock() + popView();
+    pb = root.querySelector('.lb-popb');
+    if (pb) { pb.scrollTop = py; pb.parentNode.focus({ preventScroll: true }); }
     tv();
     if (S.view === 'subject') {
       loadMincho(Array.prototype.map.call(root.querySelectorAll('.lb-mincho'), function (e) { return e.textContent; }).join(''));
@@ -160,8 +163,11 @@
       return '<option value="' + esc(m.lid) + '"' + (S.as && S.as.lid === m.lid ? ' selected' : '') + '>' + esc(m.no + ' ' + m.name + (m.provisional ? '（メールなし）' : '')) + '</option>';
     }).join('');
     var as = S.as ? '<div class="lb-as" role="status"><strong>代わりに取り組む：</strong>' + esc(S.as.name) + '　の記録になります <button class="lb-link" data-act="as-clear">やめる</button></div>' : '';
+    // 件数は、まだ押していない物の数（3件のほかに、期間が終わった指示の結果も入る）
+    var n3 = (S.boot.now3 || []).length + (S.boot.results || []).length;
     return '<div class="lb-tbar"><label class="c">学級<select id="lb-class" aria-label="学級">' + opts + '</select></label>' +
       sw('edit', '先生モード', S.edit) +
+      '<button class="lb-n3" data-act="n3" aria-haspopup="dialog">今週の3件<strong>' + (n3 ? '未読 ' + n3 : 'なし') + '</strong></button>' +
       (canActAs() ? '<label>代わりに取り組む<select id="lb-as" aria-label="代わりに取り組む児童">' + mem + '</select></label>' : '') +
       (S.boot.submit ? '<label>提出物を見る<select id="lb-see" aria-label="提出物を見る児童"><option value="">児童を選ぶ</option>' + (S.boot.members || []).map(function (m) { return '<option value="' + esc(m.lid) + '">' + esc(m.no + ' ' + m.name) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' + as;
   }
@@ -254,11 +260,7 @@
     return b.length ? '<span class="lb-badges" aria-hidden="true">' + b.join('') + '</span>' : '';
   }
   /**
-   * 今週の3件（先生だけ）。いまの学習より上に置く：先生がこの画面で最初にすることは「次に手を打つ相手を知る」だから。
-   * 種類は記号と語で示す（色だけで伝えない）。押すと判断の記録が残り、その項目は消える
-   */
-  /**
-   * 今週の3件（先生だけ）。いまの学習より上に置く：先生がこの画面で最初にすることは「次に手を打つ相手を知る」だから。
+   * 今週の3件（先生だけ）。帯のボタンに件数を出し、中身は押した時に開く窓に出す（画面を教室に映しても、児童の名前が出たままにならない）。
    * 種類は記号と語で示す（色だけで伝えない）。押すと判断の記録が残り、その項目は消える。
    * 指示を受け取れるアプリの項目には「手を打つ」：期間（1週間／2週間）と、児童に「★ おすすめ」を見せるかを選んで指示する。
    * 期間が終わった指示の結果も、ここに並べる（同じ「次に目を向けるもの」なので）
@@ -267,9 +269,8 @@
     if (S.boot.role !== 'teacher') return '';
     var list = S.boot.now3 || [];
     var res = S.boot.results || [];
-    var html = '<h2 class="lb-h">今週の3件</h2>';
-    if (!list.length && !res.length) return html + '<div class="lb-nownone">今週は ありません（毎晩、記録から計算します）</div>' + directivesView();
-    return html + '<div class="lb-alerts">' + res.map(resultCard).join('') + list.map(function (a) {
+    if (!list.length && !res.length) return '<div class="lb-nownone">今週は ありません（毎晩、記録から計算します）</div>' + directivesView();
+    return '<div class="lb-alerts">' + res.map(resultCard).join('') + list.map(function (a) {
       return '<div class="lb-alert" data-kind="' + esc(a.kind) + '"><div class="lb-alert-head"><span class="lb-alert-kind">' + esc(a.label) + '</span>' +
         '<span class="lb-alert-skill">' + esc(a.app) + '・' + esc(a.skill) + '</span></div>' +
         '<div class="lb-alert-who">' + a.names.map(esc).join('、') + '</div><div class="lb-alert-text">' + esc(a.text) + '</div>' +
@@ -279,6 +280,12 @@
           '<button class="lb-abtn sub" data-tier="small" data-act="decide" data-how="seen" data-key="' + esc(a.key) + '">見た</button></div>') + '</div>';
     }).join('') + '</div>' + directivesView();
   }
+  function popView() {
+    if (S.boot.role !== 'teacher' || !S.pop) return '';
+    return '<div class="lb-pop" data-act="n3-close"><section class="lb-popin" role="dialog" aria-modal="true" aria-labelledby="lb-poph" tabindex="-1" data-act="n3-stay">' +
+      '<header><h2 id="lb-poph">今週の3件</h2><button class="lb-popx" data-act="n3-close">とじる</button></header><div class="lb-popb">' + now3View() + '</div></section></div>';
+  }
+  function popClose() { S.pop = false; S.dirKey = ''; render(); var b = root.querySelector('.lb-n3'); if (b) b.focus({ preventScroll: true }); }
   /** 手を打つ：期間と「おすすめを見せる」を選んで指示する（カードの中で開く） */
   function directForm(a) {
     var seg = [7, 14].map(function (d) {
@@ -445,7 +452,7 @@
   }
 
   function homeView() {
-    var h = home(), html = exportView() + now3View();
+    var h = home(), html = exportView();
     html += '<h2 class="lb-h">' + (S.grade <= 2 ? 'いまの がくしゅう' : 'いまの学習') + '</h2>';
     if (h.now.length) {
       html += '<div class="lb-now">' + h.now.map(function (p) {
@@ -610,6 +617,9 @@
     var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
     if (act === 'submit') { window.LB_SUBMIT_WANT = S.as ? { classKey: S.boot.classKey, lid: S.as.lid, name: S.as.name } : 1; window.dispatchEvent(new Event('lb-submit-open')); return; }   // 部品がまだ来ていなければ、来た時に開く
     if (act === 'subject') { S.view = 'subject'; S.subject = id; S.opened = false; S.sel = ''; S.palette = false; S.typo = false; histPush('subject', id); render(); window.scrollTo(0, 0); return; }
+    if (act === 'n3') { S.pop = true; render(); return; }
+    if (act === 'n3-stay') return;
+    if (act === 'n3-close') { popClose(); return; }
     if (act === 'back') { histBack(); return; }
     if (act === 'edit') { S.edit = !S.edit; S.sel = ''; S.palette = false; S.typo = false; render(); return; }
     if (act === 'sel-close') { S.sel = ''; S.palette = false; S.typo = false; render(); return; }
@@ -831,6 +841,7 @@
   });
 
   root.addEventListener('input', function (ev) { if (ev.target.id === 'lb-fbtext') S.fb = ev.target.value; });   // 書きかけを描き直しで消さない
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && S.pop) popClose(); });
   root.addEventListener('change', function (ev) {
     if (ev.target.id === 'lb-class') { load({ classKey: ev.target.value }); return; }
     if (ev.target.id === 'lb-see') {   // 児童の提出の面を、見るだけで開く（web/submit.js）。選んだ後は元に戻し、同じ児童をもう一度選べるようにする

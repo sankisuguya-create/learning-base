@@ -57,7 +57,7 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
     await pick(1); assert.ok(await vis(p, '#s'), '同じ児童をもう一度選べる'); assert.strictEqual(await p.evaluate(() => window.CALLS), 0); assert.strictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => /^lbhw/.test(k)).length), 0);
     await S('[data-a=back]').click(); assert.strictEqual(await p.locator('.lb-submit').count(), 0, '先生として見ている時は下のボタンなし');
     await p.selectOption('#lb-as', v); await p.locator('.lb-submit').scrollIntoViewIfNeeded(); await shot(p, 't4'); await p.click('.lb-submit'); await p.waitForTimeout(400); assert.strictEqual(await S('.c').count(), 9, '代わりに取り組む間は、児童と同じボタンから開く'); assert.strictEqual(await S('[data-a=new]').count(), 0);
-    await S('[data-a=back]').click(); const ys = await p.$$eval('.lb-tbar select,.lb-tbar .lb-switch', l => l.map(e => { const b = e.getBoundingClientRect(); return [b.top, b.height].join(); })); assert.ok(ys.length === 4 && ys.every(y => y === ys[0]), '帯は1行で、高さがそろう：' + ys.join(' '));
+    await S('[data-a=back]').click(); const ys = await p.$$eval('.lb-tbar select,.lb-tbar button', l => l.map(e => { const b = e.getBoundingClientRect(); return [b.top, b.height].join(); })); assert.ok(ys.length === 5 && ys.every(y => y === ys[0]), '帯は1行で、高さがそろう：' + ys.join(' '));
     await open('&s=none'); await pick(1); assert.match(await S('.msg').innerText(), /名簿に見つかりません/); await shot(p, 't3'); }
   p = await fresh('?s=yet&key=1'); await p.click('#lb-submit [data-a=fold]'); assert.ok(!(await vis(p, '#t')), 'アプリの押す所に重なる時は隠れる');
   p = await fresh('?s=yet', () => addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown')))); assert.ok(!(await vis(p, '#w')), '触り始めた後は開かない');

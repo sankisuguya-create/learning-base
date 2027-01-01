@@ -35,10 +35,17 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
       const tvBox = await p.$eval('.lb-tv', e => { const r = e.getBoundingClientRect(); return getComputedStyle(e).position + ':' + Math.round(innerWidth - r.right) + ',' + Math.round(innerHeight - r.bottom); });
       if (tvBox !== 'fixed:28,16') fails.push('child3: テレビが右下に固定されていない: ' + tvBox);
     }
-    if (role === 'teacher') {   // 今週の3件：先生の画面の一番上。押すと消える
+    if (role === 'teacher') {   // 今週の3件：帯のボタンに件数、押すと窓で開く。とじる・外・Esc で閉じる。押すと消える
+      if (/いとう|あおき/.test(await p.locator('.lb-h, .lb-alert, .lb-nowcard').allTextContents().then(x => x.join()))) fails.push('teacher: 窓を開く前に児童の名前が出ている');
+      if (!/未読 4/.test(await p.locator('.lb-n3').textContent())) fails.push('teacher: 帯に件数が出ない');
+      const open = () => p.locator('.lb-popin').count();
+      await p.click('.lb-n3'); if (process.env.SHOT_N3) await p.screenshot({ path: process.env.SHOT_N3 });
+      await p.click('.lb-popx'); if (await open()) fails.push('teacher: とじる で閉じない');
+      await p.click('.lb-n3'); await p.keyboard.press('Escape'); if (await open()) fails.push('teacher: Esc で閉じない');
+      await p.click('.lb-n3'); await p.locator('.lb-popin h2').click(); if (!(await open())) fails.push('teacher: 窓の中を押すと閉じる');
+      await p.mouse.click(4, 400); if (await open()) fails.push('teacher: 窓の外で閉じない');
+      await p.click('.lb-n3');
       if ((await p.locator('.lb-alert:not([data-kind=result])').count()) !== 3) fails.push('teacher: 今週の3件が3件でない');
-      const first = await p.locator('.lb h2').first().textContent();
-      if (first !== '今週の3件') fails.push('teacher: 今週の3件が一番上にない: ' + first);
       await p.click('.lb-alert [data-act=decide][data-how=changed]'); await p.waitForTimeout(400);
       if ((await p.locator('.lb-alert:not([data-kind=result])').count()) !== 2) fails.push('teacher: 判断が変わった を押しても消えない');
       await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('lb-demo') || '{}'); delete s.now3; localStorage.setItem('lb-demo', JSON.stringify(s)); });
@@ -46,6 +53,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     }
     if (role === 'teacher') {   // 手を打つ（指示）：期間とおすすめを選んで指示 → カードが消え「手を打っている」に出る。結果のカード・やめる
       await p.evaluate(() => localStorage.removeItem('lb-demo')); await p.reload(); await p.waitForTimeout(700);
+      await p.click('.lb-n3');
       if (!(await p.locator('.lb-alert[data-kind=result]').count())) fails.push('teacher: 指示の結果のカードが出ない');
       if ((await p.locator('[data-act=direct-open]').count()) !== 2) fails.push('teacher: 手を打つ が指示を受け取れる項目だけに出ない');
       await p.click('[data-act=direct-open]');

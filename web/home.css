@@ -117,11 +117,21 @@
 .lb-tbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;padding:8px 0 20px;border-bottom:1px solid var(--line)}
 .lb-tbar label{display:grid;gap:4px;width:232px;font-size:14px;line-height:20px;letter-spacing:.04em;color:var(--ink-sub)}
 .lb-tbar label.c{width:120px}
-.lb-tbar .lb-switch{margin-right:auto}
+.lb-tbar .lb-n3{display:flex;justify-content:space-between;align-items:center;width:208px;height:48px;margin-right:auto;padding:0 14px;border:1px solid #8a929a;border-radius:10px;background:#fff;font-size:16px;cursor:pointer}
+.lb-tbar .lb-n3:active{background:var(--fill-a)}
+/* 今週の3件の窓 */
+.lb-pop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(26,34,43,.45)}
+.lb-popin{display:grid;grid-template-rows:auto minmax(0,1fr);width:min(1068px,100%);max-height:100%;border-radius:16px;background:#fff;box-shadow:0 16px 48px rgba(20,28,36,.28);outline:0;overflow:hidden}
+.lb-popin header{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 12px 24px;border-bottom:1px solid var(--line)}
+.lb-popin h2{margin:0;font-size:20px}
+.lb-popx{width:120px;height:48px;border:1px solid #8a929a;border-radius:10px;background:#fff;font-size:16px;cursor:pointer}
+.lb-popx:active{background:var(--fill-a)}
+.lb-popb{overflow:auto;overscroll-behavior:contain;padding:24px}
+.lb-tbar .lb-switch{width:208px;min-width:0;font-size:16px}
 .lb-tbar select,.lb-tbar .lb-switch{height:48px;border:1px solid #8a929a;border-radius:10px;font-weight:400}
 .lb-tbar select{appearance:none;width:100%;padding:0 36px 0 14px;font:inherit;font-size:16px;letter-spacing:0;text-overflow:ellipsis;color:var(--ink);cursor:pointer;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23616870' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
-.lb-tbar select:focus-visible,.lb-tbar .lb-switch:focus-visible{outline:3px solid var(--solid-on);outline-offset:2px}
+.lb-tbar select:focus-visible,.lb-tbar .lb-switch:focus-visible,.lb-n3:focus-visible,.lb-popx:focus-visible{outline:3px solid var(--solid-on);outline-offset:2px}
 .lb-tbar .lb-switch[aria-checked="true"]{border-color:var(--solid-on)}
 .lb-tstatus{font-size:14px;color:var(--ink)}
 .lb-link{border:0;background:none;color:var(--ink-link);text-decoration:underline;cursor:pointer;font-size:15px;min-height:48px;padding:0 8px}
@@ -130,7 +140,7 @@
 .lb-cell .lb-page{padding-right:16px}
 .lb-page.is-off,.lb-tile.is-off{opacity:.55}
 .lb-msg{padding:24px;font-size:20px;text-align:center;color:var(--ink-sub)}
-.lb-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px}
+.lb-toast{position:fixed;z-index:40;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px}
 @media (max-width:520px){.lb{font-size:17px}.lb-nowcard .lb-title{font-size:20px}}
 
 /* 先生：学習BASE への気づき・改善用の書き出し */

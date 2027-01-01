@@ -35,7 +35,7 @@ BASEシート（GAS が付いている）
 | `pages` | ページの設定（開く先の URL・既定の色・補足）。移る間は算数TA の `links` も読む（書かない） |
 | `class_pages`・`now_learning`・`class_order`・`class_colors` | 学級ごとの公開・いまの学習・並び・色 |
 | `catalog`・`facts_<年度>`・`facts_cursor` | 技能の目録・集計（児童×技能×週） |
-| `now3`・`now3_log`・`decisions`・`rules`・`directives` | 今週の3件・判断・閾値・指示 |
+| `now3`・`now3_log`・`decisions`・`rules`・`directives` | 今週の3件（先生の帯のボタンに件数、押すと窓で開く）・判断・閾値・指示 |
 | `usage`・`feedback`・`pseudo_<年度>` | 失敗と速さ・先生の気づき・記号表 |
 | `platform`・`platform_code` | 版の固定・中身の写し（読み込み係）。移転した後の旧ハブでは「移転先シート」「移転先URL」も |
 
