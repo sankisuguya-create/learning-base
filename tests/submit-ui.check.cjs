@@ -55,7 +55,9 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
     assert.strictEqual(await S('[data-a=new],[data-a=done],[data-a=undo],[data-a=del],.new').count(), 0, '書きこむ物が無い'); assert.match(await S('.t .ft').innerText(), /見るだけ/);
     await S('[data-a=sort][data-v="1"]').click(); await S('[data-a=back]').click(); assert.ok(!(await vis(p, '#s')) && !(await vis(p, '#t')));
     await pick(1); assert.ok(await vis(p, '#s'), '同じ児童をもう一度選べる'); assert.strictEqual(await p.evaluate(() => window.CALLS), 0); assert.strictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => /^lbhw/.test(k)).length), 0);
-    await S('[data-a=back]').click(); await p.click('[data-act=shot]'); assert.ok(await p.locator('#lb-see').isDisabled(), '撮影用の間は使わない');
+    await S('[data-a=back]').click(); assert.strictEqual(await p.locator('.lb-submit').count(), 0, '先生として見ている時は下のボタンなし');
+    await p.selectOption('#lb-as', v); await p.locator('.lb-submit').scrollIntoViewIfNeeded(); await shot(p, 't4'); await p.click('.lb-submit'); await p.waitForTimeout(400); assert.strictEqual(await S('.c').count(), 9, '代わりに取り組む間は、児童と同じボタンから開く'); assert.strictEqual(await S('[data-a=new]').count(), 0);
+    await S('[data-a=back]').click(); await p.click('[data-act=shot]'); assert.strictEqual(await p.locator('.lb-submit').count(), 0); assert.ok(await p.locator('#lb-see').isDisabled(), '撮影用の間は使わない');
     await open('&s=none'); await pick(1); assert.match(await S('.msg').innerText(), /名簿に見つかりません/); await shot(p, 't3'); }
   p = await fresh('?s=yet&key=1'); await p.click('#lb-submit [data-a=fold]'); assert.ok(!(await vis(p, '#t')), 'アプリの押す所に重なる時は隠れる');
   p = await fresh('?s=yet', () => addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown')))); assert.ok(!(await vis(p, '#w')), '触り始めた後は開かない');

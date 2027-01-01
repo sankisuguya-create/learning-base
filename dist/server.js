@@ -3292,7 +3292,8 @@ var LbHome = (function () {
         out.classKey = pick.key;
         put(out, settingsFor(pick.key));
         // 帯に「提出物を見る」を置く（見るだけ）。所有者には、名簿に無い学級でも出す（出ない理由を確かめられるように）
-        if (typeof LbSubmit !== 'undefined' && (LbSubmit.onFor(pick.key) || (out.owner && LbSubmit.on()))) out.submit = true;
+        // submitKid＝その学級の児童のホームに、本当にボタンが出ているか（児童と同じ条件）。「代わりに取り組む」の間のボタンはこれで決める
+        if (typeof LbSubmit !== 'undefined') { out.submitKid = LbSubmit.onFor(pick.key); if (out.submitKid || (out.owner && LbSubmit.on())) out.submit = true; }
         out.members = Base.members(pick.grade, pick.cls).map(memberView);
         try { out.moves = moves(pick.key); } catch (e) { out.moves = []; console.error('転入・転出を読めません: ' + e.message); }
         var seen = seenOnce();   // 技能の目録と判断の記録は、今週の3件と指示の両方が使う。1回だけ読む

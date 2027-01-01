@@ -58,7 +58,7 @@
         { key: 'k1', kind: 'drop', canDirect: true, label: LB_DEMO.kinds.labels.drop, app: '算数タイムアタック', skill: '九九：7の段', names: ['いとう はな'], text: '正答率 90% → 62%・時間 1.5秒 → 2.1秒（今週 14問・前の4週と比べて）' },
         { key: 'k2', kind: 'klass', label: LB_DEMO.kinds.labels.klass, app: '算数タイムアタック', skill: '長さ：km→m', names: ['あおき そら', 'いとう はな', 'うえだ けん'], text: '取り組んだ 9人のうち 5人が正答率70%未満（直近2週）' },
         { key: 'k3', kind: 'stall', canDirect: true, label: LB_DEMO.kinds.labels.stall, app: '算数タイムアタック', skill: 'あまりのあるわり算：九九の逆', names: ['あおき そら'], text: '正答率 64% → 65%・時間 3.2秒 → 3.2秒（前の4週 30問 → 直近4週 28問）' }];
-      if (role === 'teacher') { b.classes = [{ key: '3-1', grade: 3, cls: '1' }, { key: '1-1', grade: 1, cls: '1' }]; b.classKey = (opt && opt.classKey) || '3-1'; b.settings = settings(b.classKey); b.members = demoMembers(); b.moves = store().moves || []; if (new URLSearchParams(location.search).get('submit')) b.submit = true; b.owner = true; b.kinds = LB_DEMO.kinds; b.directives = store().dirs || []; b.results = store().results || DEMO_RESULTS; }
+      if (role === 'teacher') { b.classes = [{ key: '3-1', grade: 3, cls: '1' }, { key: '1-1', grade: 1, cls: '1' }]; b.classKey = (opt && opt.classKey) || '3-1'; b.settings = settings(b.classKey); b.members = demoMembers(); b.moves = store().moves || []; if (new URLSearchParams(location.search).get('submit')) b.submit = b.submitKid = true; b.owner = true; b.kinds = LB_DEMO.kinds; b.directives = store().dirs || []; b.results = store().results || DEMO_RESULTS; }
       if (role === 'guest') b.message = 'なまえが まだ とうろく されていません。せんせいに つたえてね';
       return b;
     },

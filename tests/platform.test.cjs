@@ -702,6 +702,7 @@ t('提出のお知らせ：台帳に homework の行がある時だけ、児童�
   assert.match(run(S, kid).doGet({ parameter: {} }).html, /LB_HOME=1/); assert.match(run(S, kid).doGet({ parameter: {} }).html, tag);
   assert.match(run(S, kid).doGet(app).html, tag); assert.match(run(S, kid).doGet({ parameter: { doc: 'x' } }).html, tag);
   const th = run(S, 'a@edu.nishi.or.jp').doGet({ parameter: {} }).html; assert.match(th, tag); assert.match(th, /LB_SUBMIT_SEE=1/); assert.ok(!/LB_SUBMIT_SEE=1/.test(run(S, kid).doGet({ parameter: {} }).html));
+  const bk = run(S, kid).lbCall('home', 'boot', [{}]), bt = run(S, 'a@edu.nishi.or.jp').lbCall('home', 'boot', [{ classKey: '3-1' }]); assert.ok(bk.submit === true && bt.submitKid === true, '児童のボタンと、先生が代わりに見る時のボタンは同じ条件');
   assert.ok(!tag.test(run(S0, 'a@edu.nishi.or.jp').doGet({ parameter: {} }).html), '行が無ければ、先生のホームも今まで通り');
   const lid = run(S, 'a@edu.nishi.or.jp').lbCall('home', 'boot', [{ classKey: '3-1' }]).members[0].lid, seen = run(S, 'a@edu.nishi.or.jp').lbCall('home', 'submitSee', ['3-1', lid]); assert.strictEqual(seen.list.length, 1);
   assert.throws(() => run(S, kid).lbCall('home', 'submitSee', ['3-1', lid]), /先生だけ/); assert.throws(() => run(S, 'a@edu.nishi.or.jp').lbCall('home', 'submitSee', ['3-2', lid]), /この学級の児童|担当していない/);
