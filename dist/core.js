@@ -902,14 +902,28 @@ var LbSubmit = (function () {
   function submitMine() {
     var m = Base.me();
     if (m.role !== 'child' || !on()) return null;
-    var key = Base.classKey(m.child.grade, m.child.cls), t = LbSheets.day();
+    return of(m.child, m.email);
+  }
+  function of(c, email) {
+    var key = Base.classKey(c.grade, c.cls), t = LbSheets.day();
     var list = LbStores.ofApp(APP).filter(function (r) { return !r.unit || r.unit === key; });
     list.sort(function (a, b) { return (b.unit ? 1 : 0) - (a.unit ? 1 : 0); });
     for (var i = 0; i < list.length; i++) {
-      var v = snapshot(list[i].id, t), no = noOf(v, m.child, m.email);
-      if (no) return { t: t, name: m.child.mei || m.child.name, list: mine(v, no, t, m.child.moveIn || ''), todo: m.child.lid ? todos(m.child.lid, t) : null };
+      var v = snapshot(list[i].id, t), no = noOf(v, c, email);
+      if (no) return { t: t, name: c.mei || c.name, list: mine(v, no, t, c.moveIn || ''), todo: c.lid ? todos(c.lid, t) : null };
     }
     return null;
+  }
+  /**
+   * 先生が、児童の面を見る（見るだけ。submitTodo は児童本人しか通らない）。学級を担当しているか・その学級の児童かは、呼ぶ側（Home.gs）で確かめてある。
+   * 出せない時は null でなく理由を返す（児童に出ない時の切り分けに使う）
+   */
+  function see(c) {
+    if (!on()) return { why: 'app_sheets に homework の行がありません。' };
+    var v;
+    try { v = of(c, String(c.mail || '').trim().toLowerCase()); }
+    catch (e) { console.error('提出を読めません: ' + (e && e.message || e)); return { why: '宿題チェックのシートを開けません。学習BASE の持ち主に、そのシートの閲覧の権限があるか確かめてください。' }; }
+    return v || { why: 'この児童が宿題チェックの名簿に見つかりません。両方の名簿のメールアドレスを確かめてください。' };
   }
 
   /* ---------- 児童が自分で足す「やること」 ----------
@@ -978,13 +992,13 @@ var LbSubmit = (function () {
 
   /** ページの終わりに、お知らせの部品を足す。登録が無ければ何もしない */
   function tag() { return '<script async charset="utf-8" src="https://cdn.jsdelivr.net/gh/' + LB_LOADER.repo + '@' + LB_LOADER.ver() + '/web/submit.js"><\/script>'; }
-  function attach(out, home) {
-    try { if (on() && out && typeof out.append === 'function') out.append((home ? '<script>window.LB_HOME=1<\/script>' : '') + tag()); }
+  function attach(out, home, teacher) {
+    try { if (on() && out && typeof out.append === 'function') out.append((home ? '<script>window.LB_HOME=1' + (teacher ? ';window.LB_SUBMIT_SEE=1' : '') + '<\/script>' : '') + tag()); }
     catch (e) { console.error('提出のお知らせを足せません: ' + (e && e.message || e)); }
     return out;
   }
 
-  return { on: on, onFor: onFor, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, check: check, attach: attach, tag: tag };
+  return { on: on, onFor: onFor, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, see: see, check: check, attach: attach, tag: tag };
 })();
 
 // ===== src/server/Move.gs =====
@@ -3277,6 +3291,8 @@ var LbHome = (function () {
       if (pick) {
         out.classKey = pick.key;
         put(out, settingsFor(pick.key));
+        // 帯に「提出物を見る」を置く（見るだけ）。所有者には、名簿に無い学級でも出す（出ない理由を確かめられるように）
+        if (typeof LbSubmit !== 'undefined' && (LbSubmit.onFor(pick.key) || (out.owner && LbSubmit.on()))) out.submit = true;
         out.members = Base.members(pick.grade, pick.cls).map(memberView);
         try { out.moves = moves(pick.key); } catch (e) { out.moves = []; console.error('転入・転出を読めません: ' + e.message); }
         var seen = seenOnce();   // 技能の目録と判断の記録は、今週の3件と指示の両方が使う。1回だけ読む
@@ -3330,6 +3346,13 @@ var LbHome = (function () {
     if (!r || r.grade !== c.grade || r.cls !== Base.normCls(c.cls)) throw new Error('この学級の児童ではありません');
     Base.setMove(lid, kind, date);
     return afterMove(classKey);
+  }
+  /** 先生が、担当の学級の児童の提出の面を見る（見るだけ） */
+  function submitSee(classKey, lid) {
+    requireClass(classKey);
+    var c = parseKey(classKey), r = Base.learner(lid);
+    if (!r || r.grade !== c.grade || r.cls !== Base.normCls(c.cls)) throw new Error('この学級の児童ではありません');
+    return LbSubmit.see(r);
   }
   function addLearner(classKey, o) {
     requireClass(classKey);
@@ -3536,7 +3559,7 @@ var LbHome = (function () {
    */
   var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
     saveMove: saveMove, addLearner: addLearner, feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
-    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); }, submitTodo: function (op, x) { return LbSubmit.submitTodo(op, x); } };
+    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); }, submitSee: submitSee, submitTodo: function (op, x) { return LbSubmit.submitTodo(op, x); } };
 
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
@@ -3846,7 +3869,8 @@ var LbPlatform = (function () {
       '<script src="' + base + 'pages.js" onerror="lbLoadFail()"><\/script>' +
       '<script src="' + base + 'home.js" onerror="lbLoadFail()"><\/script></body></html>';
     var page = withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
-    return boot && boot.submit ? LbSubmit.attach(page, true) : page;
+    // 先生は、画面で学級を替えられるので、開いた学級によらず部品を足す
+    return boot && (boot.submit || boot.role === 'teacher') ? LbSubmit.attach(page, true, boot.role === 'teacher') : page;
   }
   /**
    * 教材・授業ページ（目録の kind: page）。1ファイルで完結した HTML（外部と通信しない道具など）を、目録に書いた版で開く。

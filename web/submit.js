@@ -9,8 +9,9 @@
   if (window.LB_SUBMIT || !document.documentElement.attachShadow) return;
   window.LB_SUBMIT = 1;
   var HOME = !!window.LB_HOME, touched = false, D = null, host, root, seenAt = 0;
-  function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  var SEE = !!window.LB_SUBMIT_SEE, MEM = {};   // SEE＝先生が見るだけ。この端末に何も残さず、書きこまず、お知らせも出さない
+  function get(k) { if (SEE) return MEM[k] || null; try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function set(k, v) { if (SEE) { MEM[k] = v; return true; } try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function touch() { touched = true; }
   ['pointerdown', 'keydown'].forEach(function (n) { window.addEventListener(n, touch, { capture: true, passive: true, once: true }); });
 
@@ -70,7 +71,7 @@
     '#s .nt{display:flex;align-items:flex-end;height:50%;font-size:17px;font-weight:600;line-height:1.500;color:#c4281c!important;transform:rotate(-2deg);transform-origin:0 100%}' +
     '#s .hi{position:relative;height:50%;display:grid;place-items:end center;font-size:18px;font-weight:600;line-height:1.300;white-space:nowrap}' +
     '#s .hi svg{position:absolute;left:-2px;right:0;bottom:-3px;width:60px;height:34px;fill:none;stroke:#c4281c;stroke-width:2.200;stroke-linecap:round}' +
-    '#s .hi .tk{left:12px;width:32px;height:32px;bottom:0;stroke:var(--green);stroke-width:3.500}#s .h .tell{padding-left:68px;white-space:nowrap}#s .t .ft{grid-template-columns:1fr 96px}#s .add{background:#fff}' +
+    '#s .hi .tk{left:12px;width:32px;height:32px;bottom:0;stroke:var(--green);stroke-width:3.500}#s .tell{padding-left:68px;white-space:nowrap}#s .t .ft{grid-template-columns:1fr 96px}#s .add{background:#fff}' +
     '.hk{fill:none;stroke:#59626b;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:26px;height:26px;display:block;margin:auto}' +
     '#s .so{display:grid;grid-template-columns:1fr 1fr;gap:8px}.so button{height:56px;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff}.so [aria-pressed=true]{background:#d7e8f8;border:2px solid var(--blue)}' +
     '.so [aria-pressed=true] .hk{stroke:var(--blue)}#s .gone .mn{padding:0 8px!important}#s .gone .hi .hk{position:static;width:26px;height:26px;stroke:#59626b}#s .ft,#s .t .ft{grid-template-columns:minmax(0,1fr) 96px}' +
@@ -212,13 +213,14 @@
   function card(d, fresh) {
     if (d.gone) return '<li class="c t gone"><button class="mn" data-a="back2" data-id="' + d.id + '" aria-label="' + esc(d.n) + 'を もどす"><span class="hi">' + MODO + '</span><span class="tx"><strong class="l">' + esc(d.n) + '</strong></span></button></li>';
     var cls = 'c ' + d.k + (d.ok ? ' ok' : '') + (d.ok && fresh ? ' new' : '');
-    if (d.k !== 't') return '<li class="' + cls + '"><div class="mn">' + hi(d) + text(d) + '</div></li>';
+    if (d.k !== 't' || SEE) return '<li class="' + cls + '"><div class="mn">' + hi(d) + text(d) + '</div></li>';
     return '<li class="' + cls + '"><button class="mn" data-tier="main" data-a="' + (d.ok ? 'undo' : 'done') + '" data-id="' + d.id + '" aria-pressed="' + d.ok + '">' + hi(d) + text(d) + '</button><button class="x" data-tier="small" data-a="del" data-id="' + d.id + '" aria-label="' + esc(d.n) + 'を すてる">' + GOMI + '</button></li>';
   }
   function col(k, map, was) {
     var o = ORD[k], n = Math.max(1, Math.ceil(o.length / ROWS)), foot = '<span class="tell">' + (k === 'h' ? '出したのに まだなら、<br>先生に 言ってね。' : '') + '</span>';
     if (PG[k] >= n) PG[k] = 0;
-    if (k === 't') foot = '<button class="add" data-a="new"' + (D.todo && D.todo.length < 20 ? '' : ' disabled') + '>＋ 足す</button>';
+    if (k === 't' && SEE) foot = '<span class="tell" data-reader="teacher">見るだけです</span>';
+    else if (k === 't') foot = '<button class="add" data-a="new"' + (D.todo && D.todo.length < 20 ? '' : ' disabled') + '>＋ 足す</button>';
     return '<section class="col ' + k + '"><h2>' + NAME[k] + '</h2><ul>' + o.slice(PG[k] * ROWS, PG[k] * ROWS + ROWS).map(function (q) { return card(map[q], was.indexOf(q) < 0); }).join('') + '</ul>' +
       '<div class="ft">' + foot + '<button class="pg" data-a="page" data-id="' + k + '"' + (n > 1 ? '' : ' style="visibility:hidden"') + '>つぎ ' + (PG[k] + 1) + '/' + n + '</button></div>' + (k === 't' && F ? form() : '') + '</section>';
   }
@@ -248,7 +250,21 @@
     var l = document.createElement('link'); l.id = 'lbhw-font'; l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/@fontsource/klee-one@6.0.1/600.css';
     document.head.appendChild(l);
   }
+  /* 先生：選んだ児童の面を、見るだけで開く。つづけて選んだ時は、後の児童だけを出す */
+  var TURN = 0;
+  function see(w) {
+    var my = ++TURN, say = function (m) { D = null; frame('', '<p class="msg" data-reader="teacher">' + esc(w.name) + '：' + m + '</p>'); };
+    pen(); $('s').hidden = false; measure(); F = null; ERR = '';
+    say('読み込み中<span class="ldots" aria-hidden="true"></span>'); $('s').focus({ preventScroll: true });
+    window.LB_PLATFORM.call('homeSubmitSee', w.classKey, w.lid).then(function (v) {
+      if (my !== TURN) return;
+      if (!v || !v.list) return say(esc(v && v.why || '見られません。'));
+      D = v; D.name = w.name; MEM = {}; set('lbhw-ok', all().filter(function (d) { return d.ok; }).map(key));   // 済んだ物の線を引く動きは出さない
+      arrange(); draw();
+    }, function () { if (my === TURN) say('読めませんでした。閉じてから、もう一度選んでください。'); });
+  }
   function sheet() {
+    if (SEE) { if (window.LB_SUBMIT_WANT && window.LB_SUBMIT_WANT.lid) see(window.LB_SUBMIT_WANT); return; }
     pen();
     WANT = false; $('w').hidden = true; $('t').hidden = true; $('s').hidden = false;
     measure();
@@ -275,6 +291,7 @@
   }
   function act(a, b) {
     var id = b.getAttribute('data-id'), o = (D.todo || []).filter(function (x) { return x.id === id; })[0];
+    if (SEE && a !== 'sort' && a !== 'page') return;
     keep();
     if (a === 'sort') { var v = Number(b.getAttribute('data-v')); if (v === SORT) UP = UP ? 0 : 1; else { SORT = v; UP = 0; } arrange(); draw(); }
     else if (a === 'page') { PG[id]++; draw(); }
@@ -297,10 +314,10 @@
       '<div class="two"><button data-a="fold">とじる</button><button class="go" data-a="sheet">ぜんぶ 見る</button></div>';
     $('w').hidden = false; $('t').hidden = true;
   }
-  function fold() { WANT = false; $('w').hidden = true; $('s').hidden = true; F = null; place(); }
+  function fold() { WANT = false; TURN++; $('w').hidden = true; $('s').hidden = true; F = null; place(); }
   /* つまみ：まだの物がある時だけ。下にアプリの押せる物があれば隠す */
   function place() {
-    if (!$('w').hidden || !$('s').hidden) return;
+    if (SEE || !$('w').hidden || !$('s').hidden) return;
     var t = $('t'); t.hidden = true;
     if (!D || !(HOME ? yet() : warn()).length) return;
     var h = innerHeight;
@@ -347,6 +364,6 @@
     catch (e) { ng(); }
   }
   /* ページが開き終わってから。アプリでは、全員が同時に聞かないよう少しばらす */
-  function later() { mount(); if (window.LB_SUBMIT_WANT) sheet(); setTimeout(ask, window.LB_SUBMIT_WAIT != null ? window.LB_SUBMIT_WAIT : HOME ? 300 : 1500 + Math.random() * 2500); }
+  function later() { mount(); if (window.LB_SUBMIT_WANT) sheet(); if (!SEE) setTimeout(ask, window.LB_SUBMIT_WAIT != null ? window.LB_SUBMIT_WAIT : HOME ? 300 : 1500 + Math.random() * 2500); }
   if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
 })();

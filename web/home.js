@@ -163,7 +163,8 @@
     var as = S.as ? '<div class="lb-as" role="status"><strong>代わりに取り組む：</strong>' + esc(S.as.name) + '　の記録になります <button class="lb-link" data-act="as-clear">やめる</button></div>' : '';
     return '<div class="lb-tbar"><label>学級 <select id="lb-class" aria-label="学級">' + opts + '</select></label>' +
       sw('edit', '先生モード', S.edit) + sw('shot', '撮影用', S.shot) +
-      (canActAs() ? '<label>代わりに取り組む <select id="lb-as" aria-label="代わりに取り組む児童">' + mem + '</select></label>' : '') + '</div>' + as;
+      (canActAs() ? '<label>代わりに取り組む <select id="lb-as" aria-label="代わりに取り組む児童">' + mem + '</select></label>' : '') +
+      (S.boot.submit ? '<label>提出物を見る <select id="lb-see" aria-label="提出物を見る児童"' + (S.shot ? ' disabled' : '') + '><option value="">児童を選ぶ</option>' + (S.boot.members || []).map(function (m) { return '<option value="' + esc(m.lid) + '">' + esc((S.shot ? '' : m.no + ' ' + m.name)) + '</option>'; }).join('') + '</select></label>' : '') + '</div>' + as;
   }
   /**
    * 下の帯（先生モード・撮影用の間だけ。画面の下に固定するので、出しても消しても上の部分は動かない）。
@@ -851,6 +852,12 @@
   root.addEventListener('input', function (ev) { if (ev.target.id === 'lb-fbtext') S.fb = ev.target.value; });   // 書きかけを描き直しで消さない
   root.addEventListener('change', function (ev) {
     if (ev.target.id === 'lb-class') { load({ classKey: ev.target.value }); return; }
+    if (ev.target.id === 'lb-see') {   // 児童の提出の面を、見るだけで開く（web/submit.js）。選んだ後は元に戻し、同じ児童をもう一度選べるようにする
+      var see = (S.boot.members || []).filter(function (m) { return m.lid === ev.target.value; })[0];
+      ev.target.value = '';
+      if (see) { window.LB_SUBMIT_WANT = { classKey: S.boot.classKey, lid: see.lid, name: see.name }; window.dispatchEvent(new Event('lb-submit-open')); }
+      return;
+    }
     if (ev.target.id === 'lb-as') {
       var lid = ev.target.value;
       S.as = lid ? members().filter(function (m) { return m.lid === lid; })[0] || null : null;

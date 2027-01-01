@@ -9,7 +9,7 @@
   var todo = s === 'done' ? [] : [{ id: 'demotodo1', n: '音読を 3回', d: D(1), ok: false }, { id: 'demotodo2', n: '図書の本を かえす', d: '', ok: true }];
   if (s === 'many') for (i = 0; i < 9; i++) todo.push({ id: 'manytodo' + i, n: 'やることの長い名前を二十字まで書く' + i, d: '', ok: false });
   var v = s === 'none' ? null : { t: D(0), name: 'はなこ', list: q.get('empty') ? [] : L.map(function (x) { return { n: x[0], k: x[1], d: D(x[2]), left: x[2], ok: s === 'done' || !!x[3], fg: x[4] }; }), todo: todo };
-  window.CALLS = 0;
+  window.CALLS = 0; window.LB_SUBMIT_DEMO = v;
   function make(ok, ng) { return { withSuccessHandler: function (f) { return make(f, ng); }, withFailureHandler: function (g) { return make(ok, g); }, lbCall: function (m, f, a) {
     window.CALLS++;
     if (f === 'submitTodo') (window.SENT = window.SENT || []).push(a);

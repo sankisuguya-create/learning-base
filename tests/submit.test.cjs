@@ -95,4 +95,10 @@ t('やること：ほかの児童の物は見えず、変えられない。先�
   for (let i = 0; i < 20; i++) other.submitTodo('add', { id: 'many' + (10000 + i), n: 'や' + i }); assert.throws(() => other.submitTodo('add', { id: 'many99999', n: 'x' }), /いっぱい/);
   assert.ok(!JSON.stringify(hub.sheets.child_todo.v).includes('ふるい') && !JSON.stringify(hub.sheets.child_todo.v).includes('すんだ')); assert.ok(JSON.stringify(hub.sheets.child_todo.v).includes('ひみつ'));
 });
+t('先生が見る：その児童の面と同じ中身。出せない時は理由。先生が見ても何も書かない', () => {
+  hub = null; world(sheets()).submitTodo('add', { id: 'look12345', n: '音読', d: '' }); const was = JSON.stringify(hub.sheets.child_todo.v), c = { grade: 3, cls: '1', no: 2, mei: 'はなこ', lid: 'L2', mail: ME };
+  const L = world(sheets(), { role: 'teacher' }), r = L.see(c); assert.strictEqual(JSON.stringify(r), JSON.stringify(world(sheets()).submitMine())); assert.strictEqual(r.todo.length, 1); assert.strictEqual(JSON.stringify(hub.sheets.child_todo.v), was);
+  assert.match(L.see(Object.assign({}, c, { mail: 'x@x' })).why, /名簿に見つかりません/); assert.match(world(sheets(), { role: 'teacher' }, []).see(c).why, /homework の行/);
+  assert.match(world({ get 名簿() { throw new Error('x'); } }, { role: 'teacher' }).see(c).why, /開けません/);
+});
 console.log(n + ' 件 ok');

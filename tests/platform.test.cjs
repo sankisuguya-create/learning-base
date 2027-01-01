@@ -691,7 +691,7 @@ t('速さ：一時保存への往復はふだん（温まった状態）算数�
   assert.ok(a <= 2, '算数の呼び出し：' + a + '回'); assert.ok(b <= 4, '算数のページ：' + b + '回');
 });
 const ID_A = 'AAAAAAAAAAAAAAAAAAAAAAAA', ID_K = 'KKKKKKKKKKKKKKKKKKKKKKKK';
-t('提出のお知らせ：台帳に homework の行がある時だけ、児童のホーム・教科のアプリ・教材ページに足す。先生のホームには足さない', () => {
+t('提出のお知らせ：台帳に homework の行がある時だけ、児童のホーム・教科のアプリ・教材ページに足す。先生のホームは見るだけの形で足す', () => {
   const kid = '11111111@kyoiku.edu.nishi.or.jp', tag = new RegExp(`learning-base@${VER}/web/submit\\.js`), app = { parameter: { app: 'tamath', unit: 'kuku' } };
   const S0 = school(); assert.ok(!tag.test(run(S0, kid).doGet({ parameter: {} }).html) && !tag.test(run(S0, kid).doGet(app).html), '行が無ければ今まで通り');
   const S = school(), ID = 'H'.repeat(30);
@@ -701,7 +701,10 @@ t('提出のお知らせ：台帳に homework の行がある時だけ、児童�
   hw.insertSheet('一回の提出物').v.push(['ID', '名前', '締切', 'タグ', '作成日', '完了日', '通知の確認', '提出済みの番号', '対象外の番号'], ['f1', 'カード', '', '', new Date(), '', '', '5', '']);
   assert.match(run(S, kid).doGet({ parameter: {} }).html, /LB_HOME=1/); assert.match(run(S, kid).doGet({ parameter: {} }).html, tag);
   assert.match(run(S, kid).doGet(app).html, tag); assert.match(run(S, kid).doGet({ parameter: { doc: 'x' } }).html, tag);
-  assert.ok(!tag.test(run(S, 'a@edu.nishi.or.jp').doGet({ parameter: {} }).html), '先生のホーム');
+  const th = run(S, 'a@edu.nishi.or.jp').doGet({ parameter: {} }).html; assert.match(th, tag); assert.match(th, /LB_SUBMIT_SEE=1/); assert.ok(!/LB_SUBMIT_SEE=1/.test(run(S, kid).doGet({ parameter: {} }).html));
+  assert.ok(!tag.test(run(S0, 'a@edu.nishi.or.jp').doGet({ parameter: {} }).html), '行が無ければ、先生のホームも今まで通り');
+  const lid = run(S, 'a@edu.nishi.or.jp').lbCall('home', 'boot', [{ classKey: '3-1' }]).members[0].lid, seen = run(S, 'a@edu.nishi.or.jp').lbCall('home', 'submitSee', ['3-1', lid]); assert.strictEqual(seen.list.length, 1);
+  assert.throws(() => run(S, kid).lbCall('home', 'submitSee', ['3-1', lid]), /先生だけ/); assert.throws(() => run(S, 'a@edu.nishi.or.jp').lbCall('home', 'submitSee', ['3-2', lid]), /この学級の児童|担当していない/);
   const r = run(S, kid).lbCall('home', 'submitMine', []);
   assert.strictEqual(r.list.length, 1); assert.strictEqual(r.list[0].ok, true);
   assert.strictEqual(run(S, 'a@edu.nishi.or.jp').lbCall('home', 'submitMine', []), null);

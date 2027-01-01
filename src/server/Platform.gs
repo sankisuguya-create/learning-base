@@ -302,7 +302,8 @@ var LbPlatform = (function () {
       '<script src="' + base + 'pages.js" onerror="lbLoadFail()"><\/script>' +
       '<script src="' + base + 'home.js" onerror="lbLoadFail()"><\/script></body></html>';
     var page = withIcon(HtmlService.createHtmlOutput(html).setTitle('学習BASE').addMetaTag('viewport', 'width=device-width, initial-scale=1'), '');
-    return boot && boot.submit ? LbSubmit.attach(page, true) : page;
+    // 先生は、画面で学級を替えられるので、開いた学級によらず部品を足す
+    return boot && (boot.submit || boot.role === 'teacher') ? LbSubmit.attach(page, true, boot.role === 'teacher') : page;
   }
   /**
    * 教材・授業ページ（目録の kind: page）。1ファイルで完結した HTML（外部と通信しない道具など）を、目録に書いた版で開く。

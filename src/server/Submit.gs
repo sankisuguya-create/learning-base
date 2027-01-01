@@ -136,14 +136,28 @@ var LbSubmit = (function () {
   function submitMine() {
     var m = Base.me();
     if (m.role !== 'child' || !on()) return null;
-    var key = Base.classKey(m.child.grade, m.child.cls), t = LbSheets.day();
+    return of(m.child, m.email);
+  }
+  function of(c, email) {
+    var key = Base.classKey(c.grade, c.cls), t = LbSheets.day();
     var list = LbStores.ofApp(APP).filter(function (r) { return !r.unit || r.unit === key; });
     list.sort(function (a, b) { return (b.unit ? 1 : 0) - (a.unit ? 1 : 0); });
     for (var i = 0; i < list.length; i++) {
-      var v = snapshot(list[i].id, t), no = noOf(v, m.child, m.email);
-      if (no) return { t: t, name: m.child.mei || m.child.name, list: mine(v, no, t, m.child.moveIn || ''), todo: m.child.lid ? todos(m.child.lid, t) : null };
+      var v = snapshot(list[i].id, t), no = noOf(v, c, email);
+      if (no) return { t: t, name: c.mei || c.name, list: mine(v, no, t, c.moveIn || ''), todo: c.lid ? todos(c.lid, t) : null };
     }
     return null;
+  }
+  /**
+   * 先生が、児童の面を見る（見るだけ。submitTodo は児童本人しか通らない）。学級を担当しているか・その学級の児童かは、呼ぶ側（Home.gs）で確かめてある。
+   * 出せない時は null でなく理由を返す（児童に出ない時の切り分けに使う）
+   */
+  function see(c) {
+    if (!on()) return { why: 'app_sheets に homework の行がありません。' };
+    var v;
+    try { v = of(c, String(c.mail || '').trim().toLowerCase()); }
+    catch (e) { console.error('提出を読めません: ' + (e && e.message || e)); return { why: '宿題チェックのシートを開けません。学習BASE の持ち主に、そのシートの閲覧の権限があるか確かめてください。' }; }
+    return v || { why: 'この児童が宿題チェックの名簿に見つかりません。両方の名簿のメールアドレスを確かめてください。' };
   }
 
   /* ---------- 児童が自分で足す「やること」 ----------
@@ -212,11 +226,11 @@ var LbSubmit = (function () {
 
   /** ページの終わりに、お知らせの部品を足す。登録が無ければ何もしない */
   function tag() { return '<script async charset="utf-8" src="https://cdn.jsdelivr.net/gh/' + LB_LOADER.repo + '@' + LB_LOADER.ver() + '/web/submit.js"><\/script>'; }
-  function attach(out, home) {
-    try { if (on() && out && typeof out.append === 'function') out.append((home ? '<script>window.LB_HOME=1<\/script>' : '') + tag()); }
+  function attach(out, home, teacher) {
+    try { if (on() && out && typeof out.append === 'function') out.append((home ? '<script>window.LB_HOME=1' + (teacher ? ';window.LB_SUBMIT_SEE=1' : '') + '<\/script>' : '') + tag()); }
     catch (e) { console.error('提出のお知らせを足せません: ' + (e && e.message || e)); }
     return out;
   }
 
-  return { on: on, onFor: onFor, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, check: check, attach: attach, tag: tag };
+  return { on: on, onFor: onFor, read: read, mine: mine, submitMine: submitMine, submitTodo: submitTodo, see: see, check: check, attach: attach, tag: tag };
 })();

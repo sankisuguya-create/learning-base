@@ -155,6 +155,8 @@ var LbHome = (function () {
       if (pick) {
         out.classKey = pick.key;
         put(out, settingsFor(pick.key));
+        // 帯に「提出物を見る」を置く（見るだけ）。所有者には、名簿に無い学級でも出す（出ない理由を確かめられるように）
+        if (typeof LbSubmit !== 'undefined' && (LbSubmit.onFor(pick.key) || (out.owner && LbSubmit.on()))) out.submit = true;
         out.members = Base.members(pick.grade, pick.cls).map(memberView);
         try { out.moves = moves(pick.key); } catch (e) { out.moves = []; console.error('転入・転出を読めません: ' + e.message); }
         var seen = seenOnce();   // 技能の目録と判断の記録は、今週の3件と指示の両方が使う。1回だけ読む
@@ -208,6 +210,13 @@ var LbHome = (function () {
     if (!r || r.grade !== c.grade || r.cls !== Base.normCls(c.cls)) throw new Error('この学級の児童ではありません');
     Base.setMove(lid, kind, date);
     return afterMove(classKey);
+  }
+  /** 先生が、担当の学級の児童の提出の面を見る（見るだけ） */
+  function submitSee(classKey, lid) {
+    requireClass(classKey);
+    var c = parseKey(classKey), r = Base.learner(lid);
+    if (!r || r.grade !== c.grade || r.cls !== Base.normCls(c.cls)) throw new Error('この学級の児童ではありません');
+    return LbSubmit.see(r);
   }
   function addLearner(classKey, o) {
     requireClass(classKey);
@@ -414,7 +423,7 @@ var LbHome = (function () {
    */
   var API = { boot: boot, beat: beat, setLink: setLink, decide: decide, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, setOrder: setOrder, setColor: setColor, setStyle: setStyle, setRowBreak: setRowBreak,
     saveMove: saveMove, addLearner: addLearner, feedback: feedback, report: report, 'export': exportForTuning, tuning: tuning, tryRules: tryRules, saveRules: saveRules,
-    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); }, submitTodo: function (op, x) { return LbSubmit.submitTodo(op, x); } };
+    direct: direct, endDirective: endDirective, seeResult: seeResult, submitMine: function () { return LbSubmit.submitMine(); }, submitSee: submitSee, submitTodo: function (op, x) { return LbSubmit.submitTodo(op, x); } };
 
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();

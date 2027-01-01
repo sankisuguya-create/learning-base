@@ -47,6 +47,16 @@ const R = path.join(__dirname, '..', 'web'), CAT = path.join(__dirname, '..', 'c
   p = await fresh('?s=yet&err=1', () => { window.LB_SUBMIT_WANT = 1; }); assert.match(await S('.msg').innerText(), /いま 見られません/);
   { const c = await b.newContext({ viewport: { width: 1366, height: 768 } }); p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(U.replace('submit-demo', 'demo') + '?role=child3&submit=1&s=done'); await p.waitForTimeout(700);
     await p.locator('[data-act=submit]').scrollIntoViewIfNeeded(); await shot(p, 's10'); await p.click('[data-act=submit]'); await p.waitForTimeout(500); assert.ok(await vis(p, '.clean'), 'ホームの下のボタンで開く'); }
+  // 先生のホーム：帯で児童を選ぶと、見るだけの面が開く。足す・できた・すてる が無く、端末に何も残らず、お知らせも出ない
+  { const open = async q => { const c = await b.newContext({ viewport: { width: 1366, height: 768 } }); p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); await p.goto(U.replace('submit-demo', 'demo') + '?role=teacher&submit=1' + q); await p.waitForTimeout(700); };
+    await open(''); assert.ok(!(await vis(p, '#w')) && !(await vis(p, '#t')) && !(await vis(p, '#s'))); await shot(p, 't1');
+    const pick = async i => { const v = await p.locator('#lb-see option').nth(i).getAttribute('value'); await p.selectOption('#lb-see', v); await p.waitForTimeout(400); return v; };
+    const v = await pick(1); assert.deepStrictEqual(await p.evaluate(() => window.SEEN), [v]); assert.strictEqual(await S('.c').count(), 9); await noScroll('先生'); await shot(p, 't2');
+    assert.strictEqual(await S('[data-a=new],[data-a=done],[data-a=undo],[data-a=del],.new').count(), 0, '書きこむ物が無い'); assert.match(await S('.t .ft').innerText(), /見るだけ/);
+    await S('[data-a=sort][data-v="1"]').click(); await S('[data-a=back]').click(); assert.ok(!(await vis(p, '#s')) && !(await vis(p, '#t')));
+    await pick(1); assert.ok(await vis(p, '#s'), '同じ児童をもう一度選べる'); assert.strictEqual(await p.evaluate(() => window.CALLS), 0); assert.strictEqual(await p.evaluate(() => Object.keys(localStorage).filter(k => /^lbhw/.test(k)).length), 0);
+    await S('[data-a=back]').click(); await p.click('[data-act=shot]'); assert.ok(await p.locator('#lb-see').isDisabled(), '撮影用の間は使わない');
+    await open('&s=none'); await pick(1); assert.match(await S('.msg').innerText(), /名簿に見つかりません/); await shot(p, 't3'); }
   p = await fresh('?s=yet&key=1'); await p.click('#lb-submit [data-a=fold]'); assert.ok(!(await vis(p, '#t')), 'アプリの押す所に重なる時は隠れる');
   p = await fresh('?s=yet', () => addEventListener('DOMContentLoaded', () => dispatchEvent(new Event('pointerdown')))); assert.ok(!(await vis(p, '#w')), '触り始めた後は開かない');
   p = await fresh('?s=done'); assert.ok(!(await vis(p, '#t')) && !(await vis(p, '#w')), 'アプリでは、まだが無ければ何も出さない');
