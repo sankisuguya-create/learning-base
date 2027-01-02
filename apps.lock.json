@@ -2,7 +2,7 @@
   "_": "学習BASE に載せるアプリと、その版（コミット）。tools/bundle.cjs がこの版のファイルを取り込んで dist/ を作る。アプリを更新する時はここの commit を書き換えて npm run bundle",
   "tamath": {
     "repo": "sankisuguya-create/arithmetic-timeattack",
-    "commit": "37cf3abf4196a6e2d210a10a9fea02728f126e2b",
+    "commit": "d661b2a059ae580a1a125d79698c3a1da5d132dc",
     "server": [
       "gas/Core.gs",
       "gas/AllUnits.gs"
@@ -65,7 +65,7 @@
   },
   "taiiku": {
     "repo": "sankisuguya-create/taiiku",
-    "commit": "6303db95e86c89215aba3299be9ab02e94469105",
+    "commit": "08338a35adb097055ecb8024d3d43c2b289bda5d",
     "server": [
       "server/Taiiku.js"
     ],

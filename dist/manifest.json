@@ -1,34 +1,34 @@
 {
- "server": "8be02c4968c68372b17d565a65bee8207eb28afacb4576ff77aa5a4b381d005b",
- "html": "6707181801d6de079446bf2507e5725f8bfe5ac99da0f223862c99a1daf8765a",
- "serverChars": 640952,
- "htmlChars": 1132732,
+ "server": "1d39bbea78d78f237d36219cb7751671560c68fe20a3fe5e2b180aae8f17b6eb",
+ "html": "c766a1a9505de9a13249c75ac58db9a1dd61f2cecf1bfd41189f3d38414b23d6",
+ "serverChars": 640949,
+ "htmlChars": 1132751,
  "files": {
   "app-kanzi.js": "64e8590e5aa97501651cf92454d4f70008206b66e48614d6e4bd67d3bd93b5f0",
-  "app-taiiku.js": "35b55266504646124f8cbe0f2a452a285e5d004ea8bec3c4c1932d3a85933d66",
-  "app-tamath.js": "a93612d636cc59e708e6cce4ceaa8d1376df38b040f236ac14e6bc2add3e1287",
+  "app-taiiku.js": "09ad9840c4fb78be6b00a69300ba555a4670a47f79148f675b5d8bbe75ee4d25",
+  "app-tamath.js": "907a3e568de839d14a7bc9246bcd0ed44862b8cfce4d1775612aab402734e7e4",
   "core.js": "a9df648f47c6041553f826969542f225f7dd21e67dcf2cc38a7ebf7b226a289f",
   "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
-  "html-taiiku.json": "032f5fcd5e9c86e0860bf0f7cb40661c5c5ad324c04724502808f6da5f1e2791",
-  "html-tamath.json": "e0f9f0d872d24860eeac490f66de7ea89cd88889924e3dfcdcc540fd5fb9b645",
-  "html.json": "6707181801d6de079446bf2507e5725f8bfe5ac99da0f223862c99a1daf8765a",
-  "server.js": "8be02c4968c68372b17d565a65bee8207eb28afacb4576ff77aa5a4b381d005b"
+  "html-taiiku.json": "7ee543cd34cb93256dbd40efaeb0f015bc03debaafc42b036a3e397b59131100",
+  "html-tamath.json": "b4fb3da038d2d5bb05c6a2b9410e3bce5cda09e54fa34168a42ce727003cc9a2",
+  "html.json": "c766a1a9505de9a13249c75ac58db9a1dd61f2cecf1bfd41189f3d38414b23d6",
+  "server.js": "1d39bbea78d78f237d36219cb7751671560c68fe20a3fe5e2b180aae8f17b6eb"
  },
  "chars": {
   "app-kanzi.js": 92349,
   "app-taiiku.js": 3399,
-  "app-tamath.js": 344428,
+  "app-tamath.js": 344425,
   "core.js": 200979,
   "html-kanzi.json": 68561,
-  "html-taiiku.json": 498480,
-  "html-tamath.json": 565693,
-  "html.json": 1132732,
-  "server.js": 640952
+  "html-taiiku.json": 498495,
+  "html-tamath.json": 565697,
+  "html.json": 1132751,
+  "server.js": 640949
  },
  "apps": {
   "tamath": {
    "repo": "sankisuguya-create/arithmetic-timeattack",
-   "commit": "37cf3abf4196a6e2d210a10a9fea02728f126e2b"
+   "commit": "d661b2a059ae580a1a125d79698c3a1da5d132dc"
   },
   "kanzi": {
    "repo": "sankisuguya-create/kanzi",
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "6303db95e86c89215aba3299be9ab02e94469105"
+   "commit": "08338a35adb097055ecb8024d3d43c2b289bda5d"
   }
  }
 }
