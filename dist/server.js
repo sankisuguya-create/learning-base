@@ -3565,10 +3565,10 @@ var LbHome = (function () {
   return { API: API, boot: boot, feedback: feedback, report: report, exportForTuning: exportForTuning, isOwnerView: isOwnerView, tuning: tuning, tryRules: tryRules, saveRules: saveRules, decide: decide, now3: now3, setPublish: setPublish, resetPublish: resetPublish, setNow: setNow, classesFor: classesFor, pagesUrl: pagesUrl };
 })();
 
-// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@37cf3ab） =====
+// ===== アプリ tamath（sankisuguya-create/arithmetic-timeattack@d661b2a） =====
 LB_MODULES["tamath"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/arithmetic-timeattack";
-var LB_APP_COMMIT = "37cf3abf4196a6e2d210a10a9fea02728f126e2b";
+var LB_APP_COMMIT = "d661b2a059ae580a1a125d79698c3a1da5d132dc";
 var LB_APP_QUERY = "app=tamath";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- gas/Core.gs ---
@@ -3719,7 +3719,7 @@ function unitIdsForTest() { return unitIds_(); }
 /** 単元のスプレッドシートの ID を置く場所（単元で分けない、プロジェクト共通のプロパティ） */
 function unitSheetKey_(id) { return 'unit_sheet:' + id; }
 /**
- * 記録の台帳（学習BASE の中で動く時だけ）。学習BASE の BASEシートの app_sheets が「単元 → 記録のスプレッドシート」を持つ（learning-base gas/Stores.gs）。
+ * 記録の台帳（学習BASE の中で動く時だけ）。学習BASE の BASEシートの app_sheets が「単元 → 記録のスプレッドシート」を持つ（learning-base src/server/Stores.gs）。
  * 単体の GAS（学習BASE の外）では今まで通りスクリプトのプロパティ unit_sheet:<id>
  */
 function lbStores_() { return typeof LB_APP_COMMIT !== 'undefined' && typeof LbStores !== 'undefined' ? LbStores : null; }
@@ -3926,11 +3926,11 @@ function lbFile_(name) {
 /** 学習BASE に「画面のファイルは先に読まなくてよい」と伝える（apps.lock.json の exports の filesLazy） */
 function lbFilesLazy_() { return true; }
 /**
- * 学習BASE の中の児童の画面：小さな枠だけを返し、プログラム（dist/multi/web/index.js）は jsDelivr から版（コミット）で固定して読む。
+ * 学習BASE の中の児童の画面：小さな枠だけを返し、プログラム（dist/web/index.js）は jsDelivr から版（コミット）で固定して読む。
  * 2回目からは端末に保存した分を使う。jsDelivr が読めない時は、今まで通りの画面（?full=1）へ切り替える
  */
 function webShell_() {
-  var src = 'https://cdn.jsdelivr.net/gh/' + LB_APP_REPO + '@' + LB_APP_COMMIT + '/dist/multi/web/index.js';
+  var src = 'https://cdn.jsdelivr.net/gh/' + LB_APP_REPO + '@' + LB_APP_COMMIT + '/dist/web/index.js';
   var full = unitUrl_('full=1');
   var fail = 'var m=document.getElementById("lbBootMsg");if(m)m.textContent="いま ひらけません。すこし まってから、ひらきなおしてね。";' +
     (full ? 'try{window.open(' + JSON.stringify(full) + ',"_top");}catch(e){}' : '');
@@ -6886,7 +6886,7 @@ function getAnalysis(fresh, fyear) {
  *  genQueue_ は直前3問の重複を避けるので、実際の出題とは少しずれる（推定と明記して出す）。
  *
  *  個人情報の消去（児童001などへの置き換え）はハブの「過年度」タブで全単元まとめて行う。
- *  単元ごとに振ると、同じ児童が単元ごとに別の番号になるため（apps/hub/Archive.gs）。
+ *  単元ごとに振ると、同じ児童が単元ごとに別の番号になるため（apps/hub/gas/Archive.gs）。
  * ============================================================ */
 
 var PAST_FREQ_DRAWS_ = 3000;   // モードごとに gen を回す回数。1%の問題で相対誤差 約±18%（二項分布の標準誤差）
@@ -8146,7 +8146,7 @@ function ensureTriggers_() {
 }
 
 /**
- * 単元の自己紹介を meta シートに書く。ハブの横断分析（apps/hub/Analysis.gs）がこれを読む。
+ * 単元の自己紹介を meta シートに書く。ハブの横断分析（apps/hub/gas/Analysis.gs）がこれを読む。
  * ハブは別プロジェクトなので UNIT.types を直接は読めない。型の定義の正本は Unit.gs のままにし、
  * ハブへはデータとして渡す（依存の向きを保つ。docs/ANALYSIS_REQUIREMENTS.md「データの取り方」）。
  *
@@ -11371,7 +11371,7 @@ UNIT_DEFS['review3'] = {
   /**
    * 出題の正本は Core.gs の reviewGenFromCtx_（isReview の単元はそちらを通る）。
    * これは契約検査と単体読込用の決まった1問で、児童には出ない。
-   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、3年生TAは出題しない（まとめた版 dist/multi でだけ動く）。
+   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、3年生TAは出題しない（まとめた版 gas/ でだけ動く）。
    */
   gen: function (rand, mode) {
     var a = 2 + Math.floor(rand() * 8);
@@ -13840,10 +13840,10 @@ return {
 };
 })(); } catch (e) { console.error("アプリ kanzi を読み込めません: " + (e && e.message || e)); return { broken: String(e && e.message || e) }; } })();
 
-// ===== アプリ taiiku（sankisuguya-create/taiiku@6303db9） =====
+// ===== アプリ taiiku（sankisuguya-create/taiiku@08338a3） =====
 LB_MODULES["taiiku"] = (function () { try { return (function () {
 var LB_APP_REPO = "sankisuguya-create/taiiku";
-var LB_APP_COMMIT = "6303db95e86c89215aba3299be9ab02e94469105";
+var LB_APP_COMMIT = "08338a35adb097055ecb8024d3d43c2b289bda5d";
 var LB_RESOLVE_ = function (n) { return /^[A-Za-z][A-Za-z0-9]*$/.test(n) ? eval('typeof ' + n + " === 'function' ? " + n + ' : undefined') : undefined; };
 // --- server/Taiiku.js ---
 // 体育のページ（学習BASE の中で動く）。learning-base の tools/bundle.cjs がこのファイルを関数に包み、
