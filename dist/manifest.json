@@ -1,29 +1,29 @@
 {
- "server": "8be02c4968c68372b17d565a65bee8207eb28afacb4576ff77aa5a4b381d005b",
- "html": "6707181801d6de079446bf2507e5725f8bfe5ac99da0f223862c99a1daf8765a",
- "serverChars": 640952,
- "htmlChars": 1132732,
+ "server": "eca4a1bce26979407ff527482368face70b75212282ba540d743ab7309dccb70",
+ "html": "38285e101585c29764a2c5ad7f8fb7e0933a2bcd6689bcdbbdeca8888290516d",
+ "serverChars": 643579,
+ "htmlChars": 704412,
  "files": {
   "app-kanzi.js": "64e8590e5aa97501651cf92454d4f70008206b66e48614d6e4bd67d3bd93b5f0",
-  "app-taiiku.js": "35b55266504646124f8cbe0f2a452a285e5d004ea8bec3c4c1932d3a85933d66",
+  "app-taiiku.js": "96b1abe18ecd0a25910a7e49bb9c9d5b8951133a47e2e94b3cb5252376de1a13",
   "app-tamath.js": "a93612d636cc59e708e6cce4ceaa8d1376df38b040f236ac14e6bc2add3e1287",
   "core.js": "a9df648f47c6041553f826969542f225f7dd21e67dcf2cc38a7ebf7b226a289f",
   "html-kanzi.json": "5099bee6a3912015adb1d40262147d7efc442981713e9fad7b06f468cceaaa8d",
-  "html-taiiku.json": "032f5fcd5e9c86e0860bf0f7cb40661c5c5ad324c04724502808f6da5f1e2791",
+  "html-taiiku.json": "fa8ab7be56cf51473abfee10592cde29296335c38241a3af427a89692d98e518",
   "html-tamath.json": "e0f9f0d872d24860eeac490f66de7ea89cd88889924e3dfcdcc540fd5fb9b645",
-  "html.json": "6707181801d6de079446bf2507e5725f8bfe5ac99da0f223862c99a1daf8765a",
-  "server.js": "8be02c4968c68372b17d565a65bee8207eb28afacb4576ff77aa5a4b381d005b"
+  "html.json": "38285e101585c29764a2c5ad7f8fb7e0933a2bcd6689bcdbbdeca8888290516d",
+  "server.js": "eca4a1bce26979407ff527482368face70b75212282ba540d743ab7309dccb70"
  },
  "chars": {
   "app-kanzi.js": 92349,
-  "app-taiiku.js": 3399,
+  "app-taiiku.js": 6026,
   "app-tamath.js": 344428,
   "core.js": 200979,
   "html-kanzi.json": 68561,
-  "html-taiiku.json": 498480,
+  "html-taiiku.json": 70160,
   "html-tamath.json": 565693,
-  "html.json": 1132732,
-  "server.js": 640952
+  "html.json": 704412,
+  "server.js": 643579
  },
  "apps": {
   "tamath": {
@@ -36,7 +36,7 @@
   },
   "taiiku": {
    "repo": "sankisuguya-create/taiiku",
-   "commit": "6303db95e86c89215aba3299be9ab02e94469105"
+   "commit": "67a4abff0654dc5ea7db91723a6e29814b4465de"
   }
  }
 }

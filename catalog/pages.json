@@ -594,6 +594,61 @@
    ]
   },
   {
+   "id": "taiiku-roll-koten",
+   "subject": "taiiku",
+   "grades": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "マット",
+   "title": "後転",
+   "ruby": "こうてん",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "roll",
+    "tech": "koten"
+   },
+   "order": 25,
+   "scenes": [
+    {
+     "id": "korogaru",
+     "label": "後ろへ転がる（横から・ゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "te",
+     "label": "手をつく（横から・とてもゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "vslow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：手をつくをくり返す",
+     "params": {
+      "phase": 3,
+      "speed": "slow",
+      "view": "手本と同じ向き（横から）",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
+  },
+  {
    "id": "taiiku-cartwheel",
    "subject": "taiiku",
    "grades": [
@@ -1011,6 +1066,63 @@
     {
      "id": "kiosk",
      "label": "置き端末：二重跳びをくり返す",
+     "params": {
+      "phase": 0,
+      "speed": "slow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kiosk"
+     }
+    }
+   ]
+  },
+  {
+   "id": "taiiku-rope-sanju",
+   "subject": "taiiku",
+   "grades": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "unit": "縄跳び",
+   "title": "三重跳び",
+   "ruby": "さんじゅうとび",
+   "kind": "app",
+   "app": "taiiku",
+   "params": {
+    "page": "jumprope",
+    "tech": "sanju"
+   },
+   "order": 70,
+   "scenes": [
+    {
+     "id": "ashi",
+     "label": "1回目が足の下（横から・とてもゆっくり）",
+     "params": {
+      "phase": 2,
+      "speed": "vslow",
+      "view": "横から",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "tekubi",
+     "label": "2回目・空中で回す（手首を大きく・ゆっくり）",
+     "params": {
+      "phase": 3,
+      "speed": "slow",
+      "view": "手首を大きく",
+      "loop": 1,
+      "ui": "kid"
+     }
+    },
+    {
+     "id": "kiosk",
+     "label": "置き端末：三重跳びをくり返す",
      "params": {
       "phase": 0,
       "speed": "slow",
